@@ -5,7 +5,6 @@ let scopeFailure = false;
 let revocationDemo = false;
 let revocationStep = 0;
 let revocationInput = "未保存的编辑内容 X";
-const firmwareStatuses = {};
 let results = [];
 let batchTargets = [];
 let page = 1;
@@ -15,7 +14,7 @@ const pageSize = 2;
 
 function saveExample() {
   try {
-    sessionStorage.setItem(sampleKey, JSON.stringify({users, dataRoles, created:productCatalog.filter(p=>p.created), viewer:viewer.mail, scenario:activeScenario, approvalRole:$("#approvalRole").value, downloadAllowed:$("#logDownloadAllowed").checked, approved:[...approvedBills], firmwareLinks, firmwareStatuses, erpAccess:$("#erpAccess").value, audio:[...productAudioLinks], codes:exampleCodes, relations:Object.fromEntries(Object.entries(exampleRelations).map(([key,ids])=>[key,[...ids]]))}));
+    sessionStorage.setItem(sampleKey, JSON.stringify({users, dataRoles, created:productCatalog.filter(p=>p.created), viewer:viewer.mail, scenario:activeScenario, approvalRole:$("#approvalRole").value, downloadAllowed:$("#logDownloadAllowed").checked, approved:[...approvedBills], firmwareLinks, erpAccess:$("#erpAccess").value, audio:[...productAudioLinks], codes:exampleCodes, relations:Object.fromEntries(Object.entries(exampleRelations).map(([key,ids])=>[key,[...ids]]))}));
   } catch { /* The example also works without tab storage. */ }
 }
 function restoreExample() {
@@ -34,7 +33,6 @@ function restoreExample() {
     if (typeof saved.downloadAllowed==="boolean") $("#logDownloadAllowed").checked=saved.downloadAllowed;
     if (Array.isArray(saved.approved)) approvedBills=new Set(saved.approved);
     if (saved.firmwareLinks) Object.assign(firmwareLinks,saved.firmwareLinks);
-    if (saved.firmwareStatuses) Object.assign(firmwareStatuses,saved.firmwareStatuses);
     if (saved.codes) exampleCodes.splice(0,exampleCodes.length,...saved.codes);
     if (saved.audio) productAudioLinks=new Set(saved.audio);
     for (const key of Object.keys(exampleRelations)) {
@@ -263,7 +261,7 @@ function renderDomain(domain, catalog, explicit, legacyWrite = false) {
     case reviewDomains.legacyOta: {
       const rows = catalog.filter(p=>["P-10001","P-10002","P-10004"].includes(p.id));
       return (legacyWrite ? panel('<span class="tag warning">旧写地址已停用</span><p>该地址只返回只读列表，没有创建、编辑、提交或执行写入。</p>') : "")+
-        panel('<span class="tag info">只读</span> <button class="el-btn" disabled>新增</button> <button class="el-btn" disabled>编辑</button> <button class="el-btn" disabled>删除</button>')+
+        panel('<span class="tag info">只读</span><p class="help">页面只保留现有查询、查看与文件能力；不新增写按钮。</p>')+
         dataset(domain===reviewDomains.legacyFirmware?"授权产品固件":"授权产品 OTA 任务",rows.map(p=>p.name+" · "+(domain===reviewDomains.legacyFirmware?"固件包":"只读任务")),empty);
     }
     case reviewDomains.devices:
@@ -283,12 +281,20 @@ function renderDomain(domain, catalog, explicit, legacyWrite = false) {
       return dataset("智能产品词条",catalog.map(p=>p.name+" · 产品名称"), empty);
   }
 }
+function productAdminRow(product) {
+  const cells = ["智能设备",product.name,product.name,"—",product.id,"—","蓝牙","智能设备","—","已上架","版本1 - 已发布","自研","momcozy","BLE","2026-11-27 10:00","2026-11-27 10:00"];
+  return '<tr>'+cells.map(value=>'<td>'+value+'</td>').join("")+'<td><a href="#/iot-product/detail/'+product.id+'">查看</a> <button class="op" data-copy-product="'+product.id+'">复制</button></td></tr>';
+}
 function renderProductFirmware(product, canEdit) {
-  const status = firmwareStatuses[product.id] || "开发中";
   const disabled = canEdit ? "" : " disabled";
-  return panel('<h2>'+product.name+' · 新固件配置</h2><p>产品 ID：'+product.id+' · 固件 V1.0 · 当前状态：<span class="tag info" id="firmwareStatus">'+status+'</span></p>'+
-    '<p>新入口位于产品详情 step；读取和每个写动作均校验 ERP 动作及当前产品。</p>'+
-    '<div class="action-row"><button class="el-btn" data-firmware-action="已发布"'+disabled+'>发布</button><button class="el-btn" data-firmware-action="测试中"'+disabled+'>进入测试</button><button class="el-btn" data-firmware-action="已暂停"'+disabled+'>暂停</button><button class="el-btn" data-firmware-action="已恢复"'+disabled+'>恢复</button><button class="el-btn danger" data-firmware-action="已停止"'+disabled+'>停止</button></div>')+returnButton;
+  const virtual = window.firmwareTab === "virtual";
+  return panel('<h2>'+product.name+' · 固件配置</h2><p>产品 ID：'+product.id+'</p>'+
+    '<div class="tabs"><button class="tab '+(!virtual?'active':'')+'" data-firmware-tab="firmware">固件版本</button><button class="tab '+(virtual?'active':'')+'" data-firmware-tab="virtual">虚拟版本</button></div>'+
+    '<div class="action-row"><button class="el-btn el-btn--primary" id="newFirmwareVersion"'+disabled+'>新建固件版本</button></div>'+
+    (virtual
+      ? dataset("当前产品虚拟版本",[],"暂无虚拟版本")
+      : '<div class="table-scroll"><table class="el-table firmware-table"><thead><tr><th>固件名称</th><th>固件类型</th><th>通道号</th><th>固件版本</th><th>硬件版本</th><th>功能版本</th><th>组件 APP 条件</th><th>应用对象</th><th>状态</th><th>上传时间</th><th>发布日志</th><th>操作</th></tr></thead><tbody><tr><td colspan="12" class="muted">暂无固件版本</td></tr></tbody></table></div>')+
+    '<p class="help">新建表单继续沿用现有功能版本、固件类型、文件上传、校验方法、下载校验、APP 条件、应用对象和备注；本需求不新增字段或操作类型。</p>');
 }
 function renderRevocationDemo() {
   const safeInput = revocationInput.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
@@ -304,7 +310,7 @@ function showRoute() {
   const onRevocationRoute = path === "/iot-product/detail/P-10002" && route.searchParams.get("step") === "0";
   if (revocationDemo && !onRevocationRoute) revocationDemo = false;
   const redeemCreate = path.match(/^\/redemption-code-list\/([^/]+)\/add$/);
-  const legacyWrite = path.startsWith("/firmware-list/") || path.startsWith("/ota/");
+  const legacyWrite = /^\/firmware-list\/[^/]+\/(add|edit|delete)$/.test(path) || path === "/ota/add" || /^\/ota\/[^/]+\/(edit|delete|status|submit|execute)$/.test(path);
   const domain = legacyWrite ? (path.startsWith("/ota") ? reviewDomains.legacyOta : reviewDomains.legacyFirmware) : redeemCreate ? reviewDomains.redeem : path === "/audio-category/demo" ? reviewDomains.audioCategory : Object.values(reviewDomains).find(item=>item.path === path);
   const canEdit = $("#erpAccess").value === "edit";
   $("#approvalRoleField").hidden = domain!==reviewDomains.approval;
@@ -409,8 +415,8 @@ function showRoute() {
     const rows=filtered.slice((page-1)*pageSize,page*pageSize);
     const option=(p)=>'<option value="'+p.id+'">'+p.name+' · '+p.id+'</option>';
     const create = canEdit && viewer.mail === users[2].mail ? '<button class="el-btn el-btn--primary" id="createSample">创建产品</button>' : '';
-    content=panel('<div class="action-row">'+create+'<button class="el-btn" id="viewSelected" '+(filter?'':'disabled')+'>查看所选产品</button></div><div class="action-row"><label><span class="anchor-ref">2</span>产品 <select class="el-select" id="productFilter" '+(!catalog.length?"disabled":"")+'>'+ (catalog.length?'<option value="">全部已授权产品</option>':'<option value="">暂无已授权产品</option>')+catalog.map(option).join("")+'</select></label><input id="productKeyword" aria-label="搜索产品" class="el-input" placeholder="产品名称 / ID"><button class="el-btn" id="findProducts">查询</button><button class="el-btn" id="clearFilters">重置</button></div>'+
-      (rows.length ? '<table class="el-table"><thead><tr><th>产品名称</th><th>产品 ID</th><th>绑定设备</th><th>操作</th></tr></thead><tbody>'+rows.map(p=>'<tr><td>'+p.name+'</td><td>'+p.id+'</td><td>'+exampleDeviceCount(p)+'</td><td><a href="#/iot-product/detail/'+p.id+'">查看</a></td></tr>').join("")+'</tbody></table>' :
+    content=panel('<div class="action-row">'+create+'<button class="el-btn" id="viewSelected" '+(filter?'':'disabled')+'>查看所选产品</button></div><div class="action-row"><label><span class="anchor-ref">2</span>产品 <select class="el-select" id="productFilter" '+(!catalog.length?"disabled":"")+'>'+ (catalog.length?'<option value="">全部已授权产品</option>':'<option value="">暂无已授权产品</option>')+catalog.map(option).join("")+'</select></label><input id="productKeyword" aria-label="搜索产品" class="el-input" placeholder="输入产品型号..."><button class="el-btn" id="findProducts">查询</button><button class="el-btn" id="clearFilters">重置</button></div>'+
+      (rows.length ? '<div class="table-scroll"><table class="el-table product-table"><thead><tr><th>产品分类</th><th>产品名称</th><th>产品型号</th><th>客服型号</th><th>产品ID</th><th>产品代码</th><th>绑定类型</th><th>设备类型</th><th>产品图片</th><th>产品状态</th><th>功能版本/状态</th><th>所属平台</th><th>所属App</th><th>通讯方式</th><th>创建时间</th><th>更新时间</th><th>操作</th></tr></thead><tbody>'+rows.map(productAdminRow).join("")+'</tbody></table></div>' :
       stateBlock(catalog.length?"暂无符合条件的数据":"暂无已授权产品",catalog.length?"调整查询条件后重试。":"请联系管理员授权。"))+
       '<div class="pager">共 '+filtered.length+' 条 · 第 '+page+' / '+pages+' 页 <button class="el-btn" id="prevPage" '+(page===1?"disabled":"")+'>上一页</button><button class="el-btn" id="nextPage" '+(page===pages?"disabled":"")+'>下一页</button></div>');
   }
@@ -429,12 +435,9 @@ function showRoute() {
     if (productAudioLinks.has(id)) productAudioLinks.delete(id); else productAudioLinks.add(id);
     saveExample();showRoute();
   });
-  document.querySelectorAll("[data-firmware-action]").forEach(button=>button.onclick=()=>{
-    const product=catalog.find(p=>p.id===targets[0]);
-    if (!canEdit || !product) return toast("缺少 ERP 动作或当前产品授权");
-    firmwareStatuses[product.id]=button.dataset.firmwareAction;
-    saveExample();showRoute();toast("新固件状态已更新："+button.dataset.firmwareAction);
-  });
+  document.querySelectorAll("[data-firmware-tab]").forEach(button=>button.onclick=()=>{window.firmwareTab=button.dataset.firmwareTab;showRoute();});
+  bind("#newFirmwareVersion",()=>toast("新建固件版本沿用当前真实表单；本需求不新增字段或操作类型"));
+  document.querySelectorAll("[data-copy-product]").forEach(button=>button.onclick=()=>toast("复制产品沿用现有流程，不新增页面或字段"));
   const revocationEditor=$("#revocationInput");
   if (revocationEditor) revocationEditor.oninput=event=>{revocationInput=event.target.value;};
   bind("#revocationNext",()=>{
@@ -519,6 +522,7 @@ notes.business=[
   ["零授权与加载错误","零授权保留功能入口和非产品区域。搜索无结果提示调整条件；权限服务故障可重试。"],
   ["撤权时序","新请求按最新权限；旧页面和输入保留，保存拒绝且无需重登；撤权前晚到旧响应不丢弃且可覆盖较新结果。"],
   ["本期范围","仅覆盖业务菜单及列入子页。个人中心、账号管理、下载中心和其他角色已有未列入入口不叠加产品权限；下载中心排除不改变受控来源业务页面自身规则。"],
+  ["真实前端改动边界","除新增数据权限管理页外，不新增业务按钮、字段或路由。产品列表、固件/OTA 和其他既有页面只承接既有数据过滤与权限状态；场景选择器仅是验收工具，不进入真实前端。"],
   ["演示范围","数据为本标签页样例，不是 25 页完整复刻或生产鉴权证明。张静具备独立创建权限，可在零授权时创建演示产品并获得直授。"]
 ];
 $("#viewer").replaceChildren(...viewers.map(u=>new Option(u.name,u.mail)));

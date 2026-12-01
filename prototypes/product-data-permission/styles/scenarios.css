@@ -48,3 +48,12 @@ button:disabled,select:disabled{cursor:not-allowed;opacity:.48}
   header .user{float:none;margin-left:auto;max-width:100%}
 }
 @media(max-width:380px){header .user{margin-left:0}}
+
+.table-scroll{max-width:100%;overflow-x:auto}
+.product-table{min-width:1760px}
+.firmware-table{min-width:1180px}
+.product-table td,.firmware-table td{white-space:nowrap}
+.product-table th:last-child,.product-table td:last-child{position:sticky;right:0;background:#fff;box-shadow:-4px 0 8px #0015290a}
+
+#business .product-table{min-width:1760px}
+#business .firmware-table{min-width:1180px}
