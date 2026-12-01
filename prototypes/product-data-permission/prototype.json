@@ -2,7 +2,7 @@
   "id": "product-data-permission",
   "path": "/prototypes/product-data-permission/",
   "title": "IoT 平台产品数据权限管理原型",
-  "summary": "演示用户批量直授、产品授权范围、未授权与空数据页面，以及审批、虚拟版本、设备查询等业务权限。",
+  "summary": "R19/V9：覆盖 25 个业务菜单的产品数据权限、ERP 管理员全能力、临时角色人工收口、撤权时序、治理故障及新旧固件入口。",
   "productLine": "IoT Admin",
   "businessArea": "AIoT Platform",
   "surface": "web",
@@ -17,8 +17,8 @@
     "产品授权",
     "数据角色"
   ],
-  "updatedAt": "2026-11-27T10:31:15Z",
-  "lastPublisher": "EC2 Default User",
+  "updatedAt": "2026-12-01T09:51:16Z",
+  "lastPublisher": "HawZZ",
   "preview": {
     "mode": "auto"
   }

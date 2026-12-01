@@ -1,10 +1,11 @@
 /* Synthetic, tab-local data for the access walkthrough. */
 const $ = selector => document.querySelector(selector);
-const sampleKey = "iot-permissions-review-v3";
-const emptyViewer = {name:"零授权样例", mail:"empty@example.test", direct:[], roles:[]};
-const viewers = [...users, emptyViewer];
-let viewer = users[1];
+const sampleKey = "iot-permissions-review-v5";
 let scopeFailure = false;
+let revocationDemo = false;
+let revocationStep = 0;
+let revocationInput = "未保存的编辑内容 X";
+const firmwareStatuses = {};
 let results = [];
 let batchTargets = [];
 let page = 1;
@@ -14,7 +15,7 @@ const pageSize = 2;
 
 function saveExample() {
   try {
-    sessionStorage.setItem(sampleKey, JSON.stringify({users, dataRoles, created:productCatalog.filter(p=>p.created), viewer:viewer.mail, scenario:activeScenario, approvalRole:$("#approvalRole").value, downloadAllowed:$("#logDownloadAllowed").checked, approved:[...approvedBills], firmwareLinks, erpAccess:$("#erpAccess").value, audio:[...productAudioLinks], codes:exampleCodes, relations:Object.fromEntries(Object.entries(exampleRelations).map(([key,ids])=>[key,[...ids]]))}));
+    sessionStorage.setItem(sampleKey, JSON.stringify({users, dataRoles, created:productCatalog.filter(p=>p.created), viewer:viewer.mail, scenario:activeScenario, approvalRole:$("#approvalRole").value, downloadAllowed:$("#logDownloadAllowed").checked, approved:[...approvedBills], firmwareLinks, firmwareStatuses, erpAccess:$("#erpAccess").value, audio:[...productAudioLinks], codes:exampleCodes, relations:Object.fromEntries(Object.entries(exampleRelations).map(([key,ids])=>[key,[...ids]]))}));
   } catch { /* The example also works without tab storage. */ }
 }
 function restoreExample() {
@@ -33,18 +34,20 @@ function restoreExample() {
     if (typeof saved.downloadAllowed==="boolean") $("#logDownloadAllowed").checked=saved.downloadAllowed;
     if (Array.isArray(saved.approved)) approvedBills=new Set(saved.approved);
     if (saved.firmwareLinks) Object.assign(firmwareLinks,saved.firmwareLinks);
+    if (saved.firmwareStatuses) Object.assign(firmwareStatuses,saved.firmwareStatuses);
     if (saved.codes) exampleCodes.splice(0,exampleCodes.length,...saved.codes);
     if (saved.audio) productAudioLinks=new Set(saved.audio);
     for (const key of Object.keys(exampleRelations)) {
       if (saved.relations?.[key]) exampleRelations[key]=new Set(saved.relations[key]);
     }
+    rebuildGovernanceSnapshot();
     applyScenario(saved.scenario === "user" ? "user" : "admin");
   } catch { /* Fresh example data is available on first open. */ }
 }
 
 function updateSelection() {
   $("#selectionCount").textContent = "已选 " + selectedAccounts.size + " 个账号";
-  $("#batchStart").disabled = !isAdmin() || !selectedAccounts.size;
+  $("#batchStart").disabled = !canGovern() || !selectedAccounts.size;
 }
 $("#userRows").addEventListener("change", event => {
   const mail = event.target.dataset.selectAccount;
@@ -60,7 +63,7 @@ function updateBatchPreview() {
 }
 $("#batchStart").onclick = () => {
   if (!isAdmin() || !selectedAccounts.size) return;
-  batchTargets = users.filter(user => selectedAccounts.has(user.mail));
+  batchTargets = (governanceSnapshot?.users || []).filter(user => selectedAccounts.has(user.mail));
   grantDraft = {direct:[]};
   setDrawer("批量授权", '<div class="field"><label>选中的后台账号</label><div class="scope" id="batchNames"></div></div><div class="field"><label>追加指定产品直授</label><div id="grantProducts"></div></div><div class="scope" id="batchPreview" aria-live="polite"></div>', "确认追加授权","batch");
   $("#batchNames").textContent = batchTargets.map(u=>u.name+" · "+u.mail).join("，");
@@ -68,12 +71,12 @@ $("#batchStart").onclick = () => {
   renderNotes("batch", "批量授权 · 提交前");
 };
 notes.batch = [
-  ["选中的账号", "仅向列表中明确勾选的 IoT 后台账号追加直授。全局管理员的管理权限决定可授产品范围。"],
+  ["选中的账号", "仅向明确勾选的 IoT 后台账号追加直授。ERP 管理员可授全部可授权产品，不受本人直授或角色范围限制。"],
   ["选中的产品", "已有直授自动跳过。仅通过角色获得的产品仍会新增直授，其他产品与角色关系保留。"],
   ["逐项结果", "核对账号数、产品数和组合数后提交。每个组合独立返回新增、已直授或失败，重试只处理失败项。"]
 ];
 function confirmBatch() {
-  if (!isAdmin()) return;
+  if (!canGovern()) return;
   if (drawerMode === "batch") {
     if (!grantDraft.direct.length || !batchTargets.length) return;
     results = batchTargets.flatMap(user => grantDraft.direct.map(product=>({user, product, status:"待提交"})));
@@ -85,6 +88,10 @@ function confirmBatch() {
   $("#batchFailure").checked = false;
   for (const row of results) {
     if (!["待提交","失败"].includes(row.status)) continue;
+    row.user = governanceSnapshot.users.find(user=>user.mail===row.user.mail);
+    if (!row.user) {
+      row.status="失败";row.reason="账号已失效，请重新加载";continue;
+    }
     if (row.user.direct.includes(row.product)) row.status = "已直授";
     else if (simulate) {
       row.status = "失败";
@@ -106,6 +113,7 @@ function confirmBatch() {
     line.textContent = [row.user.name, row.product, row.status, row.status === "失败" ? row.reason : ""].filter(Boolean).join("　");
     $("#outcomes").append(line);
   }
+  commitGovernanceSnapshot();
   renderRows();
   filterUsers();
   saveExample();
@@ -117,9 +125,10 @@ function filterUsers() {
   const state = $("#users select").value;
   let count = 0;
   $("#userRows").querySelectorAll("tr").forEach((tr,i)=>{
-    const u = users[i];
+    const u = governanceSnapshot?.users[i];
+    if (!u) return;
     const matched = (u.name+" "+u.mail).toLowerCase().includes(term);
-    const statusMatch = state === "全部授权状态" || (state === "已授权" ? scopeProducts(u).length > 0 : u.roles.includes("系统临时全量角色"));
+    const statusMatch = state === "全部授权状态" || (state === "已授权" ? scopeProducts(u,governanceSnapshot?.roles || []).length > 0 : u.roles.some(name=>(governanceSnapshot?.roles || []).find(role=>role.name===name)?.systemTemporary));
     tr.hidden = !(matched && statusMatch);
     if (!tr.hidden) count++;
   });
@@ -138,7 +147,7 @@ function navigate(path) {
 }
 function resetFilters() {page=1;search="";filter="";}
 function goList() {resetFilters();navigate("/iot-product");}
-document.querySelectorAll("[data-route]").forEach(b=>b.onclick=()=>{resetFilters();navigate(b.dataset.route);});
+document.querySelectorAll("[data-route]").forEach(b=>b.onclick=()=>{revocationDemo=false;resetFilters();renderRows();renderRoleRows();navigate(b.dataset.route);});
 function panel(content) {return '<section class="business-panel">'+content+'</section>';}
 function stateBlock(title,detail,action) {
   return '<section class="business-panel business-state"><h2>'+title+'</h2><p>'+detail+'</p>'+(action||"")+'</section>';
@@ -159,7 +168,10 @@ const reviewDomains = {
   audioCategory: {path:"/iot-audio-manage", title:"音源类别", erpOnly:true, note:"音源类别的授权产品、绑定和解绑按 ERP 权限管理；进入产品侧音源页面须校验产品。"},
   productLang: {path:"/lang-manage/product", title:"智能产品多语言", note:"按当前用户的产品授权展示智能产品词条。"},
   templateLang: {path:"/lang-manage/product-template", title:"模板多语言", erpOnly:true, note:"模板词条沿用 ERP 功能权限。"},
-  appLang: {path:"/lang-manage/app-common", title:"App 通用多语言", erpOnly:true, note:"通用词条沿用 ERP 功能权限。"}
+  appLang: {path:"/lang-manage/app-common", title:"App 通用多语言", erpOnly:true, note:"通用词条沿用 ERP 功能权限。"},
+  systemConfig: {erpOnly:true, path:"/system-config", title:"系统配置", note:"全部字段与查增改删仅受 ERP 与原业务校验；配置 JSON 含产品 ID 也不拆分。本场景同时模拟产品范围服务故障，已授 ERP 操作仍可用。"},
+  legacyFirmware: {path:"/firmware-list", title:"旧固件管理 · 只读", note:"旧入口只读，列表、详情和文件按产品过滤；旧新增、编辑、删除地址只返回列表且不写入。"},
+  legacyOta: {path:"/ota", title:"旧 OTA · 只读", note:"旧入口只读，任务、结果和文件按实际产品过滤；旧新增、编辑、状态、删除、提交或执行不再写入。"}
 };
 const exampleRelations = {
   whitelist: new Set(["P-10002"]),
@@ -211,6 +223,11 @@ function renderErpDomain(domain, target, canEdit) {
       : '<button class="el-btn" disabled>无日志下载权限</button>';
     return dataset("测试数据中心 · 文件清单",["app-client.log · 手机诊断日志　"+download],empty);
   }
+  if (domain === reviewDomains.systemConfig) {
+    const disabled = canEdit ? "" : " disabled";
+    return dataset("配置列表",["产品图片配置 · "+'{"productId":"P-10005"}',"客服配置 · 已启用"],"暂无符合条件的数据")+
+      panel('<button class="el-btn" data-system-action="新增"'+disabled+'>新增配置</button> <button class="el-btn" data-system-action="编辑"'+disabled+'>编辑</button> <button class="el-btn danger" data-system-action="删除"'+disabled+'>删除</button><p class="help">当前模拟产品范围服务故障；系统配置不读取该产品授权。无 ERP 动作时按钮禁用。</p>');
+  }
   if (target && !chosen) return stateBlock("暂无符合条件的数据","请重新选择业务产品。");
   if (domain === reviewDomains.templateLang || domain === reviewDomains.appLang)
     return dataset(domain.title, [domain === reviewDomains.templateLang ? "模板名称 · 智能吸奶器" : "通用操作 · 确认"],empty);
@@ -238,10 +255,17 @@ function dataset(title, rows, emptyText) {
   const body = rows.length ? "<ul>"+rows.map(row=>"<li>"+row+"</li>").join("")+"</ul>" : "<p>"+emptyText+"</p>";
   return panel("<h2>"+title+"</h2>"+body);
 }
-function renderDomain(domain, catalog, explicit) {
+function renderDomain(domain, catalog, explicit, legacyWrite = false) {
   const empty = catalog.length ? "暂无符合条件的数据" : "暂无已授权产品，请联系管理员授权。";
   const sample = catalog.filter(p=>["P-10001","P-10002","P-10004"].includes(p.id));
   switch (domain) {
+    case reviewDomains.legacyFirmware:
+    case reviewDomains.legacyOta: {
+      const rows = catalog.filter(p=>["P-10001","P-10002","P-10004"].includes(p.id));
+      return (legacyWrite ? panel('<span class="tag warning">旧写地址已停用</span><p>该地址只返回只读列表，没有创建、编辑、提交或执行写入。</p>') : "")+
+        panel('<span class="tag info">只读</span> <button class="el-btn" disabled>新增</button> <button class="el-btn" disabled>编辑</button> <button class="el-btn" disabled>删除</button>')+
+        dataset(domain===reviewDomains.legacyFirmware?"授权产品固件":"授权产品 OTA 任务",rows.map(p=>p.name+" · "+(domain===reviewDomains.legacyFirmware?"固件包":"只读任务")),empty);
+    }
     case reviewDomains.devices:
       return dataset("设备记录",catalog.filter(p=>["P-10002","P-10005"].includes(p.id)).map(p=>p.name+" · 已绑定"),empty);
     case reviewDomains.firmware: {
@@ -259,26 +283,67 @@ function renderDomain(domain, catalog, explicit) {
       return dataset("智能产品词条",catalog.map(p=>p.name+" · 产品名称"), empty);
   }
 }
+function renderProductFirmware(product, canEdit) {
+  const status = firmwareStatuses[product.id] || "开发中";
+  const disabled = canEdit ? "" : " disabled";
+  return panel('<h2>'+product.name+' · 新固件配置</h2><p>产品 ID：'+product.id+' · 固件 V1.0 · 当前状态：<span class="tag info" id="firmwareStatus">'+status+'</span></p>'+
+    '<p>新入口位于产品详情 step；读取和每个写动作均校验 ERP 动作及当前产品。</p>'+
+    '<div class="action-row"><button class="el-btn" data-firmware-action="已发布"'+disabled+'>发布</button><button class="el-btn" data-firmware-action="测试中"'+disabled+'>进入测试</button><button class="el-btn" data-firmware-action="已暂停"'+disabled+'>暂停</button><button class="el-btn" data-firmware-action="已恢复"'+disabled+'>恢复</button><button class="el-btn danger" data-firmware-action="已停止"'+disabled+'>停止</button></div>')+returnButton;
+}
+function renderRevocationDemo() {
+  const safeInput = revocationInput.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+  const input = '<label>未保存输入（保留）<input class="el-input" id="revocationInput" value="'+safeInput+'"></label>';
+  if (revocationStep === 0) return panel('<h2>t1 · 撤权前</h2><p>当前有 S12 Pro；页面已打开，旧读取请求 q0 已发出但尚未返回。</p>'+input+'<button class="el-btn el-btn--primary" id="revocationNext">撤权并发起新请求</button>');
+  if (revocationStep === 1) return panel('<h2>t2–t3 · 撤权后的新请求</h2><p>新查询、下载和保存按无 S12 Pro 处理；无需重新登录。旧页面与未保存输入保留，保存不写入。</p>'+input+'<button class="el-btn" id="revocationSave">尝试保存</button> <button class="el-btn el-btn--primary" id="revocationNext">让撤权前旧响应晚到</button>');
+  if (revocationStep === 2) return panel('<h2>t4 · 旧响应覆盖较新结果</h2><p><span class="tag warning">撤权前旧数据</span> q0 不丢弃，重新展示 S12 Pro / P-10002，并覆盖 t3 的较新页面结果。</p>'+input+'<button class="el-btn" id="revocationSave">保存仍应拒绝</button> <button class="el-btn el-btn--primary" id="revocationNext">再次刷新</button>');
+  return stateBlock("后续刷新 · 按最新授权","S12 Pro 已撤权；新请求不返回旧数据。旧响应覆盖风险已在上一屏明确展示。",'<button class="el-btn" id="revocationNext">重播撤权时序</button>');
+}
 function showRoute() {
   const route = new URL(location.hash.slice(1) || "/permissions","https://prototype.invalid");
   const path = route.pathname;
+  const onRevocationRoute = path === "/iot-product/detail/P-10002" && route.searchParams.get("step") === "0";
+  if (revocationDemo && !onRevocationRoute) revocationDemo = false;
   const redeemCreate = path.match(/^\/redemption-code-list\/([^/]+)\/add$/);
-  const domain = redeemCreate ? reviewDomains.redeem : path === "/audio-category/demo" ? reviewDomains.audioCategory : Object.values(reviewDomains).find(item=>item.path === path);
+  const legacyWrite = path.startsWith("/firmware-list/") || path.startsWith("/ota/");
+  const domain = legacyWrite ? (path.startsWith("/ota") ? reviewDomains.legacyOta : reviewDomains.legacyFirmware) : redeemCreate ? reviewDomains.redeem : path === "/audio-category/demo" ? reviewDomains.audioCategory : Object.values(reviewDomains).find(item=>item.path === path);
   const canEdit = $("#erpAccess").value === "edit";
   $("#approvalRoleField").hidden = domain!==reviewDomains.approval;
   $("#downloadField").hidden = domain!==reviewDomains.logs;
   const business = path !== "/permissions";
   document.body.classList.toggle("business-mode",business);
+  if (business) document.body.classList.remove("governance-failed");
   $("#governance").hidden = business;
   $("#business").hidden = !business;
   document.querySelectorAll("[data-route]").forEach(b=>b.classList.toggle("selected",b.dataset.route === path));
   $("#viewer").value = viewer.mail;
-  $("#batchFailure").disabled = !isAdmin();
+  $("#batchFailure").disabled = !canGovern();
   if (!business) {
     $(".crumb").textContent = "系统管理 / 数据权限管理";
-    $("#currentUser").textContent = isAdmin() ? "IoT 管理员" : "普通用户 · "+viewer.name;
+    document.body.classList.toggle("governance-failed",governanceFailure && isAdmin());
+    if (governanceFailure && isAdmin()) {
+      if (governanceSnapshot !== null) invalidateGovernanceSnapshot();
+      results=[];batchTargets=[];
+      closeDrawer();
+      $("#userRows").innerHTML = "";
+      $("#roles tbody").innerHTML = "";
+      $("#currentUser").textContent = "ERP 管理员 · 权限数据故障";
+      $("#pageTitle").textContent = "权限数据加载失败";
+      $("#pageSubtitle").textContent = "旧权限数据已清除；全部治理写入暂停，服务恢复后可重试";
+      notes.governanceError = [["失败而非零授权","账号、角色、成员、有效范围和产品候选读取失败时，不展示正常空态，也不继续使用旧数据。"],["写入结果","授权、撤权、角色和成员维护均不执行，不写库、不返回部分成功；ERP 管理员身份不变。"],["恢复","点击“服务恢复后重试”重新加载治理数据。"]];
+      renderNotes("governanceError","治理页 · 权限数据故障");
+      $("#retryGovernance").onclick=async event=>{
+        event.currentTarget.disabled=true;
+        await new Promise(resolve=>setTimeout(resolve,200));
+        rebuildGovernanceSnapshot();
+        governanceFailure=false;
+        renderRows();renderRoleRows();showRoute();toast("已重新加载最新权限数据，可继续管理");
+      };
+      updateSelection();
+      return;
+    }
+    $("#currentUser").textContent = isAdmin() ? "ERP 管理员 · 全部功能和全部产品" : "普通用户 · "+viewer.name;
     $("#pageTitle").textContent = isAdmin() ? "数据权限管理" : "数据权限管理访问受限";
-    $("#pageSubtitle").textContent = isAdmin() ? "按产品配置用户与数据角色的可访问范围" : "当前账号缺少 ERP 管理功能权限";
+    $("#pageSubtitle").textContent = isAdmin() ? "无需自授权；可管理全部用户、产品和动态全量角色" : "当前账号不是 ERP 管理员角色";
     renderNotes($(".tab.active").dataset.tab);
     updateSelection();
     return;
@@ -308,7 +373,7 @@ function showRoute() {
     context=path === "/home" ? "概览" : "权限读取失败";
     content=stateBlock("暂时无法读取产品权限","请重试以重新加载当前账号的权限。",'<button class="el-btn" id="retryScope">重试</button>');
     if (path === "/home") content = panel('<h2>用户统计</h2><p>注册用户 128 人</p>') + content;
-  } else if (denied) {
+  } else if (denied && !revocationDemo) {
     context="未授权页面";
     content=stateBlock("无权访问该产品","如需访问，请联系管理员授权。",returnButton);
   } else if (shared) {
@@ -317,18 +382,26 @@ function showRoute() {
     if (related.length === 2) content=content.replace('<button class="el-btn" disabled>编辑公共属性</button>','<span class="tag success">具备全部关联产品范围</span>');
   } else if (detail || (targets.length && !domain)) {
     const product=catalog.find(p=>p.id===targets[0]);
-    context=route.searchParams.get("subStep")==="audio" ? "产品音源" : "产品详情";
-    content=panel('<h2>'+product.name+'</h2>'+(context==="产品音源" ? '<p>产品音源 · 睡眠音源</p><button id="productAudioAction" class="el-btn" '+(canEdit?'':'disabled')+'>'+(productAudioLinks.has(product.id)?'解绑音源':'绑定音源')+'</button>' : '')+'<dl class="detail-grid"><dt>产品 ID</dt><dd>'+product.id+'</dd></dl>'+returnButton);
+    if (revocationDemo) {
+      context="撤权时序 · 旧响应可覆盖";
+      content=renderRevocationDemo();
+    } else if (route.searchParams.get("step")==="firmware") {
+      context="新固件配置 · 产品 step";
+      content=renderProductFirmware(product,canEdit);
+    } else {
+      context=route.searchParams.get("subStep")==="audio" ? "产品音源" : "产品详情";
+      content=panel('<h2>'+product.name+'</h2>'+(context==="产品音源" ? '<p>产品音源 · 睡眠音源</p><button id="productAudioAction" class="el-btn" '+(canEdit?'':'disabled')+'>'+(productAudioLinks.has(product.id)?'解绑音源':'绑定音源')+'</button>' : '')+'<dl class="detail-grid"><dt>产品 ID</dt><dd>'+product.id+'</dd></dl>'+returnButton);
+    }
   } else if (domain) {
     context=domain.title;
-    content=renderDomain(domain,explicit && domain!==reviewDomains.firmware ? catalog.filter(p=>p.id===explicit) : catalog,explicit);
+    content=renderDomain(domain,explicit && domain!==reviewDomains.firmware ? catalog.filter(p=>p.id===explicit) : catalog,explicit,legacyWrite);
   } else if (path === "/home") {
     context="概览";
     const total = catalog.reduce((n,p)=>n+exampleDeviceCount(p),0);
     content=panel('<h2>用户统计</h2><p>注册用户 128 人</p>') + (catalog.length ?
       panel('<h2>设备统计</h2><p>绑定设备 '+total+' 台 · 覆盖 '+catalog.length+' 个授权产品</p>') :
       stateBlock("暂无已授权产品","请联系管理员授权，授权后可查看设备指标。"));
-  } else {
+  } else if (path === "/iot-product") {
     if (!catalog.some(p=>p.id===filter)) filter="";
     const filtered=catalog.filter(p=>(!filter || p.id===filter) && (p.name+" "+p.id).toLowerCase().includes(search.toLowerCase()));
     const pages=Math.max(1,Math.ceil(filtered.length/pageSize));
@@ -341,6 +414,10 @@ function showRoute() {
       stateBlock(catalog.length?"暂无符合条件的数据":"暂无已授权产品",catalog.length?"调整查询条件后重试。":"请联系管理员授权。"))+
       '<div class="pager">共 '+filtered.length+' 条 · 第 '+page+' / '+pages+' 页 <button class="el-btn" id="prevPage" '+(page===1?"disabled":"")+'>上一页</button><button class="el-btn" id="nextPage" '+(page===pages?"disabled":"")+'>下一页</button></div>');
   }
+  if (!domain && !detail && !["/permissions","/iot-product","/home","/app/extension-manage/detail/shared-demo"].includes(path) && !revocationDemo) {
+    context="页面不存在或不在原型范围";
+    content=stateBlock(context,"该地址不会回退到产品列表，也不会显示其他业务写入口。",returnButton);
+  }
   $("#pageTitle").textContent = context;
   $("#business").innerHTML = content;
   const bind = (id,fn)=>{const el=$(id);if(el)el.onclick=fn;};
@@ -352,6 +429,32 @@ function showRoute() {
     if (productAudioLinks.has(id)) productAudioLinks.delete(id); else productAudioLinks.add(id);
     saveExample();showRoute();
   });
+  document.querySelectorAll("[data-firmware-action]").forEach(button=>button.onclick=()=>{
+    const product=catalog.find(p=>p.id===targets[0]);
+    if (!canEdit || !product) return toast("缺少 ERP 动作或当前产品授权");
+    firmwareStatuses[product.id]=button.dataset.firmwareAction;
+    saveExample();showRoute();toast("新固件状态已更新："+button.dataset.firmwareAction);
+  });
+  const revocationEditor=$("#revocationInput");
+  if (revocationEditor) revocationEditor.oninput=event=>{revocationInput=event.target.value;};
+  bind("#revocationNext",()=>{
+    if (revocationStep>=3) {
+      if (!viewer.direct.includes("S12 Pro")) viewer.direct.push("S12 Pro");
+      revocationStep=0;
+    } else {
+      if (revocationStep===0) {
+        viewer.direct=viewer.direct.filter(name=>name!=="S12 Pro");
+      }
+      revocationStep++;
+    }
+    rebuildGovernanceSnapshot();
+    saveExample();showRoute();
+  });
+  bind("#revocationSave",()=>toast("保存被拒绝：已撤销该产品授权；未保存输入仍保留"));
+  document.querySelectorAll("[data-system-action]").forEach(button=>button.onclick=()=>{
+    if (!canEdit) return;
+    toast("系统配置"+button.dataset.systemAction+"按 ERP 权限执行（演示）");
+  });
   bind("#viewSelected",()=>navigate("/iot-product/detail/"+filter));
   bind("#createSample",()=>{
     if (viewer.mail !== users[2].mail) return;
@@ -359,6 +462,7 @@ function showRoute() {
     const item={name:"演示产品 "+serial,id:"DEMO-"+serial,created:true};
     productCatalog.push(item);
     viewer.direct.push(item.name);
+    rebuildGovernanceSnapshot();
     saveExample();renderRows();resetFilters();showRoute();
     toast("演示产品已创建，并已直授创建人");
   });
@@ -400,7 +504,10 @@ function showRoute() {
     }
     saveExample();showRoute();
   });
-  if (domain) {
+  if (revocationDemo) {
+    notes.revocation = [["新请求","撤权后新读取、保存和下载按最新授权，无需重新登录；未保存输入保留但保存不写入。"],["旧页面","已打开页面保留至下一次操作或刷新，不主动清除。"],["已接受的旧响应风险","撤权前晚到旧响应不丢弃，可展示旧产品并覆盖较新结果；后续操作/刷新仍按最新权限。"]];
+    renderNotes("revocation",context);
+  } else if (domain) {
     notes.domain = [[domain.title,domain.note],["演示数据","可切换业务访问身份及 ERP 动作权限，核对本页结果。"]];
     renderNotes("domain",context+" · 数据范围");
   } else renderNotes("business",context+" · 业务访问");
@@ -410,29 +517,62 @@ notes.business=[
   ["产品候选与结果","受控域先取有效授权交集，再搜索、分页或统计。全部已授权产品包括直授与启用角色覆盖的产品。"],
   ["链接与共享关系","受控操作显式指定无权产品显示未授权页。只访问受控共享对象时，按授权交集返回公共配置及可见关系。"],
   ["零授权与加载错误","零授权保留功能入口和非产品区域。搜索无结果提示调整条件；权限服务故障可重试。"],
-  ["演示范围","数据为本标签页样例。通过右侧切换访问身份，或用批量直授后查看结果。张静具备独立创建权限，可在零授权时创建演示产品并获得直授。"]
+  ["撤权时序","新请求按最新权限；旧页面和输入保留，保存拒绝且无需重登；撤权前晚到旧响应不丢弃且可覆盖较新结果。"],
+  ["本期范围","仅覆盖业务菜单及列入子页。个人中心、账号管理、下载中心和其他角色已有未列入入口不叠加产品权限；下载中心排除不改变受控来源业务页面自身规则。"],
+  ["演示范围","数据为本标签页样例，不是 25 页完整复刻或生产鉴权证明。张静具备独立创建权限，可在零授权时创建演示产品并获得直授。"]
 ];
 $("#viewer").replaceChildren(...viewers.map(u=>new Option(u.name,u.mail)));
 for (const selector of ["#erpAccess","#approvalRole","#logDownloadAllowed"]) {
   $(selector).onchange = ()=>{saveExample();showRoute();};
 }
 $("#viewer").onchange = e=>{
-  viewer=viewers.find(u=>u.mail===e.target.value);scopeFailure=false;resetFilters();saveExample();
+  viewer=viewers.find(u=>u.mail===e.target.value);scopeFailure=false;revocationDemo=false;renderRows();renderRoleRows();resetFilters();saveExample();
   if (!location.hash || location.hash === "#/permissions") goList(); else showRoute();
 };
 $("#example").onchange = e=>{
   const value=e.target.value;
   if (!value) return;
-  if (value === "governance") {scopeFailure=false;navigate("/permissions");e.target.value="";return;}
-  scopeFailure=value==="error";resetFilters();
+  revocationDemo=false;
+  scopeFailure=value==="error" || value==="systemConfig";
+  resetFilters();
+  if (["governance","governanceError","tempRole","ordinaryDynamic"].includes(value)) {
+    if (governanceFailure && value!=="governanceError") {
+      applyScenario("admin");navigate("/permissions");e.target.value="";return;
+    }
+    applyScenario("admin");
+    if (value==="governanceError") {
+      governanceFailure=true;invalidateGovernanceSnapshot();results=[];batchTargets=[];closeDrawer();$("#userRows").innerHTML="";$("#roles tbody").innerHTML="";
+    }
+    if (value==="ordinaryDynamic") {
+      let role=governanceSnapshot.roles.find(item=>item.name==="普通动态全量演示");
+      if (!role) {
+        role={name:"普通动态全量演示",enabled:true,memberNames:[],products:[],dynamicAll:true,systemTemporary:false};
+        governanceSnapshot.roles.push(role);
+        commitGovernanceSnapshot();
+      }
+      renderRoleRows();
+    }
+    navigate("/permissions");
+    if (["tempRole","ordinaryDynamic"].includes(value)) $("#roleTab").click();
+    if (value==="ordinaryDynamic") toast("普通动态全量角色可点击“管理成员”添加或移除成员");
+    e.target.value="";return;
+  }
+  if (value==="revocation") {
+    viewer=users[2];
+    viewer.roles=[];
+    if (!viewer.direct.includes("S12 Pro")) viewer.direct.push("S12 Pro");
+    rebuildGovernanceSnapshot();
+    revocationDemo=true;revocationStep=0;
+  }
+  if (value==="productFirmware") viewer=users[1];
   if (value==="empty") viewer=scopeProducts(users[2]).length ? emptyViewer : users[2];
   if (["shared","shared-target","denied"].includes(value)) viewer=users[1];
   const target=productCatalog.find(p=>!scopeProducts(viewer).includes(p.name));
-  const routes={products:"/iot-product",empty:"/iot-product",error:"/iot-product",mixed:"/home",productAudio:"/iot-product/detail/P-10005?step=5&subStep=audio",shared:"/app/extension-manage/detail/shared-demo","shared-target":"/app/extension-manage/detail/shared-demo?productId=P-10005",denied:"/iot-product/detail/"+(target?.id||"P-absent")};
+  const routes={products:"/iot-product",empty:"/iot-product",error:"/iot-product",mixed:"/home",revocation:"/iot-product/detail/P-10002?step=0",productFirmware:"/iot-product/detail/P-10002?step=firmware",productAudio:"/iot-product/detail/P-10005?step=5&subStep=audio",shared:"/app/extension-manage/detail/shared-demo","shared-target":"/app/extension-manage/detail/shared-demo?productId=P-10005",denied:"/iot-product/detail/"+(target?.id||"P-absent")};
   saveExample();navigate(reviewDomains[value]?.path || routes[value]);e.target.value="";
 };
 document.querySelectorAll(".scenario").forEach(b=>b.onclick=()=>{
-  applyScenario(b.dataset.scenario);scopeFailure=false;selectedAccounts.clear();resetFilters();saveExample();navigate("/permissions");
+  applyScenario(b.dataset.scenario);scopeFailure=false;revocationDemo=false;selectedAccounts.clear();resetFilters();saveExample();navigate("/permissions");
 });
 $("#confirm").addEventListener("click",saveExample);
 window.addEventListener("hashchange",()=>{if($("#drawer").classList.contains("open"))closeDrawer();showRoute();});

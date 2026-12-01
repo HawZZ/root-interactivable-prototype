@@ -45,8 +45,13 @@
             </div>
 
             <section id="accessDenied" class="access-denied">
-              <strong>暂无数据权限管理功能权限</strong>
-              <p>当前 IoT 平台账号没有 ERP 分配的“数据权限管理”页面/动作权限，因此不展示用户授权和数据角色管理入口。</p>
+              <strong>当前账号不是 ERP 管理员</strong>
+              <p>只有 ERP 管理员角色具有 IoT 数据权限治理入口；普通用户、历史角色负责人及 C 端白名单身份均不获得治理能力。</p>
+            </section>
+            <section id="governanceError" class="access-denied governance-error" aria-live="polite">
+              <strong>权限数据加载失败</strong>
+              <p>已清除可能过期的账号、角色、成员、有效范围和产品候选。授权、撤权及角色维护均已暂停，不会写入或返回部分成功。</p>
+              <button class="el-btn el-btn--primary" id="retryGovernance">服务恢复后重试</button>
             </section>
 
             <section id="users" class="view active">
@@ -78,9 +83,9 @@
               <table class="el-table">
                 <thead><tr><th>数据角色</th><th>成员数</th><th>授权产品</th><th>状态</th><th>操作</th></tr></thead>
                 <tbody>
-                  <tr><td>北美泵产品组</td><td>王琳</td><td>8</td><td>3 个产品</td><td><span class="tag success">启用</span></td><td><button class="op">管理成员</button><i>|</i><button class="op">查看</button></td></tr>
-                  <tr><td>欧洲运营组</td><td>李浩</td><td>5</td><td>2 个产品</td><td><span class="tag success">启用</span></td><td><button class="op">管理成员</button><i>|</i><button class="op">查看</button></td></tr>
-                  <tr><td>系统临时全量角色</td><td>全局管理员</td><td>12</td><td>全部产品（动态）</td><td><span class="tag success">启用</span></td><td><button class="op">管理成员</button><i>|</i><button class="op">查看</button></td></tr>
+                  <tr><td>北美泵产品组</td><td>8 人</td><td>3 个产品</td><td><span class="tag success">启用</span></td><td><button class="op">编辑</button><i>|</i><button class="op">管理成员</button><i>|</i><button class="op danger">删除</button></td></tr>
+                  <tr><td>欧洲运营组</td><td>5 人</td><td>2 个产品</td><td><span class="tag success">启用</span></td><td><button class="op">编辑</button><i>|</i><button class="op">管理成员</button><i>|</i><button class="op danger">删除</button></td></tr>
+                  <tr><td>系统临时全量角色</td><td>12 人</td><td>全部产品（动态）</td><td><span class="tag success">启用</span></td><td><button class="op">编辑</button><i>|</i><button class="op">管理成员</button><i>|</i><button class="op danger">删除</button></td></tr>
                 </tbody>
               </table>
             </section></div>
@@ -114,11 +119,12 @@
           <label id="approvalRoleField" hidden>审批身份<select id="approvalRole" class="el-select"><option value="user">普通用户</option><option value="approver">审批员</option><option value="admin">管理员</option></select></label>
           <label id="downloadField" hidden><span><input id="logDownloadAllowed" type="checkbox" checked> 已具备日志下载权限</span></label>
           <label>验收场景<select id="example" class="el-select">
-            <option value="">选择场景</option><option value="governance">数据权限管理入口</option><option value="products">授权产品列表</option><option value="denied">未授权产品直链</option><option value="empty">零产品授权</option><option value="error">权限读取失败</option><option value="mixed">混合页面 · 概览</option><option value="shared">共享产品面板详情</option><option value="shared-target">共享产品面板的越界链接</option>
+            <option value="">选择场景</option><option value="governance">数据权限管理入口</option><option value="governanceError">治理页权限数据故障</option><option value="tempRole">系统临时角色人工收口</option><option value="ordinaryDynamic">普通动态全量角色成员</option><option value="revocation">撤权 · 晚到旧响应覆盖</option><option value="products">授权产品列表</option><option value="denied">未授权产品直链</option><option value="empty">零产品授权</option><option value="error">权限读取失败</option><option value="mixed">混合页面 · 概览</option><option value="shared">共享产品面板详情</option><option value="shared-target">共享产品面板的越界链接</option>
             <optgroup label="已裁定的数据范围">
               <option value="approval">D1 审批工单</option><option value="firmware">D2 虚拟版本</option><option value="devices">设备列表（按产品过滤）</option><option value="diagnosis">D3 设备信息查询</option><option value="logs">D4 App 日志</option><option value="codes">D5 错误码</option><option value="production">D6 生产记录</option>
             </optgroup>
             <optgroup label="本轮权限边界">
+              <option value="systemConfig">系统配置 · ERP 权限与范围故障</option><option value="legacyFirmware">旧固件管理 · 只读</option><option value="legacyOta">旧 OTA · 只读</option><option value="productFirmware">新固件配置 · 产品 step</option>
               <option value="productAudio">产品音源 · 目标产品 B</option><option value="audioCategory">音源类别 · 授权产品关系</option>
               <option value="whitelist">App 白名单 · 产品关系</option><option value="redeem">兑换码管理</option><option value="certificates">生产凭证</option>
               <option value="productLang">智能产品多语言</option><option value="templateLang">模板多语言</option><option value="appLang">App 通用多语言</option>

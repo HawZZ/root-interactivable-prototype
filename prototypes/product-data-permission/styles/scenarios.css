@@ -33,3 +33,18 @@ button:disabled,select:disabled{cursor:not-allowed;opacity:.48}
 @media(max-width:760px){.shell{display:flex;flex-direction:column}.notes,.product-frame{width:100%}.canvas{min-height:0;flex-direction:column}.nav{display:flex;align-items:center;gap:4px;flex:none;width:100%;padding:5px}.nav-group:not(button),.nav-sub:not(button),.logo{display:none}.nav-link{width:auto;min-height:34px;height:auto;padding:7px}.page{min-height:435px}.drawer{width:min(500px,100%)}.notes{min-height:0}.el-table{min-width:585px}.view{overflow-x:auto}#business .el-table{min-width:0}}
 
 .review-controls label[hidden]{display:none}
+
+.governance-error{display:none}
+.governance-failed #governance .tabs,.governance-failed #governance .view,.governance-failed #accessDenied{display:none!important}
+.governance-failed #governanceError{display:block}
+#retryGovernance{margin-top:18px}
+#revocationInput{width:100%;margin:10px 0 16px}
+[data-firmware-action]{margin:4px}
+@media(max-width:760px){.business-panel{padding:16px}.business-state{padding:28px 12px}.action-row{align-items:stretch}.action-row .el-btn{min-height:34px}}
+
+@media(max-width:760px){
+  header{height:auto;min-height:54px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:12px 16px}
+  header .crumb,header .user{min-width:0;overflow-wrap:anywhere;line-height:1.45}
+  header .user{float:none;margin-left:auto;max-width:100%}
+}
+@media(max-width:380px){header .user{margin-left:0}}
