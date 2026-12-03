@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="产测定时报告、受控导出、取数逻辑与飞书模拟推送的交互原型" />
+    <title>产测定时报告 · 交互原型</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <main class="product-pane" aria-label="产测平台交互页面">
+        <div class="product-frame">
+          <div class="admin-canvas">
+            <header class="topbar">
+              <div class="brand" aria-label="LuteOS 产测平台">
+                <span class="brand-mark">L</span>
+                <span>LuteOS</span>
+                <span class="brand-divider"></span>
+                <span class="brand-product">产测平台</span>
+              </div>
+              <div class="topbar-right">
+                <span class="demo-badge">交互演示 · 非生产数据</span>
+                <span class="avatar" aria-label="演示账号">品</span>
+              </div>
+            </header>
+            <div class="admin-layout">
+              <aside class="admin-nav" aria-label="产品导航">
+                <div class="nav-section">生产管理</div>
+                <button class="nav-item" type="button" data-page="tasks" aria-current="true">
+                  <span class="nav-icon">▤</span><span>报告任务</span>
+                </button>
+                <button class="nav-item" type="button" data-page="logic" aria-current="false">
+                  <span class="nav-icon">∑</span><span>取数逻辑</span>
+                </button>
+                <button class="nav-item" type="button" data-page="exceptions" aria-current="false">
+                  <span class="nav-icon">↻</span><span>晚到与重试</span>
+                  <span class="nav-count" id="pendingCount">3</span>
+                </button>
+                <div class="nav-note">演示导航属于产品页面；黄色编号仅用于原型批注。</div>
+              </aside>
+              <section class="admin-main">
+                <div class="breadcrumb">生产管理 <span>/</span> 产测定时报告</div>
+                <div id="pageContent"></div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <aside class="annotation-panel" aria-label="原型批注">
+        <div class="annotation-head">
+          <div>
+            <h2>原型批注</h2>
+            <p id="annotationContext">报告任务 · 默认状态</p>
+          </div>
+          <span class="annotation-badge">REQ-V8 需求已共识</span>
+        </div>
+        <div class="annotation-notice">黄色编号是批注锚点，不属于真实 IoT Admin 页面。所有记录均为虚构演示数据。</div>
+        <div class="annotation-list" id="annotationList"></div>
+      </aside>
+    </div>
+
+    <div class="drawer-scrim" id="drawerScrim" aria-hidden="true"></div>
+    <aside class="drawer" id="reportDrawer" aria-hidden="true" aria-label="报告预览与模拟推送">
+      <header class="drawer-header">
+        <div>
+          <div class="drawer-eyebrow">REPORT PREVIEW</div>
+          <h2 id="drawerTitle">报告预览</h2>
+          <p id="drawerSubtitle"></p>
+        </div>
+        <button class="icon-button" type="button" data-action="close-drawer" aria-label="关闭报告预览">×</button>
+      </header>
+      <div class="drawer-body" id="drawerContent"></div>
+    </aside>
+
+    <div class="modal-scrim" id="revisionModal" aria-hidden="true">
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="revisionTitle">
+        <header class="modal-header">
+          <div>
+            <div class="drawer-eyebrow">MANUAL REVISION</div>
+            <h2 id="revisionTitle">确认人工修订</h2>
+          </div>
+          <button class="icon-button" type="button" data-action="close-modal" aria-label="关闭人工修订">×</button>
+        </header>
+        <div class="modal-body" id="modalContent"></div>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="logic.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
