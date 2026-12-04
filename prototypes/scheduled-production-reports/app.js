@@ -30,7 +30,7 @@
     ["failure", "终态失败与恢复"],
     ["mapping", "缺 BLE MAC 映射"],
     ["secret", "完整秘密等值屏蔽"],
-    ["late", "晚到记录与人工修订"],
+    ["late", "晚到记录直接并入"],
     ["partial", "部分接入（何工源未接入）"],
     ["unclassified", "未分类上报（UNCLASSIFIED）"],
     ["dataconflict", "MAC 冲突与 SN 不一致"],
@@ -46,11 +46,6 @@
   ];
   reports.forEach((report) => { report.pushStatus = report.status; });
 
-  const lateItems = [
-    { lateId: "LATE-001-D", sourceEventId: "V-LATE-001", targetType: "DAILY", targetReportId: "RPT-DAILY-20261130", targetLabel: "2026-11-30 日报", businessTime: "2026-11-30 09:55:00", ingestedAt: "2026-11-30 10:05:00", status: "PENDING", result: "MISMATCH" },
-    { lateId: "LATE-001-B", sourceEventId: "V-LATE-001", targetType: "BATCH_VERIFY", targetReportId: "RPT-BV-BN20230501", targetLabel: "BN20230501 批次校验", businessTime: "2026-11-30 09:55:00", ingestedAt: "2026-11-30 10:05:00", status: "PENDING", result: "MISMATCH" },
-    { lateId: "LATE-002-D", sourceEventId: "V-LATE-002", targetType: "DAILY", targetReportId: "RPT-DAILY-20261130", targetLabel: "2026-11-30 日报", businessTime: "2026-11-30 09:56:00", ingestedAt: "2026-11-30 10:06:00", status: "PENDING", result: "SUCCESS" },
-  ];
 
   const state = {
     page: "tasks",
@@ -70,9 +65,7 @@
     pushAttempts: [],
     zeroDataPolicy: "PUSH",
     linkState: "OK",
-    activeLateId: null,
     resolvedSources: new Set(),
-    revisionHistory: [],
     activeNote: null,
   };
 
@@ -98,7 +91,7 @@
     ],
     tasks: [
       { title: "演示数据边界", location: "报告任务 > 报告表格", lines: ["本页所有报告、SN、MAC、sign、接收群均为虚构演示数据，不读取生产接口。", "推送、修订、下载只更新本地状态，不发送网络请求。"] },
-      { title: "菜单与布局还原", location: "产品导航", lines: ["生产管理（生产凭证/生产记录）为既有菜单，仅还原布局不可点击。", "产测报告（报告任务/四报告推送样式/晚到与重试）为本需求新增交互区。", "布局沿用产测平台既有深色侧栏+顶栏+内容区结构，未改动平台既有页面。"], assumption: true },
+      { title: "菜单与布局还原", location: "产品导航", lines: ["生产管理（生产凭证/生产记录）为既有菜单，仅还原布局不可点击。", "产测报告（报告任务/四报告推送样式/推送任务）为本需求新增交互区。", "布局沿用产测平台既有深色侧栏+顶栏+内容区结构，未改动平台既有页面。"], assumption: true },
       { title: "演示边界与评审状态", location: "报告任务 > 页面标题", lines: ["说明：用于确认报告内容、取数和推送反馈，不是生产页面截图。", "状态：需求共识已达成（MAGI R18/REQ-V8 三角色 PASS）；技术契约与交付取证另行。", "原型备注：所有 SN、MAC、sign 和报告均为虚构数据。"], assumption: true },
       { title: "报告概览", location: "报告任务 > 汇总卡片", lines: ["内容：已推送、待推送、异常告警和晚到待处理分别计数。", "交互：模拟推送或人工修订后，相关计数随状态更新。"] },
       { title: "筛选与刷新", location: "报告任务 > 筛选区", lines: ["字段：报告 ID/批次、报告类型、推送状态。", "交互：查询应用条件；重置恢复全部；刷新展示加载反馈。", "空态：无命中时显示暂无匹配报告，不伪造记录。"] },
@@ -113,14 +106,8 @@
       { title: "源记录表", location: "取数逻辑 > 校验日志/签发记录", lines: ["交互：切换来源查看本次计算实际使用的输入。", "字段：业务时间、入库时间、批次、SN、MAC、结果、可见性和签名一致性。", "证据边界：这些是构造数据，不是生产日志。"] },
       { title: "期末与成员范围待评审", location: "取数逻辑 > 规则说明", lines: ["已确认：日/周成员状态按业务期末回放。", "待评审：期末使用哪一版成员快照，以及哪些批次进入本期汇总。", "处理：未确认前不展示推测的跨期增员结果。"], assumption: true },
     ],
-    "exceptions-late": [
-      { title: "独立晚到队列", location: "晚到与重试 > 晚到待处理", lines: ["触发：业务时间属于既有报告，但记录生成后才可见。", "结果：原 FINAL 报告不变；队列记录 PENDING 并关联目标。"] },
-      { title: "同一来源的多个目标", location: "晚到与重试 > 目标报告", lines: ["演示：V-LATE-001 分别关联日报和批次校验，可各自独立修订。", "待评审：多目标事务、空目标绑定与 IGNORED 恢复规则。", "原则：处理一个目标不代表其他目标已经修订。"], assumption: true },
-      { title: "人工修订", location: "晚到与重试 > 操作 > 人工修订", lines: ["点击后：查看原版本、新版本和计数变化，再确认。", "规则：以最新 FINAL 为基线累计继承；同一目标同一来源只首次补录一次。", "批次差异：冻结原 sourceCutoff，不重算完成时间。"] },
-      { title: "修订历史", location: "晚到与重试 > 修订记录", lines: ["内容：来源、目标、旧版、新版和处理状态。", "交互：连续处理 V-LATE-001 与 V-LATE-002 可看到日报版本递增且历史计数不回退。"] },
-    ],
     "exceptions-push": [
-      { title: "推送任务", location: "晚到与重试 > 推送任务", lines: ["内容：报告、接收群、推送状态、attempt 和配置版本。", "入口：点击“打开推送”回到对应报告的模拟推送面板。"] },
+      { title: "推送任务", location: "推送任务 > 推送任务", lines: ["内容：报告、接收群、推送状态、attempt 和配置版本。", "入口：点击“打开推送”回到对应报告的模拟推送面板。"] },
       { title: "回执状态机", location: "推送任务 > 状态（原规则面板移入批注）", lines: ["状态：PENDING/SENDING/RETRY_WAIT/UNKNOWN/SUCCEEDED/FAILED。", "规则：code=0 成功；11232 有界重试；配置或未知业务码 FAILED 修复后补偿；超时/非 JSON 2xx 进入 UNKNOWN 不自动重试。", "所有记录均为本地模拟，不代表真实飞书回执。"] },
       { title: "人工补偿", location: "推送任务 > 恢复", lines: ["UNKNOWN：查到消息后转 SUCCEEDED，或原任务新增 attempt 补偿。", "FAILED：修复配置后回原任务。", "边界：外部消息可能重复，不宣称飞书 exactly-once。"] },
       { title: "技术配置", location: "推送任务 > 配置版本", lines: ["实际群、Webhook、安全设置、重试预算由技术受控定义。", "原型备注：演示使用虚拟群“品质产测通报群”，不对应真实群或 Webhook。"], assumption: true },
@@ -148,12 +135,6 @@
       { title: "逐次签名与最后一条", location: "取数链路 > 签名核对", lines: ["规则：每次尝试单独保存 MATCHED/MISMATCH。", "归约：按 receiveTime + sourceEventId 取最后一次；零次为 NOT_VERIFIED。", "保留：全部尝试与请求次数不因单行归约减少。"] },
       { title: "证据限制", location: "取数链路（原证据边界面板移入批注）", lines: ["Swagger 证明 schema，不证明真实生产日志或新增字段已落库。", "当前页面 401，未读取生产记录。", "下游：真实字段、文件权限、并发任务和飞书回执仍需验收。"], assumption: true },
     ],
-    revision: [
-      { title: "原报告不可变", location: "人工修订 > 原版本", lines: ["说明：保留原 reportId、原 dataVersion 和原文件。", "禁止：直接追加晚到记录或覆盖受控链接内容。"] },
-      { title: "累计修订与恰好一次", location: "人工修订 > 新版本", lines: ["规则：以最新 FINAL 为基线，保留此前已补录内容。", "去重：同一来源对同一目标只执行一次首次补录；后续版本继承不算重复。", "一致性：报告版本和队列状态需同事务提交。"] },
-      { title: "多目标独立处理", location: "人工修订 > 目标报告", lines: ["演示：日报与批次报告分别生成新版本。", "待评审：并发多目标、空目标和 IGNORED 恢复仍需技术契约闭合。"], assumption: true },
-      { title: "批次截止不变", location: "人工修订 > 校验范围", lines: ["仅 BATCH_VERIFY：冻结原 sourceCutoff 和成员快照。", "结果：只补入截止前晚到记录；截止后的新记录不进入该修订。"] },
-    ],
   };
 
   function scenarioWithVisibility() {
@@ -179,15 +160,11 @@
   }
 
   function renderAnnotations() {
-    let key = state.page === "exceptions" ? `exceptions-${state.exceptionTab.toLowerCase()}` : state.page;
-    let context = state.page === "tasks" ? "报告任务" : state.page === "logic" ? "取数逻辑" : state.page === "templates" ? "四报告推送样式" : "晚到与重试";
+    let key = state.page === "exceptions" ? "exceptions-push" : state.page;
+    let context = state.page === "tasks" ? "报告任务" : state.page === "logic" ? "取数逻辑" : state.page === "templates" ? "四报告推送样式" : "推送任务";
     if (state.drawerOpen) {
       key = `drawer-${state.drawerTab}`;
       context = `报告预览 > ${{ message: "飞书消息", summary: "汇总数据", csv: "明细 CSV", lineage: "取数链路" }[state.drawerTab]}`;
-    }
-    if (state.activeLateId) {
-      key = "revision";
-      context = "晚到待处理 > 人工修订弹窗";
     }
     const notes = NOTES[key] || NOTES.tasks;
     $("#annotationContext").textContent = context;
@@ -215,13 +192,12 @@
     const pushed = reports.filter((report) => report.pushStatus === "SUCCEEDED").length;
     const pending = reports.filter((report) => ["PENDING", "RETRY_WAIT", "UNKNOWN"].includes(report.pushStatus)).length;
     const failed = reports.filter((report) => ["FAILED", "FAILED_FINAL"].includes(report.pushStatus)).length;
-    const late = lateItems.filter((item) => item.status === "PENDING").length;
     return `<div class="stat-grid note-host" data-anchor-target="task-stats">
       ${anchor(2, "task-stats")}
       <section class="stat-card"><div class="stat-label">已推送报告</div><div class="stat-value success">${pushed}</div></section>
       <section class="stat-card"><div class="stat-label">待处理推送</div><div class="stat-value warning">${pending}</div><div class="stat-foot">待推送 / 待重试 / 未知</div></section>
       <section class="stat-card"><div class="stat-label">异常告警</div><div class="stat-value danger">${failed}</div><div class="stat-foot">含终态签发失败</div></section>
-      <section class="stat-card"><div class="stat-label">晚到待处理</div><div class="stat-value warning">${late}</div><div class="stat-foot">按目标报告分别处理</div></section>
+      <section class="stat-card"><div class="stat-label">晚到更新</div><div class="stat-value">自动</div><div class="stat-foot">直接并入 · 不重推</div></section>
     </div>`;
   }
 
@@ -347,16 +323,10 @@
   }
 
   function renderExceptions() {
-    const pending = lateItems.filter((item) => item.status === "PENDING").length;
-    return `<div class="page-title-row"><div><h1 class="page-title">晚到与重试</h1><p class="page-description">分别处理报告版本和推送任务，避免原报告被改写或异常无恢复路径。</p></div><span class="tag warning">${pending} 条晚到待处理</span></div>
-    <section class="panel"><div class="panel-body"><div class="segmented"><button type="button" data-action="exception-tab" data-tab="LATE" aria-current="${state.exceptionTab === "LATE"}">晚到待处理</button><button type="button" data-action="exception-tab" data-tab="PUSH" aria-current="${state.exceptionTab === "PUSH"}">推送任务</button></div></div></section>
-    ${state.exceptionTab === "LATE" ? renderLateQueue() : renderPushTasks()}`;
+    return `<div class="page-title-row"><div><h1 class="page-title">推送任务</h1><p class="page-description">查看各报告的飞书推送状态与恢复。</p></div></div>
+    ${renderPushTasks()}`;
   }
 
-  function renderLateQueue() {
-    return `<section class="panel note-host" data-anchor-target="late-queue">${anchor(1, "late-queue")}<div class="panel-header"><div><h2 class="panel-title">晚到待处理</h2><div class="panel-subtitle">同一来源可以分别关联日报和批次报告，各目标独立修订</div></div><span class="tag info">原 FINAL 不变</span></div><div class="table-wrap"><table><thead><tr><th>队列项</th><th>来源记录</th><th>目标报告</th><th>业务时间</th><th>可见时间</th><th>状态</th><th>操作</th></tr></thead><tbody>${lateItems.map((item) => `<tr><td class="mono">${esc(item.lateId)}</td><td><span class="cell-main mono">${esc(item.sourceEventId)}</span><div class="cell-sub">${esc(item.result)}</div></td><td>${esc(item.targetLabel)}<div class="cell-sub mono">${esc(item.targetReportId)}</div></td><td class="mono">${esc(item.businessTime)}</td><td class="mono">${esc(item.ingestedAt)}</td><td>${item.status === "PENDING" ? '<span class="tag warning">PENDING</span>' : item.status === "RESOLVED" ? '<span class="tag success">RESOLVED</span>' : '<span class="tag info">IGNORED</span>'}</td><td><button class="btn text note-host" type="button" data-action="open-revision" data-late="${esc(item.lateId)}" data-anchor-target="late-action" ${item.status !== "PENDING" ? "disabled" : ""}>人工修订${anchor(2, "late-action")}</button></td></tr>`).join("")}</tbody></table></div></section>
-    <section class="panel note-host" data-anchor-target="revision-history">${anchor(3, "revision-history")}<div class="panel-header"><h2 class="panel-title">修订记录</h2></div>${state.revisionHistory.length ? `<div class="table-wrap"><table><thead><tr><th>来源</th><th>目标</th><th>版本变化</th><th>结果</th><th>说明</th></tr></thead><tbody>${state.revisionHistory.map((item) => `<tr><td class="mono">${esc(item.sourceEventId)}</td><td>${esc(item.targetLabel)}</td><td>v${item.fromVersion} → v${item.toVersion}</td><td><span class="tag success">已纳入</span></td><td>保留历史内容；原版本不变</td></tr>`).join("")}</tbody></table></div>` : '<div class="empty-state">尚无修订记录。</div>'}</section>`;
-  }
 
   function renderPushTasks() {
     return `<section class="panel note-host" data-anchor-target="push-tasks">${anchor(1, "push-tasks")}<div class="panel-header"><div><h2 class="panel-title">推送任务</h2></div></div><div class="table-wrap"><table><thead><tr><th>报告</th><th>类型</th><th>接收群</th><th>状态</th><th class="numeric">Attempt</th><th>配置版本</th><th>操作</th></tr></thead><tbody>${reports.map((report) => {
@@ -371,9 +341,8 @@
     const i = data.issue;
     const u = data.upc;
     const isEmpty = data.scenario.id === "empty";
-    const latePending = lateItems.filter((item) => item.targetReportId === report.id && item.status === "PENDING").length;
     const titleMap = { DAILY: "产测日报", WEEKLY: "产测周报", BATCH_ISSUE: "产测批次签发报告", BATCH_VERIFY: "产测批次校验报告" };
-    const title = `${titleMap[state.reportType]}${report.dataVersion > 1 ? "修订版" : ""}｜${state.reportType.startsWith("BATCH") ? data.scenario.batchNumber : state.reportType === "DAILY" ? "2026-11-30" : "2026-11-30 至 2026-12-06"}`;
+    const title = `${titleMap[state.reportType]}｜${state.reportType.startsWith("BATCH") ? data.scenario.batchNumber : state.reportType === "DAILY" ? "2026-11-30" : "2026-11-30 至 2026-12-06"}`;
 
     const dataIssueHint = u.dataIssueDeviceCount > 0 ? `（其中数据问题 ${u.dataIssueDeviceCount} 台，需人工核对）` : "";
     const deviceLine = () => {
@@ -386,7 +355,6 @@
     const unclassifiedLine = () => `未分类：记录 ${u.allInactive ? "NOT_COLLECTED" : u.unclassifiedRecordCount === null ? "UNKNOWN" : u.unclassifiedRecordCount}（已接入源 ${u.unclassifiedKnownCount}）`;
     const anomalies = () => {
       const parts = [];
-      if (latePending) parts.push(`晚到待处理 ${latePending} 条`);
       if (i.terminalFailureMemberCount) parts.push(`签发未修正失败 ${i.terminalFailureMemberCount} 成员`);
       if (u.dataIssueDeviceCount) parts.push(`数据问题 ${u.dataIssueDeviceCount} 台`);
       if (data.signMatches.some((m) => m.signMatchStatus === "MISMATCH")) parts.push("存在签名不一致");
@@ -422,6 +390,7 @@
         <div class="message-scope">统计范围：${esc(state.reportType === "DAILY" ? "2026-11-30 · Asia/Shanghai" : state.reportType === "WEEKLY" ? "2026-11-30 至 2026-12-06 · Asia/Shanghai" : `${data.scenario.batchNumber} · ${data.scenario.memberSnapshotVersion}${state.reportType === "BATCH_VERIFY" ? ` · 业务截止 ${data.scenario.sourceCutoff || "—"}` : ""}`)}</div>
         ${metrics}
         <div class="message-version">数据版本：v${report.dataVersion}　配置版本：cfg-demo-01<br>报告 ID：${esc(report.id)}</div>
+        <div class="mini-note" style="margin-top:8px">本消息为生成时点快照；晚到数据将直接更新平台报告，本消息不改写、不重推；最新数据以明细页为准。</div>
         <button class="report-link" type="button" data-action="open-details" title="跳转产测平台报告明细页 /reports/${esc(report.id)}?v=${report.dataVersion}（平台登录态＋报告权限鉴权；自定义机器人卡片仅 open_url 跳转）">查看本次报告 →</button>
         <div class="mini-note" style="margin-top:10px">生成时间：2026-12-01 08:10:00 · Asia/Shanghai</div>
       </div></article></div>`;
@@ -497,27 +466,11 @@
     ${state.drawerTab === "message" ? renderMessageTab(data) : state.drawerTab === "summary" ? renderSummaryTab(data) : state.drawerTab === "csv" ? renderCsvTab(data) : renderLineageTab(data)}`;
   }
 
-  function renderModal() {
-    const modal = $("#revisionModal");
-    const open = Boolean(state.activeLateId);
-    modal.classList.toggle("open", open);
-    modal.setAttribute("aria-hidden", String(!open));
-    if (!open) return;
-    const item = lateItems.find((entry) => entry.lateId === state.activeLateId);
-    const report = targetReport(item.targetReportId);
-    const nextVersion = report.dataVersion + 1;
-    const cutoff = item.targetType === "BATCH_VERIFY" ? "2026-11-30 10:00:00（冻结）" : "2026-11-30 23:59:59（原业务日）";
-    $("#modalContent").innerHTML = `<div class="note-host" data-anchor-target="revision-original">${anchor(1, "revision-original")}<span class="tag info">${esc(item.targetLabel)}</span><p>来源记录 <span class="mono">${esc(item.sourceEventId)}</span> 在原报告生成后才可见。原报告及原文件保持不变。</p></div>
-      <div class="revision-diff"><div class="revision-version"><span>原版本</span><strong>v${report.dataVersion}</strong><span>${report.requestCount} 条校验记录</span></div><div class="revision-arrow">→</div><div class="revision-version note-host" data-anchor-target="revision-next">${anchor(2, "revision-next")}<span>修订版本</span><strong>v${nextVersion}</strong><span>${report.requestCount + 1} 条校验记录</span></div></div>
-      <div class="source-list"><div class="source-row"><strong>业务时间</strong><span class="mono">${esc(item.businessTime)}</span></div><div class="source-row"><strong>结果</strong><span>${resultTag(item.result)}；失败计数按规则增加</span></div><div class="source-row"><strong>业务截止</strong><span class="mono">${esc(cutoff)}</span></div><div class="source-row"><strong>历史内容</strong><span>以最新 FINAL 为基线累计保留；本来源对本目标只首次补录一次</span></div></div>
-      <div class="confirm-box note-host" data-anchor-target="revision-confirm" style="margin-top:14px">${anchor(3, "revision-confirm")}确认后仅更新当前目标报告；同一来源如果还影响其他报告，仍在各自队列中保持 PENDING。</div>
-      <div class="modal-actions"><button class="btn" type="button" data-action="close-modal">取消</button><button class="btn primary" type="button" data-action="confirm-revision">确认生成 v${nextVersion}</button></div>`;
-  }
+  function renderModal() { $("#revisionModal").classList.remove("open"); $("#revisionModal").setAttribute("aria-hidden","true"); }
 
   function render() {
     document.querySelectorAll("[data-page]").forEach((button) => button.setAttribute("aria-current", String(button.dataset.page === state.page)));
     $("#pageContent").innerHTML = state.page === "tasks" ? renderTasks() : state.page === "logic" ? renderLogic() : state.page === "templates" ? renderTemplates() : renderExceptions();
-    $("#pendingCount").textContent = lateItems.filter((item) => item.status === "PENDING").length;
     renderDrawer();
     renderModal();
     renderAnnotations();
@@ -639,28 +592,7 @@
     }, 650);
   }
 
-  function confirmRevision() {
-    const item = lateItems.find((entry) => entry.lateId === state.activeLateId);
-    if (!item || item.status !== "PENDING") return;
-    const report = targetReport(item.targetReportId);
-    const fromVersion = report.dataVersion;
-    report.dataVersion += 1;
-    report.requestCount += 1;
-    if (item.result === "MISMATCH" || item.result === "NOT_FOUND") report.failureCount += 1;
-    report.updated = "2026-12-01 · 人工修订";
-    item.status = "RESOLVED";
-    item.resolvedDataVersion = report.dataVersion;
-    state.resolvedSources.add(`${item.sourceEventId}:${item.targetType}`);
-    state.revisionHistory.push({
-      sourceEventId: item.sourceEventId,
-      targetLabel: item.targetLabel,
-      fromVersion,
-      toVersion: report.dataVersion,
-    });
-    state.activeLateId = null;
-    render();
-    showToast(`${item.targetLabel}已生成 v${report.dataVersion}；原 v${fromVersion} 保持不变`);
-  }
+
 
   function downloadCsv() {
     const data = currentData();
@@ -743,20 +675,6 @@
     } else if (action === "logic-source") {
       state.logicSource = button.dataset.source;
       render();
-    } else if (action === "exception-tab") {
-      state.exceptionTab = button.dataset.tab;
-      state.activeNote = null;
-      render();
-    } else if (action === "open-revision") {
-      state.activeLateId = button.dataset.late;
-      state.activeNote = null;
-      render();
-    } else if (action === "close-modal") {
-      state.activeLateId = null;
-      state.activeNote = null;
-      render();
-    } else if (action === "confirm-revision") {
-      confirmRevision();
     } else if (action === "download-csv") {
       downloadCsv();
     }
@@ -801,14 +719,12 @@
   });
   $("#revisionModal").addEventListener("click", (event) => {
     if (event.target.id === "revisionModal") {
-      state.activeLateId = null;
       render();
     }
   });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-    if (state.activeLateId) state.activeLateId = null;
-    else if (state.drawerOpen) state.drawerOpen = false;
+    if (state.drawerOpen) state.drawerOpen = false;
     else return;
     render();
   });

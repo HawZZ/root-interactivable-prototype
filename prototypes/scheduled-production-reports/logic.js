@@ -212,7 +212,7 @@
         sn: "DEMO-SN-004",
         mac: "02:00:00:00:00:04",
         result: "MISMATCH",
-        visible: false,
+        visible: true,
         sign: members[3].sign,
         signType: 0,
       });
@@ -224,7 +224,7 @@
         sn: "DEMO-SN-003",
         mac: "02:00:00:00:00:03",
         result: "SUCCESS",
-        visible: false,
+        visible: true,
         sign: members[2].sign,
         signType: 0,
       });
