@@ -295,3 +295,6 @@ tbody tr:last-child td { border-bottom: 0; }
 .demo-controls .field { margin-top: 8px; }
 .demo-controls .field label { display: block; font-size: 12px; color: #8a6d18; margin-bottom: 4px; }
 .demo-controls .select { width: 100%; }
+/* 与产测平台既有菜单一致：静态菜单项（仅还原布局，不可点击） */
+.nav-static { opacity: .55; cursor: default; }
+.nav-static:hover { background: transparent; color: rgba(255,255,255,.72); }

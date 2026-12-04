@@ -27,6 +27,9 @@
             <div class="admin-layout">
               <aside class="admin-nav" aria-label="产品导航">
                 <div class="nav-section">生产管理</div>
+                <button class="nav-item nav-static" type="button" disabled><span class="nav-icon">·</span><span>生产凭证</span></button>
+                <button class="nav-item nav-static" type="button" disabled><span class="nav-icon">·</span><span>生产记录</span></button>
+                <div class="nav-section">产测报告</div>
                 <button class="nav-item" type="button" data-page="tasks" aria-current="true">
                   <span class="nav-icon">▤</span><span>报告任务</span>
                 </button>
@@ -37,7 +40,7 @@
                   <span class="nav-icon">↻</span><span>晚到与重试</span>
                   <span class="nav-count" id="pendingCount">3</span>
                 </button>
-                <div class="nav-note">演示导航属于产品页面；黄色编号仅用于原型批注。</div>
+                <div class="nav-note">黄色编号仅用于原型批注。</div>
               </aside>
               <section class="admin-main">
                 <div class="breadcrumb">生产管理 <span>/</span> 产测定时报告</div>
@@ -56,7 +59,7 @@
           </div>
           <span class="annotation-badge">需求已共识</span>
         </div>
-        <div class="annotation-notice">黄色编号是批注锚点，不属于真实 IoT Admin 页面。所有记录均为虚构演示数据。</div>
+        <div class="annotation-notice">黄色编号是批注锚点，不属于真实产测平台页面。所有记录均为虚构演示数据。</div>
         <div style="margin:10px 0"><button class="btn" type="button" data-page="logic" id="demoLogicLink">查看取数逻辑（演示辅助）</button></div>
         <div class="annotation-list" id="annotationList"></div>
       </aside>
