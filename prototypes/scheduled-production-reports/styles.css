@@ -290,3 +290,8 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+.demo-controls { display: block; cursor: default; background: var(--annotation-soft); }
+.demo-controls:hover { border-color: #f1d57c; }
+.demo-controls .field { margin-top: 8px; }
+.demo-controls .field label { display: block; font-size: 12px; color: #8a6d18; margin-bottom: 4px; }
+.demo-controls .select { width: 100%; }

@@ -124,7 +124,7 @@
       { title: "技术配置", location: "推送任务 > 配置版本", lines: ["实际群、Webhook、安全设置、重试预算由技术受控定义。", "原型备注：演示使用虚拟群“品质产测通报群”，不对应真实群或 Webhook。"], assumption: true },
     ],
     "drawer-message": [
-      { title: "报告类型与演示场景", location: "报告抽屉 > 顶部配置", lines: ["交互：切换日报、周报、整批签发、批次校验；场景用于构造边界输入。", "状态：切换后重新计算报告，不沿用前一场景的推送结果。"] },
+      { title: "报告类型与演示场景", location: "批注栏 > 演示控制", lines: ["交互：切换日报、周报、整批签发、批次校验；场景用于构造边界输入。", "位置：演示控制位于批注栏（不属产品页面内容）。", "状态：切换后重新计算报告，不沿用前一场景的推送结果。"] },
       { title: "飞书消息样式", location: "报告抽屉 > 飞书消息", lines: ["布局：标题 → 统计范围 → 汇总 → 异常提示 → 版本 → 明细链接 → 生成时间。", "内容：日报/周报显示事件汇总；批次报告显示成员完成度；失败批次显示异常告警。", "秘密：卡片不包含业务 sign、deviceSecret 或完整明细。"] },
       { title: "报告明细入口（方案 A）", location: "飞书卡片 > 查看本次报告（按钮 title 亦标注）", lines: ["落点：产测平台报告明细页 /reports/{reportId}?v={dataVersion}，四份报告复用同一页。", "能力边界：自定义机器人卡片仅支持 open_url 跳转，不支持点击回调（飞书官方）。", "鉴权：平台登录态＋报告权限；无权限/登录失效只显示原因，不展示内容。", "点击后：正常进入同版汇总；无权限/登录失效进入明确不可读状态。不采用临时公开页或飞书文档托管明细。"] },
       { title: "模拟推送", location: "报告抽屉 > 推送控制", lines: ["交互：选择成功、限频后成功、配置错误或超时未知，再点击模拟推送。", "状态：SENDING 时按钮禁用；RETRY_WAIT 可重试；FAILED 修复后补偿；UNKNOWN 人工确认或补偿。", "限制：仅本地状态变化，无网络请求。"] },
@@ -189,7 +189,14 @@
     }
     const notes = NOTES[key] || NOTES.tasks;
     $("#annotationContext").textContent = context;
-    $("#annotationList").innerHTML = notes.map((note, index) => {
+    // 演示控制（报告类型/场景/零数据策略）属于原型批注区，不属于产品内容
+    const demoControls = state.drawerOpen ? `<div class="note-card demo-controls" style="display:block;cursor:default">
+      <h3 style="margin:0 0 8px">演示控制</h3>
+      <div class="field"><label for="drawerReportType">报告类型</label><select class="select" id="drawerReportType">${options(Object.entries(TYPE_LABELS), state.reportType)}</select></div>
+      <div class="field"><label for="drawerScenario">演示场景</label><select class="select" id="drawerScenario">${options(SCENARIOS, state.scenarioId)}</select></div>
+      <div class="field"><label for="zeroDataPolicy">零数据策略</label><select class="select" id="zeroDataPolicy">${options([["PUSH", "PUSH：仍生成零记录报告"], ["SKIP", "SKIP：记录并跳过"]], state.zeroDataPolicy)}</select></div>
+    </div>` : "";
+    $("#annotationList").innerHTML = demoControls + notes.map((note, index) => {
       const number = index + 1;
       return `<button class="note-card ${state.activeNote === number ? "active" : ""}" type="button" data-note-card="${number}">
         <span class="note-number">${number}</span>
@@ -484,12 +491,7 @@
     const data = currentData();
     $("#drawerTitle").textContent = `${TYPE_LABELS[state.reportType]}预览`;
     $("#drawerSubtitle").textContent = `${report.id} · v${report.dataVersion} · ${state.scenario.label}`;
-    $("#drawerContent").innerHTML = `<div class="drawer-controls note-host" data-anchor-target="drawer-controls">${anchor(1, "drawer-controls")}
-      <div class="field"><label for="drawerReportType">报告类型</label><select class="select" id="drawerReportType">${options(Object.entries(TYPE_LABELS), state.reportType)}</select></div>
-      <div class="field"><label for="drawerScenario">演示场景</label><select class="select" id="drawerScenario">${options(SCENARIOS, state.scenarioId)}</select></div>
-      <div class="field"><label for="zeroDataPolicy">零数据策略</label><select class="select" id="zeroDataPolicy">${options([["PUSH", "PUSH：仍生成零记录报告"], ["SKIP", "SKIP：记录并跳过"]], state.zeroDataPolicy)}</select></div>
-    </div>
-    <nav class="drawer-tabs" aria-label="报告预览分页">${[["message", "飞书消息"], ["summary", "汇总数据"], ["csv", "明细 CSV"], ["lineage", "取数链路"]].map(([id, label]) => `<button class="drawer-tab" type="button" data-action="drawer-tab" data-tab="${id}" aria-current="${state.drawerTab === id}">${label}</button>`).join("")}</nav>
+    $("#drawerContent").innerHTML = `<nav class="drawer-tabs" aria-label="报告预览分页">${[["message", "飞书消息"], ["summary", "汇总数据"], ["csv", "明细 CSV"], ["lineage", "取数链路"]].map(([id, label]) => `<button class="drawer-tab" type="button" data-action="drawer-tab" data-tab="${id}" aria-current="${state.drawerTab === id}">${label}</button>`).join("")}</nav>
     ${state.drawerTab === "message" ? renderMessageTab(data) : state.drawerTab === "summary" ? renderSummaryTab(data) : state.drawerTab === "csv" ? renderCsvTab(data) : renderLineageTab(data)}`;
   }
 
