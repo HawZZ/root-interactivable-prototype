@@ -105,6 +105,7 @@
       { title: "报告预览入口", location: "报告任务 > 操作列 > 预览", lines: ["点击后：打开报告抽屉，可切换飞书消息、汇总、CSV 和取数链路。", "后续：模拟推送只更新本地状态，不发送网络请求。"] },
     ],
     logic: [
+      { title: "演示辅助页（非产品页面）", location: "批注栏 > 查看取数逻辑", lines: ["取数逻辑是供评审核对计算的演示辅助页，不是产测平台产品页面。", "产品内取数过程在报告抽屉 > 取数链路。", "入口已从产品导航撤下，仅在批注栏进入。"], assumption: true },
       { title: "可执行的演示场景", location: "取数逻辑 > 演示场景", lines: ["交互：切换场景会重新创建输入并调用 logic.js 的计算函数。", "覆盖：九枚举、混合签名、终态失败、缺 BLE、秘密等值、晚到、部分接入、未分类、MAC 冲突与空周期。"], assumption: true },
       { title: "取数链路", location: "取数逻辑 > 五步流程", lines: ["路径：配置周期 → 可见快照 → 成员匹配 → 聚合 → 同版报告。", "规则：业务时间与可见性同时满足；晚到记录不补入原 FINAL 报告。"] },
       { title: "汇总与计数公式", location: "取数逻辑 > 统计卡片（原计算公式面板移入批注）", lines: ["校验失败 = MISMATCH + NOT_FOUND（≡固件校验异常，同一集合不重复计数）。", "设备去重 = MAC 唯一标识（用户裁定）：同类型 MAC 相同即一台；MAC 冲突算一台+数据问题标记；双 MAC 全缺进待核、总体 UNKNOWN。", "签发成功事件包含重复成功，不等于完成成员数。", "上位机分项三态：NOT_COLLECTED / 真实 0 / UNKNOWN；UNCLASSIFIED 单列。", "演示场景切换后由 logic.js 重新生成输入，不读取生产数据。"] },
@@ -310,7 +311,7 @@
     const upc = L.computeUpc(scenario.upcLogs, scenario.upcSources);
     const deviceText = verification.distinctDeviceCount === null ? "未知" : verification.distinctDeviceCount;
     const sourceTable = state.logicSource === "VERIFY" ? renderVerifySource(scenario) : renderIssueSource(scenario);
-    return `<div class="page-title-row"><div><h1 class="page-title">取数逻辑</h1><p class="page-description">使用同一份构造输入，现场复算报告汇总、成员完成与导出结果。</p></div><button class="btn primary" type="button" data-action="recalculate" ${state.loading ? "disabled" : ""}>${state.loading ? "计算中…" : "重新计算"}</button></div>
+    return `<div class="page-title-row"><div><h1 class="page-title">取数逻辑<span class="tag info" style="margin-left:8px">演示辅助 · 非产品页面</span></h1><p class="page-description">供评审核对计算过程：选场景→现场复算→对源记录。产品内取数过程见报告抽屉"取数链路"。<button class="btn text" type="button" data-page="tasks">返回报告任务</button></p></div><button class="btn primary" type="button" data-action="recalculate" ${state.loading ? "disabled" : ""}>${state.loading ? "计算中…" : "重新计算"}</button></div>
     ${state.loading ? '<div class="loading-bar"></div>' : ""}
     <section class="panel note-host" data-anchor-target="logic-scenario">${anchor(1, "logic-scenario")}<div class="panel-body"><div class="inline-controls"><div class="field"><label for="logicScenario">演示场景</label><select class="select" id="logicScenario">${options(SCENARIOS, state.logicScenarioId)}</select></div><div class="field"><label>当前输入</label><div><span class="tag primary">${esc(scenario.batchNumber)}</span> <span class="tag info">${esc(scenario.memberSnapshotVersion)}</span></div></div></div></div></section>
     <section class="panel note-host" data-anchor-target="logic-flow">${anchor(2, "logic-flow")}<div class="panel-header"><h2 class="panel-title">取数链路</h2></div><div class="panel-body"><div class="logic-flow">
