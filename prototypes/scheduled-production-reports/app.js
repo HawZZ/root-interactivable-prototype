@@ -125,7 +125,7 @@
     "drawer-message": [
       { title: "报告类型与演示场景", location: "报告抽屉 > 顶部配置", lines: ["交互：切换日报、周报、整批签发、批次校验；场景用于构造边界输入。", "状态：切换后重新计算报告，不沿用前一场景的推送结果。"] },
       { title: "飞书消息样式", location: "报告抽屉 > 飞书消息", lines: ["布局：标题 → 统计范围 → 汇总 → 异常提示 → 版本 → 明细链接 → 生成时间。", "内容：日报/周报显示事件汇总；批次报告显示成员完成度；失败批次显示异常告警。", "秘密：卡片不包含业务 sign、deviceSecret 或完整明细。"] },
-      { title: "受控明细入口", location: "飞书卡片 > 查看本次报告", lines: ["点击后：正常链接进入同版汇总；无权限/过期场景进入明确不可读状态。", "规则：code=0 只说明消息被接受，不证明链接可读取。"] },
+      { title: "报告明细入口（方案 A）", location: "飞书卡片 > 查看本次报告", lines: ["落点：产测平台报告明细页 /reports/{reportId}?v={dataVersion}，四份报告复用同一页。", "能力边界：自定义机器人卡片仅支持 open_url 跳转，不支持点击回调（飞书官方）。", "鉴权：平台登录态＋报告权限；无权限/登录失效只显示原因，不展示内容。", "点击后：正常进入同版汇总；无权限/登录失效进入明确不可读状态。不采用临时公开页或飞书文档托管明细。"] },
       { title: "模拟推送", location: "报告抽屉 > 推送控制", lines: ["交互：选择成功、限频后成功、配置错误或超时未知，再点击模拟推送。", "状态：SENDING 时按钮禁用；RETRY_WAIT 可重试；FAILED 修复后补偿；UNKNOWN 人工确认或补偿。", "限制：仅本地状态变化，无网络请求。"] },
     ],
     "drawer-summary": [
@@ -414,7 +414,8 @@
         <div class="message-scope">统计范围：${esc(state.reportType === "DAILY" ? "2026-11-30 · Asia/Shanghai" : state.reportType === "WEEKLY" ? "2026-11-30 至 2026-12-06 · Asia/Shanghai" : `${data.scenario.batchNumber} · ${data.scenario.memberSnapshotVersion}${state.reportType === "BATCH_VERIFY" ? ` · 业务截止 ${data.scenario.sourceCutoff || "—"}` : ""}`)}</div>
         ${metrics}
         <div class="message-version">数据版本：v${report.dataVersion}　配置版本：cfg-demo-01<br>报告 ID：${esc(report.id)}</div>
-        <button class="report-link" type="button" data-action="open-details">查看本次报告 →</button>
+        <button class="report-link" type="button" data-action="open-details" title="跳转产测平台报告明细页 /reports/${esc(report.id)}?v=${report.dataVersion}（平台登录态＋报告权限鉴权；自定义机器人卡片仅 open_url 跳转）">查看本次报告 →</button>
+        <div class="mini-note" style="margin-top:4px">落点：产测平台报告明细页 /reports/${esc(report.id)}?v=${report.dataVersion}</div>
         <div class="mini-note" style="margin-top:10px">生成时间：2026-12-01 08:10:00 · Asia/Shanghai</div>
       </div></article></div>`;
   }
