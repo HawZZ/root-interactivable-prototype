@@ -8,6 +8,12 @@
     BATCH_ISSUE: "整批签发",
     BATCH_VERIFY: "批次校验",
   };
+  const REPORT_TEMPLATES = {
+    DAILY: { title: "产测日报", section: "4.1", trigger: "每个自然日结束、到点即发；无记录且策略 SKIP 不推", required: "当日校验日志（九枚举/SN/MAC/时间）、当日上位机不通过上报、当日签发事件", attachments: "三张分类明细＋UNCLASSIFIED＋其他校验结果＋统一设备视图（含人工核对清单）" },
+    WEEKLY: { title: "产测周报", section: "4.2", trigger: "每个配置周结束、到点即发；SKIP 同日报", required: "同日报，覆盖完整周区间", attachments: "同日报（按周聚合，明细可逐日分解）" },
+    BATCH_ISSUE: { title: "产测批次签发报告", section: "4.3", trigger: "该批全部成员当前签发成功，每批一次；未全部成功不推（走即时告警）", required: "申请批次记录、逐成员签发状态、SN/双 MAC/三元组、同源 sign", attachments: "整批签发清单＋批次成员快照（含失败成员）" },
+    BATCH_VERIFY: { title: "产测批次校验报告", section: "4.4", trigger: "该批每位成员至少一条匹配校验结果（任一结果即可），每批一次", required: "成员快照、截止前可见匹配日志、本批上位机上报", attachments: "本批三张分类明细＋UNCLASSIFIED＋其他校验结果＋统一设备视图＋不匹配日志" },
+  };
   const STATUS_LABELS = {
     PENDING: "待推送",
     SENDING: "推送中",
@@ -87,6 +93,9 @@
   const options = (items, actual) => items.map(([value, label]) => `<option value="${esc(value)}" ${selected(actual, value)}>${esc(label)}</option>`).join("");
 
   const NOTES = {
+    templates: [
+      { title: "四份推送报告（PRD 第 4 章）", location: "四报告推送样式 > 页头", lines: ["交付物：日报、周报、批次签发报告、批次校验报告——每份独立定义触发时机、模板、必需数据。", "配套规则（非独立报告）：签发失败即时告警、晚到修订。", "点击卡片进入对应报告的交互预览（含模拟推送、汇总、CSV、取数链路）。"] },
+    ],
     tasks: [
       { title: "演示边界与评审状态", location: "报告任务 > 页面标题", lines: ["说明：用于确认报告内容、取数和推送反馈，不是生产页面截图。", "状态：需求共识已达成（MAGI R18/REQ-V8 三角色 PASS）；技术契约与交付取证另行。", "原型备注：所有 SN、MAC、sign 和报告均为虚构数据。"], assumption: true },
       { title: "报告概览", location: "报告任务 > 汇总卡片", lines: ["内容：已推送、待推送、异常告警和晚到待处理分别计数。", "交互：模拟推送或人工修订后，相关计数随状态更新。"] },
@@ -167,7 +176,7 @@
 
   function renderAnnotations() {
     let key = state.page === "exceptions" ? `exceptions-${state.exceptionTab.toLowerCase()}` : state.page;
-    let context = state.page === "tasks" ? "报告任务" : state.page === "logic" ? "取数逻辑" : "晚到与重试";
+    let context = state.page === "tasks" ? "报告任务" : state.page === "logic" ? "取数逻辑" : state.page === "templates" ? "四报告推送样式" : "晚到与重试";
     if (state.drawerOpen) {
       key = `drawer-${state.drawerTab}`;
       context = `报告预览 > ${{ message: "飞书消息", summary: "汇总数据", csv: "明细 CSV", lineage: "取数链路" }[state.drawerTab]}`;
@@ -249,6 +258,42 @@
     </section>`;
   }
 
+  function renderTemplates() {
+    const types = ["DAILY", "WEEKLY", "BATCH_ISSUE", "BATCH_VERIFY"];
+    return `<div class="page-title-row"><div><h1 class="page-title">四份推送报告 · 样式对照</h1><p class="page-description">PRD 第 4 章四份报告的触发时机、必需数据与实际飞书推送样式。点击卡片可进入该报告的交互预览。</p></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px">
+      ${types.map((type) => {
+        const meta = REPORT_TEMPLATES[type];
+        return `<section class="panel"><div class="panel-header"><div><h2 class="panel-title">${esc(meta.title)}</h2><div class="panel-subtitle">PRD §${esc(meta.section)}</div></div></div>
+        <div class="panel-body">
+          <div class="source-row"><strong>触发时机</strong><span>${esc(meta.trigger)}</span></div>
+          <div class="source-row"><strong>必需数据</strong><span>${esc(meta.required)}</span></div>
+          <div class="source-row"><strong>随附明细</strong><span>${esc(meta.attachments)}</span></div>
+          <div style="margin-top:12px">${renderMiniCard(type)}</div>
+          <div class="page-actions" style="margin-top:12px"><button class="btn primary" type="button" data-action="preview-template" data-type="${type}">进入该报告交互预览</button></div>
+        </div></section>`;
+      }).join("")}
+    </div>`;
+  }
+
+  function renderMiniCard(type) {
+    // 用 standard 场景的真实计算渲染一张静态迷你飞书卡片（仅样式预览）
+    const scenario = L.createScenario("standard");
+    const v = L.computeVerification(scenario.logs, type === "BATCH_VERIFY" ? { members: scenario.members, batchNumber: scenario.batchNumber, cutoff: scenario.sourceCutoff } : {});
+    const i = L.computeIssue(scenario.members, scenario.issueEvents);
+    const u = L.computeUpc(scenario.upcLogs, scenario.upcSources);
+    const meta = REPORT_TEMPLATES[type];
+    let body = "";
+    if (type === "DAILY" || type === "WEEKLY") {
+      body = `校验请求 ${v.requestCountTotal}；校验失败 ${v.failureRequestCount}<br>产测异常：固件校验 ${v.failureRequestCount}；三元组写入/回读 0；SN 回读 0<br>未分类：记录 0；总体去重设备 ${u.distinctDeviceCount ?? "UNKNOWN"} 台<br>签发事件：成功 ${i.successEventCount}，失败 ${i.failureEventCount}<br>异常提示：无`;
+    } else if (type === "BATCH_ISSUE") {
+      body = `签发成员完成 ${i.completedMemberCount}/${i.expectedMemberCount}（全部成功）<br>签发事件：成功 ${i.successEventCount}，失败 ${i.failureEventCount}<br>映射完整 ${i.mappingCompleteMemberCount}；缺失 ${i.mappingIncompleteMemberCount}<br>签名一致性汇总；异常提示：无`;
+    } else {
+      body = `校验已有结果成员 ${v.matchedMemberCount}/${v.expectedMemberCount}<br>校验失败 ${v.failureRequestCount}（≡固件校验异常）<br>产测异常与未分类分项、总体去重设备<br>异常提示：无`;
+    }
+    return `<div class="feishu-window"><article class="feishu-card"><div class="feishu-card-head"><span class="bot-avatar">产</span><div><div class="feishu-card-title">${esc(meta.title)}｜${type.startsWith("BATCH") ? "BN20230501" : type === "DAILY" ? "2026-11-30" : "2026W49"}</div><div class="feishu-card-time">产测报告机器人 · 样式预览</div></div></div><div class="feishu-card-body"><div class="mini-note">${body}</div><div class="message-version" style="margin-top:8px">数据版本 v1 · 配置 cfg-demo-01</div></div></article></div>`;
+  }
+
   function renderLogic() {
     const scenario = L.createScenario(state.logicScenarioId);
     const verification = L.computeVerification(scenario.logs);
@@ -316,39 +361,57 @@
     const report = currentReport();
     const v = data.verification;
     const i = data.issue;
-    const isBatch = state.reportType.startsWith("BATCH");
+    const u = data.upc;
     const isEmpty = data.scenario.id === "empty";
     const latePending = lateItems.filter((item) => item.targetReportId === report.id && item.status === "PENDING").length;
-    const failedIssue = state.reportType === "BATCH_ISSUE" && !i.allSucceeded;
-    const title = failedIssue ? `产测签发异常｜${data.scenario.batchNumber}` : `产测${TYPE_LABELS[state.reportType]}${report.dataVersion > 1 ? "修订版" : ""}｜吸奶器 V4`;
-    let metrics = "";
-    if (isEmpty) {
-      const u = data.upc;
-      metrics = `<div class="message-alert">本期无记录（全部统计源均已接入且真实零记录时才显示本横幅）。</div><div class="message-alert">${u.totalStatus === "NOT_COLLECTED" ? "上位机来源：NOT_COLLECTED（两类均未接入），不写成 0。" : "上位机来源：" + esc(u.inactiveLabels.join("；") || "已接入")}。平台校验请求 0 为真实零记录。</div>`;
-    } else if (failedIssue) {
-      metrics = `<div class="message-metrics"><div class="message-metric"><span>应签 / 当前成功</span><strong>${i.completedMemberCount} / ${i.expectedMemberCount}</strong></div><div class="message-metric"><span>终态失败</span><strong style="color:var(--danger)">${i.terminalFailureMemberCount}</strong></div></div><div class="message-alert danger">请查看失败明细。修正并成功后可解除整批阻断。</div>`;
-    } else if (isBatch) {
-      const memberCount = state.reportType === "BATCH_ISSUE" ? i.completedMemberCount : v.matchedMemberCount;
-      const expectedCount = state.reportType === "BATCH_ISSUE" ? i.expectedMemberCount : v.expectedMemberCount;
-      const memberLabel = state.reportType === "BATCH_ISSUE" ? "签发成员完成" : "校验已有结果成员";
-      const issueHint = data.upc.dataIssueDeviceCount > 0 ? `（其中数据问题 ${data.upc.dataIssueDeviceCount} 台，需人工核对）` : "";
-      metrics = `<div class="message-metrics"><div class="message-metric"><span>${memberLabel}</span><strong>${memberCount} / ${expectedCount}</strong></div><div class="message-metric"><span>校验失败（≡固件校验异常）</span><strong style="color:var(--danger)">${v.failureRequestCount}</strong></div></div>${issueHint ? `<div class="message-alert danger">${esc(issueHint)}</div>` : ""}<div class="message-alert ${i.mappingIncompleteMemberCount ? "" : "info"}">映射缺失 ${i.mappingIncompleteMemberCount}；批次成员快照随申请可见（当前态＋更新时间），明细字段按权限领取。</div>`;
-    } else {
-      const u = data.upc;
-      const subitemText = u.subitems.map((s) => `${s.category === "TRIPLET_WRITE_READBACK" ? "三元组写入/回读" : "SN 回读"}：${s.total === "UNKNOWN" ? `总数 UNKNOWN（已明确分类 ${s.n} 条记录）` : s.total}`).join("；");
-      const deviceLine = u.distinctDeviceCount === null
+    const titleMap = { DAILY: "产测日报", WEEKLY: "产测周报", BATCH_ISSUE: "产测批次签发报告", BATCH_VERIFY: "产测批次校验报告" };
+    const title = `${titleMap[state.reportType]}${report.dataVersion > 1 ? "修订版" : ""}｜${state.reportType.startsWith("BATCH") ? data.scenario.batchNumber : state.reportType === "DAILY" ? "2026-11-30" : "2026-11-30 至 2026-12-06"}`;
+
+    const dataIssueHint = u.dataIssueDeviceCount > 0 ? `（其中数据问题 ${u.dataIssueDeviceCount} 台，需人工核对）` : "";
+    const deviceLine = () => {
+      const base = u.distinctDeviceCount === null
         ? `总体去重设备：UNKNOWN（已去重 ${u.deviceCount} 台${u.pendingReviewCount ? `，待核 ${u.pendingReviewCount} 条` : ""}）`
         : `总体去重设备：${u.distinctDeviceCount} 台`;
-      const dataIssueLine = u.dataIssueDeviceCount > 0 ? `（其中数据问题 ${u.dataIssueDeviceCount} 台，需人工核对）` : "";
-      const unclassifiedLine = u.allInactive ? "未分类：NOT_COLLECTED" : `未分类：记录 ${u.unclassifiedRecordCount === null ? "UNKNOWN" : u.unclassifiedRecordCount}（已接入源 ${u.unclassifiedKnownCount}）`;
+      return base + (dataIssueHint ? `<strong style="color:var(--danger)">${esc(dataIssueHint)}</strong>` : "");
+    };
+    const subitemLine = () => u.subitems.map((s) => `${s.category === "TRIPLET_WRITE_READBACK" ? "三元组写入/回读" : "SN 回读"} ${s.total === "UNKNOWN" ? `UNKNOWN（已明确分类 ${s.n} 条记录）` : s.total}`).join("；") + (u.inactiveLabels.length ? `（${u.inactiveLabels.join("、")}）` : "");
+    const unclassifiedLine = () => `未分类：记录 ${u.allInactive ? "NOT_COLLECTED" : u.unclassifiedRecordCount === null ? "UNKNOWN" : u.unclassifiedRecordCount}（已接入源 ${u.unclassifiedKnownCount}）`;
+    const anomalies = () => {
+      const parts = [];
+      if (latePending) parts.push(`晚到待处理 ${latePending} 条`);
+      if (i.terminalFailureMemberCount) parts.push(`签发未修正失败 ${i.terminalFailureMemberCount} 成员`);
+      if (u.dataIssueDeviceCount) parts.push(`数据问题 ${u.dataIssueDeviceCount} 台`);
+      if (data.signMatches.some((m) => m.signMatchStatus === "MISMATCH")) parts.push("存在签名不一致");
+      return parts.length ? parts.join("；") : "无";
+    };
+
+    let metrics = "";
+    if (isEmpty) {
+      metrics = `<div class="message-alert">本期无记录（全部统计源均已接入且真实零记录时才显示本横幅）。</div><div class="message-alert">${u.totalStatus === "NOT_COLLECTED" ? "上位机来源：NOT_COLLECTED（两类均未接入），不写成 0。" : "上位机来源：" + esc(u.inactiveLabels.join("；") || "已接入")}。平台校验请求 0 为真实零记录。</div>`;
+    } else if (state.reportType === "DAILY" || state.reportType === "WEEKLY") {
       metrics = `<div class="message-metrics"><div class="message-metric"><span>校验请求 / 失败</span><strong>${v.requestCountTotal} / ${v.failureRequestCount}</strong></div><div class="message-metric"><span>签发事件 成功 / 失败</span><strong>${i.successEventCount} / ${i.failureEventCount}</strong></div></div>
-      <div class="message-alert">${esc(subitemText)}${u.inactiveLabels.length ? `（${esc(u.inactiveLabels.join("、"))}）` : ""}<br>${esc(unclassifiedLine)}<br>${esc(deviceLine)}${dataIssueLine ? `<strong style="color:var(--danger)">${esc(dataIssueLine)}</strong>` : ""}</div>
-      <div class="message-alert">${latePending ? `有 ${latePending} 条晚到记录待处理，原报告保持不变。` : "本期无待处理晚到记录。"}</div>`;
+      <div class="message-alert"><strong>产测异常</strong>：固件校验 ${v.failureRequestCount}；${esc(subitemLine())}<br>${esc(unclassifiedLine())}<br>${deviceLine()}</div>
+      <div class="message-alert">异常提示：${esc(anomalies())}</div>`;
+    } else if (state.reportType === "BATCH_ISSUE") {
+      const failed = !i.allSucceeded;
+      const blocked = data.scenario.members.filter((m) => m.secretEqualsSign).length;
+      const signAgg = { MATCHED: 0, MISMATCH: 0, NOT_VERIFIED: 0 };
+      data.signMatches.forEach((m) => { signAgg[m.signMatchStatus] += 1; });
+      metrics = `<div class="message-metrics"><div class="message-metric"><span>签发成员完成</span><strong>${i.completedMemberCount} / ${i.expectedMemberCount}</strong></div><div class="message-metric"><span>签发事件 成功 / 失败</span><strong>${i.successEventCount} / ${i.failureEventCount}</strong></div></div>
+      <div class="message-alert">映射完整度：完整 ${i.mappingCompleteMemberCount}；缺失 ${i.mappingIncompleteMemberCount}<br>签名一致性：一致 ${signAgg.MATCHED}；不一致 ${signAgg.MISMATCH}；未校验 ${signAgg.NOT_VERIFIED}${blocked ? `；完整秘密等值屏蔽 ${blocked} 条` : ""}</div>
+      ${failed ? `<div class="message-alert danger">存在未修正失败成员 ${i.terminalFailureMemberCount}；本报告仅在全部成员签发成功后生成。成员快照随申请可见（当前态＋更新时间）。</div>` : `<div class="message-alert">全部成员签发成功；成员快照随申请可见，历史失败可追溯。</div>`}
+      ${dataIssueHint ? `<div class="message-alert danger">${esc(dataIssueHint)}</div>` : ""}`;
+    } else {
+      const waiting = !v.allMembersVerified;
+      metrics = `<div class="message-metrics"><div class="message-metric"><span>校验已有结果成员</span><strong>${v.matchedMemberCount} / ${v.expectedMemberCount}</strong></div><div class="message-metric"><span>校验失败（≡固件校验异常）</span><strong style="color:var(--danger)">${v.failureRequestCount}</strong></div></div>
+      ${waiting ? `<div class="message-alert">等待态：待处理成员 ${v.expectedMemberCount - v.matchedMemberCount}；已有结果不代表校验成功。</div>` : ""}
+      <div class="message-alert"><strong>产测异常</strong>：固件校验 ${v.failureRequestCount}；${esc(subitemLine())}<br>${esc(unclassifiedLine())}<br>${deviceLine()}</div>
+      <div class="message-alert">异常提示：${esc(anomalies())}${v.unmatchedLogCount ? `；不匹配日志 ${v.unmatchedLogCount} 条（见明细原因）` : ""}</div>`;
     }
     return `<div class="feishu-window note-host" data-anchor-target="message-card">${anchor(2, "message-card")}
       <div class="feishu-top"><span class="feishu-dot"></span>品质产测通报群 <span>·</span> 自定义机器人</div>
       <article class="feishu-card"><div class="feishu-card-head"><span class="bot-avatar">产</span><div><div class="feishu-card-title">${esc(title)}</div><div class="feishu-card-time">产测报告机器人 · 刚刚</div></div></div><div class="feishu-card-body">
-        <div class="message-scope">统计范围：${esc(state.reportType === "DAILY" ? "2026-11-30 · Asia/Shanghai" : state.reportType === "WEEKLY" ? "2026-11-30 至 2026-12-06 · Asia/Shanghai" : `${data.scenario.batchNumber} · ${data.scenario.memberSnapshotVersion}`)}</div>
+        <div class="message-scope">统计范围：${esc(state.reportType === "DAILY" ? "2026-11-30 · Asia/Shanghai" : state.reportType === "WEEKLY" ? "2026-11-30 至 2026-12-06 · Asia/Shanghai" : `${data.scenario.batchNumber} · ${data.scenario.memberSnapshotVersion}${state.reportType === "BATCH_VERIFY" ? ` · 业务截止 ${data.scenario.sourceCutoff || "—"}` : ""}`)}</div>
         ${metrics}
         <div class="message-version">数据版本：v${report.dataVersion}　配置版本：cfg-demo-01<br>报告 ID：${esc(report.id)}</div>
         <button class="report-link" type="button" data-action="open-details">查看本次报告 →</button>
@@ -451,7 +514,7 @@
 
   function render() {
     document.querySelectorAll("[data-page]").forEach((button) => button.setAttribute("aria-current", String(button.dataset.page === state.page)));
-    $("#pageContent").innerHTML = state.page === "tasks" ? renderTasks() : state.page === "logic" ? renderLogic() : renderExceptions();
+    $("#pageContent").innerHTML = state.page === "tasks" ? renderTasks() : state.page === "logic" ? renderLogic() : state.page === "templates" ? renderTemplates() : renderExceptions();
     $("#pendingCount").textContent = lateItems.filter((item) => item.status === "PENDING").length;
     renderDrawer();
     renderModal();
@@ -650,6 +713,10 @@
       render();
     } else if (action === "preview" || action === "open-push") {
       openReport(button.dataset.id);
+    } else if (action === "preview-template") {
+      const type = button.dataset.type;
+      const targetId = type === "DAILY" ? "RPT-DAILY-20261130" : type === "WEEKLY" ? "RPT-WEEKLY-2026W49" : type === "BATCH_ISSUE" ? "RPT-BI-BN20230501" : "RPT-BV-BN20230501";
+      openReport(targetId);
     } else if (action === "close-drawer") {
       state.drawerOpen = false;
       state.activeNote = null;
