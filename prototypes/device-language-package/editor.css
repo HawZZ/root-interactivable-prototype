@@ -1,0 +1,118 @@
+.pe-overlay {
+  position:absolute; inset:0; display:flex; justify-content:flex-end; align-items:stretch;
+  min-width:0; min-height:0; background:rgb(19 33 58 / .24);
+  color:#21334b; font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+.pe-overlay *, .pe-overlay *::after, .pe-overlay *::before {box-sizing:border-box}
+.pe-overlay [hidden] {display:none !important}
+.pe-panel {
+  width:min(100%,650px); height:100%; min-width:0; min-height:0; margin:0;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; background:#fff;
+  box-shadow:-10px 0 32px rgb(26 39 64 / .13); container-type:inline-size;
+}
+.pe-panel .pe-header {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 24px 15px;border-bottom:1px solid #e3e8f0;background:#fff}
+.pe-header h2 {font-size:19px;line-height:1.4;font-weight:650;letter-spacing:0;color:#1d2c48;margin:0}
+.pe-header p {font-size:12px;margin:4px 0 0;color:#686f83}
+.pe-header b {font-variant-numeric:tabular-nums;color:#3d4d67;font-weight:550;margin-left:4px}
+.pe-panel button, .pe-panel input, .pe-panel select {font:inherit}
+.pe-panel button {border:1px solid #ccd4e1;border-radius:5px;background:#fff;color:#37465d;cursor:pointer;line-height:1.5;padding:5px 12px;white-space:nowrap}
+.pe-panel button:not(:disabled):hover {border-color:#8b95cc;background:#f6f7fd;color:#4555ad}
+.pe-panel button:disabled {opacity:.5;cursor:not-allowed}
+.pe-panel :is(button,summary,select,input):focus-visible {outline:2px solid #6776cd;outline-offset:2px}
+.pe-panel .pe-close {background:transparent;border-color:transparent;font-size:22px;line-height:1;color:#758194;padding:4px 7px;align-self:flex-start}
+.pe-body {overflow:auto;min-height:0;overscroll-behavior:contain}
+.pe-section {margin:0 24px;padding:21px 0 20px;background:white;min-width:0}
+.pe-section + .pe-section {border-top:1px solid #e2e7f0}
+.pe-section h3 {display:flex;align-items:center;gap:8px;color:#253550;font-size:15px;line-height:1.5;font-weight:650;margin:0 0 14px}
+.pe-panel .pe-note {display:inline-grid;place-items:center;min-width:18px;width:18px;height:18px;min-height:0;padding:0;border:1px solid #adb7df;border-radius:50%;background:#f2f4fd;color:#5965a7;line-height:1;font:600 10px/1 system-ui}
+.pe-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.pe-field {display:grid;gap:6px;min-width:0;min-inline-size:0;margin:0 0 14px;padding:0;border:0;color:#374860;font-size:13px;text-align:left}
+.pe-section > .pe-field:last-child {margin-bottom:0}
+.pe-field legend {color:inherit;padding:0;margin:0 0 6px;font-size:inherit}
+.pe-field small, .pe-rule-box>small, .pe-footer>small {font-size:12px;font-weight:400;color:#727f92;line-height:1.45}
+.pe-panel input[type=text],.pe-panel select,.pe-language>summary {
+  width:100%;min-width:0;min-height:32px;border:1px solid #ccd4e1;border-radius:5px;
+  padding:5px 9px;background:#fff;color:#263951;text-align:left;
+}
+.pe-panel input::placeholder {color:#8893a4}
+.pe-panel input[type=checkbox], .pe-panel input[type=radio] {accent-color:#5664c3;width:14px;height:14px;flex:none;margin:0}
+.pe-options {display:flex;gap:7px 17px;align-items:center;flex-wrap:wrap}
+.pe-choice,.pe-language-list>label {display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;color:#35455f;overflow-wrap:anywhere}
+.pe-language {min-width:0}
+.pe-language>summary {list-style:none;display:flex;justify-content:space-between;gap:8px;align-items:center;cursor:pointer}
+.pe-language>summary::-webkit-details-marker {display:none}
+.pe-language-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;padding:12px;border:1px solid #d7deea;border-radius:5px;margin-top:4px;max-height:200px;overflow:auto}
+.pe-language-list small {color:#717d90;font-size:11px}
+.pe-file {padding:10px 12px;background:#f7f8fc;border:1px dashed #c7d0df;border-radius:5px}
+.pe-file-line {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pe-file-info {display:flex;gap:5px 9px;align-items:center;flex-wrap:wrap;flex:1 1 110px;min-width:0}
+.pe-file-info b {font-size:13px;font-weight:550;overflow-wrap:anywhere}
+.pe-panel .pe-link {border:0;background:transparent;padding:4px;color:#5460a4}
+.pe-digest {margin-top:5px;color:#637087;font-size:12px}
+.pe-digest summary {cursor:pointer;width:fit-content}
+.pe-digest code {display:block;margin-top:4px;overflow-wrap:anywhere;font-size:11px}
+.pe-rule-box {padding:10px;margin:-5px 0 15px;border:1px solid #dce2ed;border-radius:5px;background:#f8f9fc}
+.pe-adds {display:flex;gap:6px;flex-wrap:wrap}
+.pe-adds button,.pe-hw-add button {font-size:12px;color:#4656aa;padding:4px 8px}
+.pe-rule-box>small {display:block;margin-top:6px}
+.pe-fw-row {display:grid;grid-template-columns:42px minmax(0,1fr) 18px;gap:5px;align-items:center;margin-bottom:8px}
+.pe-row-kind {font-size:12px;color:#62718a}
+.pe-fw-controls,.pe-bound {min-width:0;display:flex;align-items:center;gap:4px}
+.pe-bound {flex:1}
+.pe-bound input {flex:1 1 40px}
+.pe-panel .pe-bound select,.pe-equals {width:48px;flex:none;text-align:center;font-size:15px}
+.pe-panel .pe-bound select {padding:4px}
+.pe-equals {line-height:32px;color:#374860}
+.pe-row-kind,.pe-dash {white-space:nowrap}
+.pe-dash {color:#728199;font-size:12px}
+.pe-panel button:is([data-del-fw],[data-del-hw]) {padding:0;border:0;background:transparent;font-size:18px;color:#888f9d}
+.pe-hw-add {display:flex;gap:7px;margin-top:9px}
+.pe-priority input {width:min(190px,100%) !important}
+.pe-footer {display:grid;gap:8px;padding:12px 24px;border-top:1px solid #e1e6ef;background:white;min-width:0}
+.pe-footer-row {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pe-actions {display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.pe-actions>button {padding:6px 14px}
+.pe-panel .pe-primary {background:#4f5fc4;color:white;border-color:#4f5fc4}
+.pe-panel .pe-primary:not(:disabled):hover {background:#414faa;border-color:#414faa;color:white}
+.pe-footer [data-error] {text-align:left;max-height:96px;overflow:auto;color:#9e3b34;background:#fff4f2;border:1px solid #f1cbc6;padding:7px 10px;border-radius:5px;font-size:12px;white-space:pre-line;overflow-wrap:anywhere}
+@container (max-width:480px) {
+  .pe-panel .pe-header,.pe-footer {padding:12px 14px}
+  .pe-section {margin:0 14px;padding:15px 0}
+  .pe-fw-row {grid-template-columns:minmax(0,1fr) 22px}
+  .pe-fw-controls {grid-row:2;grid-column:1/-1}
+  .pe-row-kind {grid-column:1;grid-row:1}
+  .pe-fw-row :is([data-del-fw],[data-del-hw]) {grid-column:2;grid-row:1}
+  .pe-file {padding:8px}
+  .pe-actions>button {padding:5px 10px}
+}
+@container (max-width:350px) {
+  .pe-grid {grid-template-columns:1fr;gap:0}
+  .pe-fw-controls {flex-wrap:wrap}
+  .pe-bound {flex:1 0 85%}
+  .pe-dash {flex-basis:100%}
+}
+
+/* Match the existing advanced-configuration drawer and Element form controls. */
+#editorHost:not([hidden]){top:0;background:transparent}
+.pe-overlay{background:rgb(0 0 0 / .5);color:#606266;font-size:14px}
+.pe-panel{width:min(720px,100%);box-shadow:-3px 0 12px rgb(0 0 0 / .09)}
+.pe-panel .pe-header{min-height:56px;padding:10px 24px;border-color:#ebeef5}
+.pe-header h2{font-size:16px;font-weight:500;color:#303133}
+.pe-header p{font-size:12px}
+.pe-section{margin-inline:20px}
+.pe-panel :is(button,input,select){border-radius:4px}
+.pe-panel .pe-actions button{min-height:32px;padding:5px 15px}
+.pe-panel button.pe-primary{background:#516ef5;border-color:#516ef5}
+.pe-panel input:is([type=checkbox],[type=radio]){accent-color:#516ef5}
+.pe-panel .pe-footer{border-color:#ebeef5}
+
+.pe-range-row {grid-template-columns:auto minmax(0,1fr) 18px}
+.pe-range-row .pe-fw-controls {display:grid;grid-template-columns:minmax(0,1fr) 48px auto 48px minmax(0,1fr);gap:6px;align-items:center}
+.pe-range-version {white-space:nowrap;color:#374860}
+.pe-panel .pe-range-row select {padding:4px;text-align:center;font-size:15px}
+@container (max-width:480px) {
+  .pe-range-row {grid-template-columns:auto minmax(0,1fr) 18px}
+  .pe-range-row .pe-fw-controls {grid-area:1/2;gap:3px;grid-template-columns:minmax(0,1fr) 38px auto 38px minmax(0,1fr)}
+  .pe-range-row [data-del-fw] {grid-area:1/3}
+  .pe-range-row input[type=text] {padding-inline:4px}
+}

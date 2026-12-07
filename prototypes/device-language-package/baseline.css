@@ -1,0 +1,60 @@
+/* Product-detail geometry, based on the V3 Pro development page. */
+:root{--v3-blue:#506cf0;--v3-brand:#051626;--v3-notes:286px}
+body{overflow:hidden}
+.shell{display:grid;grid-template-columns:minmax(0,1fr) var(--v3-notes);height:100dvh;background:#f7f7f7}
+.shell.hideNotes{grid-template-columns:minmax(0,1fr)}
+#screen{height:100%;min-height:0;overflow:auto;background:#fafafa}
+.canvas#canvas{width:max(1440px,100%);height:calc(100dvh / var(--scale,1));margin:0;padding:0;zoom:var(--scale,1);display:grid;grid-template-columns:208px minmax(0,1fr);overflow:hidden;background:#f9f9f9;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#303133}
+.v3-symbols{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+.v3-icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex:none}
+.v3-sidebar{display:flex;flex-direction:column;min-height:0;background:#041525;color:#aab0b7}
+.v3-logo,.v3-logo img{width:208px;height:64px;display:block;flex:none}
+.v3-navscroll{flex:1;min-height:0;overflow:auto;scrollbar-width:none;padding-top:4px}
+.v3-group{height:48px;display:flex;align-items:center;gap:9px;padding:0 16px;font-size:14px;position:relative;color:#a1aab4}
+.v3-group .v3-icon{width:15px;height:15px}
+.v3-group.v3-current{color:#f4f6f8}
+.v3-up{margin-left:auto;margin-right:13px;width:6px;height:6px;border-right:1px solid currentColor;border-top:1px solid currentColor;transform:rotate(-45deg)}
+.v3-menuitems{background:#030f1b;padding:0 8px 4px}
+.v3-menuitems>div{height:48px;padding:0 32px;display:flex;align-items:center;color:#9ea5af}
+.v3-menuitems>.v3-selected{height:40px;background:#506ef2;border-radius:3px;color:#fff;position:relative;top:4px;margin-bottom:8px}
+.v3-menufoot{height:40px;flex:none;border-top:1px solid #142837;display:flex;align-items:center;padding-left:15px;background:#041525}
+.v3-main{min-width:0;min-height:0;display:grid;grid-template-rows:54px 37px minmax(0,1fr) 92px}
+.v3-mast{display:flex;align-items:center;gap:10px;padding:0 20px 0 24px;background:white;border-bottom:1px solid #ececec}
+.v3-mast>.v3-icon{width:18px;height:18px;color:#444}.v3-mast strong{font-size:16px;font-weight:600;color:#4c4d50;line-height:1.3;display:block}
+.v3-breadcrumb{display:flex;align-items:center;gap:10px;font-size:12px;color:#999;margin-top:1px}.v3-breadcrumb i{font-style:normal;color:#a2a2a2}.v3-breadcrumb b{font-weight:400;color:#333}
+.v3-account-tools{display:flex;gap:11px;align-items:center;margin-left:auto;color:#5c87ad}.v3-account-tools>span{width:24px;height:24px;background:#eaf4fc;border-radius:50%;display:grid;place-items:center}.v3-account-tools>span:last-child{background:#edf0f3;color:#8995a1;width:28px;height:28px;margin-left:5px}
+.v3-account-tools .v3-icon{width:15px;height:15px}
+.v3-open-tabs{display:flex;align-items:flex-end;padding:0 8px;background:#fafafa;border-bottom:1px solid #dedede;gap:4px}
+.v3-open-tabs>span{height:32px;display:flex;align-items:center;padding:0 12px;color:#919191;font-size:12px}.v3-open-tabs>span:first-child{color:#526fe9;background:white;font-weight:550;border:1px solid #ececec;border-bottom:none;border-radius:7px 7px 0 0}.v3-open-tabs b{font-size:14px;font-weight:400;margin-left:4px}
+.v3-productscroll{min-height:0;min-width:0;overflow:auto;scrollbar-color:#d9d9d9 #fff;scrollbar-width:thin;padding:12px 12px 0;scroll-padding-top:12px}
+.v3-productpage{min-height:100%;padding:12px;background:#fff}
+.v3-producthead{height:116px;position:relative;display:flex;align-items:flex-start;gap:12px}
+.v3-photo{height:54px;width:54px;flex:none;display:grid;place-items:center;border-radius:4px;overflow:hidden;background:#f6f6f6}
+.v3-photo img{width:47px;height:35px;border-radius:44%;display:block}
+.v3-info{min-width:0}.v3-nameline{display:flex;align-items:center;gap:8px;height:32px}.v3-nameline h1{margin:0 5px 0 0;font-size:22px;color:#515151;font-weight:550;line-height:1}
+.v3-badge,.v3-state{height:24px;flex:none;padding:0 9px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:400;border:1px solid #e6ebf5;border-radius:3px;line-height:22px;white-space:nowrap}.v3-badge.blue,.v3-done{color:#5575df;background:#eef5ff}.v3-badge.green{color:#7fae4f;background:#f3f8ed;border-color:#e8efdf}.v3-undone{color:#999;background:#f4f4f4;border-color:#ededed}
+.v3-metadata{display:flex;align-items:center;flex-wrap:wrap;font-size:12px;color:#999;line-height:14px;border-bottom:1px dashed #e5e5e5;padding:6px 0}
+.v3-metadata span{padding:0 12px;border-right:1px solid #ddd}.v3-metadata span:first-child{padding-left:0}.v3-metadata span:last-child{border:0;padding-right:0}
+.v3-version{margin-top:5px;display:flex;align-items:center;gap:4px;font-size:13px;color:#595959}.v3-version b{font-weight:550}.v3-version i{width:7px;height:7px;border-bottom:1px solid #bdbdbd;border-right:1px solid #bdbdbd;transform:rotate(45deg);margin:-3px 14px 0 4px}.v3-version span{color:#4e6ce4;display:flex;align-items:center;gap:5px}.v3-version svg{width:12px;height:12px}
+.v3-actions{display:flex;gap:12px;position:absolute;right:12px;top:0}.v3-actions span,.v3-footer span{display:inline-flex;align-items:center;gap:6px;height:32px;color:#4b4b4b;border:1px solid #dcdcdc;border-radius:3px;padding:0 15px;background:#fff}.v3-actions span:last-child{color:#c96262;border-color:#e2bbbb;background:#fff3f3}.v3-actions .v3-icon{width:15px;height:15px}
+.v3-steps{height:47px;display:flex;align-items:stretch;justify-content:center;padding:0 4%;border-radius:4px;background:#f7f8fb;color:#84b455}
+.v3-step{flex:1;position:relative;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;line-height:1}
+.v3-step>i{font:600 12px/13px -apple-system,sans-serif;font-style:normal;border:2px solid currentColor;border-radius:4px;width:16px;height:16px;text-align:center}
+.v3-step:not(:last-child)::after{content:"";position:absolute;right:-1px;width:14px;height:14px;border-top:1px solid #a8aaad;border-right:1px solid #a8aaad;transform:rotate(45deg)}
+.v3-current-step{font-weight:600}.v3-current-step::after{content:"";position:absolute;bottom:1px;left:50%;transform:translateX(-50%);border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:6px solid #7fb44b}
+.v3-content{padding:56px 24px 28px}#existingCards{margin:0;list-style:none;padding:0;display:grid;gap:16px}#existingCards[hidden],#workspace[hidden]{display:none!important}
+.v3-card{height:102px;width:100%;display:flex;align-items:center;gap:24px;border:1px solid #e6e6e6;border-radius:4px;background:#fff;padding:0 19px 0 20px;color:#212121;text-align:left}
+.v3-cardicon{height:42px;width:42px;object-fit:contain;flex:none}
+.v3-cardcopy{display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:0}.v3-cardcopy strong{color:#292929;font-size:18px;line-height:27px;font-weight:450}.v3-cardcopy>span{font-size:14px;color:#a4a4a4;line-height:21px}
+.v3-cardtail{display:flex;align-items:center;gap:11px;margin-left:auto}.v3-right{width:8px;height:8px;border-right:1px solid #707070;border-top:1px solid #707070;transform:rotate(45deg);flex:none}
+button.v3-card:hover{border-color:#a7b7f7;background:#fcfdff}button.v3-card:focus-visible{outline:2px solid #7289f5;outline-offset:2px}
+.v3-footer{display:flex;align-items:flex-start;justify-content:flex-end;padding:24px 24px 0;background:linear-gradient(to bottom,#fff 0 calc(100% - 12px),#fafafa calc(100% - 12px));border-radius:15px 15px 0 0;box-shadow:0 -3px 11px #0000000e;position:relative}
+#notes{min-width:0;min-height:0;position:relative;inset:auto;width:auto;height:100%;z-index:6;padding-top:52px;background:#fff}
+#toggleNotes{position:fixed;z-index:12;right:16px;top:10px;color:#596888;background:#f5f7fc;border:1px solid #cdd5e5;border-radius:5px;font:500 12px/18px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding:4px 9px}
+.shell.hideNotes #toggleNotes{top:auto;right:12px;bottom:9px}
+#editorHost:not([hidden]){inset:0 auto 0 0;height:100dvh;width:var(--pane,100%);z-index:8}
+@media (min-width:901px) and (max-width:1250px){:root{--v3-notes:245px}}
+@media(max-width:900px){.shell{display:block;height:100dvh}.canvas#canvas{width:1440px;min-width:1440px;zoom:1;height:100dvh}#screen{overflow-x:auto}#notes{position:fixed;inset:0 0 0 auto;width:min(320px,90vw);height:100dvh}#editorHost:not([hidden]){width:100%;inset:0}#toggleNotes{right:12px}}
+.v3-content:has(#workspace:not([hidden])){padding-top:0}
+.shell.hideNotes :is(.anchor,.pe-note){display:none}
+.shell.hideNotes .lit{outline:0}
