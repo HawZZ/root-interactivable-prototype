@@ -28,7 +28,7 @@
     ["failure", "终态失败与恢复"],
     ["mapping", "缺 BLE MAC 映射"],
     ["secret", "完整秘密等值屏蔽"],
-    ["late", "晚到记录直接并入"],
+    ["late", "晚到数据留平台"],
     ["partial", "部分接入（何工源未接入）"],
     ["unclassified", "未分类上报（UNCLASSIFIED）"],
     ["dataconflict", "MAC 冲突与 SN 不一致"],
@@ -171,7 +171,7 @@
     if (!slot) return;
     if (!state.showMessagePreview) { slot.innerHTML = ""; return; }
     // 卡片干净；高亮框+连接线指示各内容区（说明用，非真实推送）
-    slot.innerHTML = `<div class="panel" style="border-color:#f1d57c"><div class="panel-header"><h2 class="panel-title">飞书推送内容预览</h2><div class="panel-subtitle">示意自动推送内容；手动生成不发群。高亮框＋连接线标注各内容区。</div></div>
+    slot.innerHTML = `<div class="panel" style="border-color:#f1d57c"><div class="panel-header"><h2 class="panel-title">飞书推送内容预览</h2><div class="panel-subtitle">纯示例模板（虚构内容，不关联真实报告数据）；示意推送样式。高亮框＋连接线标注各内容区。</div></div>
     <div class="panel-body"><div class="preview-card-wrap">
       <div class="preview-card">
         <div class="feishu-card" style="box-shadow:none;border:1px solid var(--border)">
@@ -182,7 +182,7 @@
             <div class="msg-block" data-part="anomalies">产测异常：固件校验 2；三元组写入/回读 0；SN 回读 0<br>未分类：记录 0；总体去重设备 0 台</div>
             <div class="msg-block" data-part="issue">签发事件：成功 5，失败 0</div>
             <div class="msg-block" data-part="alert">异常提示：无</div>
-            <div class="msg-block" data-part="version">数据版本 v1 · 配置 cfg-demo-01</div>
+            <div class="msg-block" data-part="version">生成版本 v1（快照固定）</div>
             <div class="msg-block" data-part="link">查看本次报告 →</div>
             <div class="msg-block" data-part="time">生成时间：2026-12-01 08:10:00</div>
           </div>
@@ -194,7 +194,7 @@
         <li data-part="anomalies">三类异常＋未分类＋去重</li>
         <li data-part="issue">签发结果</li>
         <li data-part="alert">异常提示</li>
-        <li data-part="version">数据版本</li>
+        <li data-part="version">生成版本</li>
         <li data-part="link">受控明细入口</li>
         <li data-part="time">生成时间</li>
       </ul>
@@ -255,7 +255,7 @@
       <section class="stat-card"><div class="stat-label">已推送报告</div><div class="stat-value success">${pushed}</div></section>
       <section class="stat-card"><div class="stat-label">待处理推送</div><div class="stat-value warning">${pending}</div><div class="stat-foot">待推送 / 待重试 / 未知</div></section>
       <section class="stat-card"><div class="stat-label">异常告警</div><div class="stat-value danger">${failed}</div><div class="stat-foot">含终态签发失败</div></section>
-      <section class="stat-card"><div class="stat-label">晚到更新</div><div class="stat-value">自动</div><div class="stat-foot">直接并入 · 不重推</div></section>
+      <section class="stat-card"><div class="stat-label">报告快照</div><div class="stat-value">固定</div><div class="stat-foot">更新靠手动生成新报告</div></section>
     </div>`;
   }
 
@@ -293,7 +293,7 @@
       ${anchor(4, "task-table")}
       <div class="panel-header"><div><h2 class="panel-title">报告任务</h2><div class="panel-subtitle">共 ${rows.length} 条当前筛选结果</div></div></div>
       <div class="table-wrap">
-        ${rows.length ? `<table><thead><tr><th>报告 ID</th><th>类型</th><th>周期 / 批次</th><th class="numeric">校验请求</th><th class="numeric">校验失败</th><th>成员完成</th><th>数据版本</th><th>推送状态</th><th>操作</th></tr></thead><tbody>${rows.map((report) => `<tr>
+        ${rows.length ? `<table><thead><tr><th>报告 ID</th><th>类型</th><th>周期 / 批次</th><th class="numeric">校验请求</th><th class="numeric">校验失败</th><th>成员完成</th><th>生成版本</th><th>推送状态</th><th>操作</th></tr></thead><tbody>${rows.map((report) => `<tr>
           <td><span class="cell-main mono">${esc(report.id)}</span><div class="cell-sub">${esc(report.updated)}</div></td>
           <td>${esc(TYPE_LABELS[report.type])}</td><td>${esc(report.period)}</td><td class="numeric">${report.requestCount}</td><td class="numeric">${report.failureCount}</td><td>${esc(report.memberText)}</td><td>v${report.dataVersion}</td><td>${statusTag(report.pushStatus)}</td>
           <td><button class="btn text note-host" type="button" data-action="preview" data-id="${esc(report.id)}" data-anchor-target="task-preview">预览${anchor(5, "task-preview")}</button></td>
@@ -450,8 +450,8 @@
       <article class="feishu-card"><div class="feishu-card-head"><span class="bot-avatar">产</span><div><div class="feishu-card-title">${esc(title)}</div><div class="feishu-card-time">产测报告机器人 · 刚刚</div></div></div><div class="feishu-card-body">
         <div class="message-scope">统计范围：${esc(state.reportType === "DAILY" ? "2026-11-30 · Asia/Shanghai" : state.reportType === "WEEKLY" ? "2026-11-30 至 2026-12-06 · Asia/Shanghai" : `${data.scenario.batchNumber} · ${data.scenario.memberSnapshotVersion}`)}</div>
         ${metrics}
-        <div class="message-version">数据版本：v${report.dataVersion}　配置版本：cfg-demo-01<br>报告 ID：${esc(report.id)}</div>
-        <div class="mini-note" style="margin-top:8px">本消息为生成时点快照；晚到数据将直接更新平台报告，本消息不改写、不重推；最新数据以明细页为准。</div>
+        <div class="message-version">生成版本：v1（快照固定）　配置版本：cfg-demo-01<br>报告 ID：${esc(report.id)}</div>
+        <div class="mini-note" style="margin-top:8px">本消息为生成时点快照，数据不自动更新；如需最新数据请手动生成新报告。</div>
         <button class="report-link" type="button" data-action="open-details" title="跳转产测平台报告明细页 /reports/${esc(report.id)}?v=${report.dataVersion}（平台登录态＋报告权限鉴权；自定义机器人卡片仅 open_url 跳转）">查看本次报告 →</button>
         <div class="mini-note" style="margin-top:10px">生成时间：2026-12-01 08:10:00 · Asia/Shanghai</div>
       </div></article></div>`;
@@ -558,15 +558,21 @@
     modal.classList.toggle("open", open);
     modal.setAttribute("aria-hidden", String(!open));
     if (!open) return;
-    // 批次选择：列出已有批次（含已有报告的批次）
-    const batchSet = [...new Set(reports.filter((r) => r.type === "BATCH").map((r) => r.period))];
-    const extra = ["BN20230502", "BN20230503"].filter((b) => !batchSet.includes(b));
-    const batches = [...batchSet, ...extra];
+    // 批次搜索选择：先输入关键字查询，再从结果中选择（避免下拉过长/选到不存在）
+    const known = ["BN20230501", "BN20230502", "BN20230503", "BN20230504", "BN20230505", "BN20230601", "BN20230701"];
+    const q = (state.batchQuery || "").trim().toLowerCase();
+    const hits = q ? known.filter((b) => b.toLowerCase().includes(q)) : [];
+    const resultHtml = q === ""
+      ? '<div class="empty-state">输入批次号关键字进行查询。</div>'
+      : hits.length
+        ? `<div class="table-wrap"><table><thead><tr><th>批次号</th><th>操作</th></tr></thead><tbody>${hits.map((b) => `<tr><td class="mono">${esc(b)}</td><td><button class="btn text" type="button" data-action="select-batch" data-batch="${esc(b)}">选择</button></td></tr>`).join("")}</tbody></table></div>`
+        : '<div class="empty-state">无匹配批次，请检查批次号。</div>';
     $("#modalContent").innerHTML = `<div class="note-host" data-anchor-target="manual-select">
-      <p>请选择要生成三元组签发＋校验整体报告的批次。每次生成一条新的报告记录，不覆盖历史。</p>
-      <div class="field"><label for="manualBatch">目标批次</label><select class="select" id="manualBatch">${options(batches.map((b) => [b, b]), state.manualBatch)}</select></div>
-      <div class="confirm-box" style="margin-top:14px">将生成批次 <strong>${esc(state.manualBatch)}</strong> 的签发＋校验整体报告（含签发/校验成功失败数、失败原因分布、按 MAC 去重的失败明细）。</div>
-      <div class="modal-actions"><button class="btn" type="button" data-action="close-modal">取消</button><button class="btn primary" type="button" data-action="confirm-manual-generate">生成报告</button></div>
+      <p>输入批次号关键字查询，再从结果中选择。每次生成一条新的报告记录，不覆盖历史。</p>
+      <div class="field"><label for="batchQuery">批次号查询</label><input class="input" id="batchQuery" value="${esc(state.batchQuery || "")}" placeholder="输入批次号关键字" autocomplete="off" /></div>
+      ${resultHtml}
+      ${state.manualBatch ? `<div class="confirm-box" style="margin-top:14px">已选批次：<strong>${esc(state.manualBatch)}</strong>。将生成该批签发＋校验整体报告（含签发/校验成功失败数、失败原因分布、按 MAC 去重的失败明细）。</div>` : '<div class="mini-note" style="margin-top:14px">请先从查询结果中选择一个批次。</div>'}
+      <div class="modal-actions"><button class="btn" type="button" data-action="close-modal">取消</button><button class="btn primary" type="button" data-action="confirm-manual-generate" ${state.manualBatch ? "" : "disabled"}>生成报告</button></div>
     </div>`;
   }
 
@@ -751,7 +757,11 @@
     } else if (action === "manual-generate") {
       // 打开批次选择弹窗（先选批次再生成）
       state.manualModalOpen = true;
-      state.manualBatch = state.manualBatch || "BN20230501";
+      state.manualBatch = null;
+      state.batchQuery = "";
+      render();
+    } else if (action === "select-batch") {
+      state.manualBatch = button.dataset.batch;
       render();
     } else if (action === "confirm-manual-generate") {
       const batch = state.manualBatch;
@@ -809,6 +819,31 @@
 
   document.addEventListener("input", (event) => {
     if (event.target.id === "filterQuery") state.filters.query = event.target.value;
+    if (event.target.id === "batchQuery") {
+      state.batchQuery = event.target.value;
+      // 查询变化时清除已选，需重新从结果选择
+      state.manualBatch = null;
+      // 仅更新结果区，避免整页刷新打断输入
+      const open = state.manualModalOpen;
+      if (open) {
+        const modal = $("#modalContent");
+        const q = state.batchQuery.trim().toLowerCase();
+        const known = ["BN20230501", "BN20230502", "BN20230503", "BN20230504", "BN20230505", "BN20230601", "BN20230701"];
+        const hits = q ? known.filter((b) => b.toLowerCase().includes(q)) : [];
+        const table = modal.querySelector(".table-wrap, .empty-state");
+        const resultHtml = q === ""
+          ? '<div class="empty-state">输入批次号关键字进行查询。</div>'
+          : hits.length
+            ? `<div class="table-wrap"><table><thead><tr><th>批次号</th><th>操作</th></tr></thead><tbody>${hits.map((b) => `<tr><td class="mono">${esc(b)}</td><td><button class="btn text" type="button" data-action="select-batch" data-batch="${esc(b)}">选择</button></td></tr>`).join("")}</tbody></table></div>`
+            : '<div class="empty-state">无匹配批次，请检查批次号。</div>';
+        if (table) table.outerHTML = resultHtml;
+        // 更新确认区与按钮
+        const confirmBox = modal.querySelector(".confirm-box, .mini-note");
+        if (confirmBox) confirmBox.outerHTML = '<div class="mini-note" style="margin-top:14px">请先从查询结果中选择一个批次。</div>';
+        const btn = modal.querySelector('[data-action="confirm-manual-generate"]');
+        if (btn) btn.disabled = true;
+      }
+    }
   });
 
   document.addEventListener("change", (event) => {
