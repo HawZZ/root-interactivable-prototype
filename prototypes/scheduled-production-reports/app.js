@@ -5,14 +5,12 @@
   const TYPE_LABELS = {
     DAILY: "日报",
     WEEKLY: "周报",
-    BATCH_ISSUE: "整批签发",
-    BATCH_VERIFY: "批次校验",
+    BATCH: "批次整体报告",
   };
   const REPORT_TEMPLATES = {
     DAILY: { title: "产测日报", section: "4.1", trigger: "每个自然日结束、到点即发；无记录且策略 SKIP 不推", required: "当日校验日志（九枚举/SN/MAC/时间）、当日上位机不通过上报、当日签发事件", attachments: "三张分类明细＋UNCLASSIFIED＋其他校验结果＋统一设备视图（含人工核对清单）" },
     WEEKLY: { title: "产测周报", section: "4.2", trigger: "每个配置周结束、到点即发；SKIP 同日报", required: "同日报，覆盖完整周区间", attachments: "同日报（按周聚合，明细可逐日分解）" },
-    BATCH_ISSUE: { title: "产测批次签发报告", section: "4.3", trigger: "该批全部成员当前签发成功，每批一次；未全部成功不推（走即时告警）", required: "申请批次记录、逐成员签发状态、SN/双 MAC/三元组、同源 sign", attachments: "整批签发清单＋批次成员快照（含失败成员）" },
-    BATCH_VERIFY: { title: "产测批次校验报告", section: "4.4", trigger: "该批每位成员至少一条匹配校验结果（任一结果即可），每批一次", required: "成员快照、截止前可见匹配日志、本批上位机上报", attachments: "本批三张分类明细＋UNCLASSIFIED＋其他校验结果＋统一设备视图＋不匹配日志" },
+    BATCH: { title: "产测批次整体报告", section: "4.3", trigger: "批次消耗≥阈值（默认 90%）首达触发一次，或手动生成（每次新记录不覆盖历史）", required: "批次记录、批次总数、本批成员去重 MAC、签发状态与错误码、SN/双 MAC/三元组、同源 sign、本批校验日志", attachments: "签发失败＆校验失败三元组＋SN＋MAC 清单（按 MAC 去重）＋批次成员快照" },
   };
   const STATUS_LABELS = {
     PENDING: "待推送",
@@ -40,9 +38,9 @@
   const reports = [
     { id: "RPT-DAILY-20261130", type: "DAILY", scenario: "standard", period: "2026-11-30", status: "SUCCEEDED", dataVersion: 1, requestCount: 10, failureCount: 2, memberText: "4/4", updated: "2026-12-01 08:10:00" },
     { id: "RPT-WEEKLY-2026W49", type: "WEEKLY", scenario: "standard", period: "2026-11-30 至 2026-12-06", status: "PENDING", dataVersion: 1, requestCount: 10, failureCount: 2, memberText: "按批次分组", updated: "2026-12-01 08:11:00" },
-    { id: "RPT-BI-BN20230501", type: "BATCH_ISSUE", scenario: "mapping", period: "BN20230501", status: "SUCCEEDED", dataVersion: 1, requestCount: 5, failureCount: 0, memberText: "4/4", updated: "2026-11-30 08:05:00" },
-    { id: "RPT-BV-BN20230501", type: "BATCH_VERIFY", scenario: "standard", period: "BN20230501", status: "PENDING", dataVersion: 1, requestCount: 10, failureCount: 2, memberText: "4/4", updated: "2026-11-30 10:00:00" },
-    { id: "RPT-BI-BN20230502", type: "BATCH_ISSUE", scenario: "failure", period: "BN20230501 · 异常演示", status: "FAILED_FINAL", dataVersion: 1, requestCount: 5, failureCount: 1, memberText: "3/4", updated: "2026-11-30 08:10:00" },
+    { id: "RPT-BATCH-BN20230501", type: "BATCH", scenario: "mapping", period: "BN20230501", status: "SUCCEEDED", dataVersion: 1, requestCount: 5, failureCount: 0, memberText: "4/4", updated: "2026-11-30 08:05:00" },
+    { id: "RPT-BATCH-BN20230502", type: "BATCH", scenario: "standard", period: "BN20230501", status: "PENDING", dataVersion: 1, requestCount: 10, failureCount: 2, memberText: "4/4", updated: "2026-11-30 10:00:00" },
+    { id: "RPT-BATCH-BN20230503", type: "BATCH", scenario: "failure", period: "BN20230501 · 异常演示", status: "FAILED_FINAL", dataVersion: 1, requestCount: 5, failureCount: 1, memberText: "3/4", updated: "2026-11-30 08:10:00" },
   ];
   reports.forEach((report) => { report.pushStatus = report.status; });
 
@@ -65,6 +63,8 @@
     pushAttempts: [],
     zeroDataPolicy: "PUSH",
     linkState: "OK",
+    batchThreshold: 90,
+    manualReports: [],
     resolvedSources: new Set(),
     activeNote: null,
   };
@@ -147,7 +147,7 @@
 
   function currentData() {
     const scenario = scenarioWithVisibility();
-    const isBatchVerify = state.reportType === "BATCH_VERIFY";
+    const isBatchVerify = false;
     const verification = L.computeVerification(scenario.logs, isBatchVerify ? {
       members: scenario.members,
       batchNumber: scenario.batchNumber,
@@ -174,6 +174,7 @@
       <div class="field"><label for="drawerReportType">报告类型</label><select class="select" id="drawerReportType">${options(Object.entries(TYPE_LABELS), state.reportType)}</select></div>
       <div class="field"><label for="drawerScenario">演示场景</label><select class="select" id="drawerScenario">${options(SCENARIOS, state.scenarioId)}</select></div>
       <div class="field"><label for="zeroDataPolicy">零数据策略</label><select class="select" id="zeroDataPolicy">${options([["PUSH", "PUSH：仍生成零记录报告"], ["SKIP", "SKIP：记录并跳过"]], state.zeroDataPolicy)}</select></div>
+      <div class="field"><label for="batchThreshold">批次消耗触发阈值（%）</label><input class="input" id="batchThreshold" type="number" min="1" max="100" value="${state.batchThreshold}" /></div>
     </div>` : "";
     $("#annotationList").innerHTML = demoControls + notes.map((note, index) => {
       const number = index + 1;
@@ -216,7 +217,7 @@
     return `<div class="page-title-row note-host" data-anchor-target="task-intro">
       ${anchor(1, "task-intro")}
       <div><h1 class="page-title">产测定时报告</h1><p class="page-description">统一查看日/周/批次报告、受控明细和飞书推送状态。</p></div>
-      <div class="page-actions"><button class="btn" type="button" data-action="refresh" ${state.loading ? "disabled" : ""}>${state.loading ? "刷新中…" : "刷新"}</button><button class="btn primary" type="button" data-action="preview" data-id="RPT-DAILY-20261130">预览今日报告</button></div>
+      <div class="page-actions"><button class="btn" type="button" data-action="refresh" ${state.loading ? "disabled" : ""}>${state.loading ? "刷新中…" : "刷新"}</button><button class="btn" type="button" data-action="manual-generate">手动生成批次报告</button><button class="btn primary" type="button" data-action="preview" data-id="RPT-DAILY-20261130">预览今日报告</button></div>
     </div>
     ${state.loading ? '<div class="loading-bar"></div>' : ""}
     ${renderStats()}
@@ -246,7 +247,7 @@
   }
 
   function renderTemplates() {
-    const types = ["DAILY", "WEEKLY", "BATCH_ISSUE", "BATCH_VERIFY"];
+    const types = ["DAILY", "WEEKLY", "BATCH"];
     return `<div class="page-title-row"><div><h1 class="page-title">四份推送报告 · 样式对照</h1><p class="page-description">PRD 第 4 章四份报告的触发时机、必需数据与实际飞书推送样式。点击卡片可进入该报告的交互预览。</p></div></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px">
       ${types.map((type) => {
@@ -266,16 +267,16 @@
   function renderMiniCard(type) {
     // 用 standard 场景的真实计算渲染一张静态迷你飞书卡片（仅样式预览）
     const scenario = L.createScenario("standard");
-    const v = L.computeVerification(scenario.logs, type === "BATCH_VERIFY" ? { members: scenario.members, batchNumber: scenario.batchNumber, cutoff: scenario.sourceCutoff } : {});
+    const v = L.computeVerification(scenario.logs, {});
     const i = L.computeIssue(scenario.members, scenario.issueEvents);
     const u = L.computeUpc(scenario.upcLogs, scenario.upcSources);
     const meta = REPORT_TEMPLATES[type];
     let body = "";
     if (type === "DAILY" || type === "WEEKLY") {
       body = `校验请求 ${v.requestCountTotal}；校验失败 ${v.failureRequestCount}<br>产测异常：固件校验 ${v.failureRequestCount}；三元组写入/回读 0；SN 回读 0<br>未分类：记录 0；总体去重设备 ${u.distinctDeviceCount ?? "UNKNOWN"} 台<br>签发事件：成功 ${i.successEventCount}，失败 ${i.failureEventCount}<br>异常提示：无`;
-    } else if (type === "BATCH_ISSUE") {
+    } else if (type === "BATCH") {
       body = `签发成员完成 ${i.completedMemberCount}/${i.expectedMemberCount}（全部成功）<br>签发事件：成功 ${i.successEventCount}，失败 ${i.failureEventCount}<br>映射完整 ${i.mappingCompleteMemberCount}；缺失 ${i.mappingIncompleteMemberCount}<br>签名一致性汇总；异常提示：无`;
-    } else {
+    } else if (false) {
       body = `校验已有结果成员 ${v.matchedMemberCount}/${v.expectedMemberCount}<br>校验失败 ${v.failureRequestCount}（≡固件校验异常）<br>产测异常与未分类分项、总体去重设备<br>异常提示：无`;
     }
     return `<div class="feishu-window"><article class="feishu-card"><div class="feishu-card-head"><span class="bot-avatar">产</span><div><div class="feishu-card-title">${esc(meta.title)}｜${type.startsWith("BATCH") ? "BN20230501" : type === "DAILY" ? "2026-11-30" : "2026W49"}</div><div class="feishu-card-time">产测报告机器人</div></div></div><div class="feishu-card-body"><div class="mini-note">${body}</div><div class="message-version" style="margin-top:8px">数据版本 v1 · 配置 cfg-demo-01</div></div></article></div>`;
@@ -341,7 +342,7 @@
     const i = data.issue;
     const u = data.upc;
     const isEmpty = data.scenario.id === "empty";
-    const titleMap = { DAILY: "产测日报", WEEKLY: "产测周报", BATCH_ISSUE: "产测批次签发报告", BATCH_VERIFY: "产测批次校验报告" };
+    const titleMap = { DAILY: "产测日报", WEEKLY: "产测周报", BATCH: "产测批次整体报告" };
     const title = `${titleMap[state.reportType]}｜${state.reportType.startsWith("BATCH") ? data.scenario.batchNumber : state.reportType === "DAILY" ? "2026-11-30" : "2026-11-30 至 2026-12-06"}`;
 
     const dataIssueHint = u.dataIssueDeviceCount > 0 ? `（其中数据问题 ${u.dataIssueDeviceCount} 台，需人工核对）` : "";
@@ -368,15 +369,17 @@
       metrics = `<div class="message-metrics"><div class="message-metric"><span>校验请求 / 失败</span><strong>${v.requestCountTotal} / ${v.failureRequestCount}</strong></div><div class="message-metric"><span>签发事件 成功 / 失败</span><strong>${i.successEventCount} / ${i.failureEventCount}</strong></div></div>
       <div class="message-alert"><strong>产测异常</strong>：固件校验 ${v.failureRequestCount}；${esc(subitemLine())}<br>${esc(unclassifiedLine())}<br>${deviceLine()}</div>
       <div class="message-alert">异常提示：${esc(anomalies())}</div>`;
-    } else if (state.reportType === "BATCH_ISSUE") {
-      const failed = !i.allSucceeded;
-      const blocked = data.scenario.members.filter((m) => m.secretEqualsSign).length;
-      const signAgg = { MATCHED: 0, MISMATCH: 0, NOT_VERIFIED: 0 };
-      data.signMatches.forEach((m) => { signAgg[m.signMatchStatus] += 1; });
-      metrics = `<div class="message-metrics"><div class="message-metric"><span>签发成员完成</span><strong>${i.completedMemberCount} / ${i.expectedMemberCount}</strong></div><div class="message-metric"><span>签发事件 成功 / 失败</span><strong>${i.successEventCount} / ${i.failureEventCount}</strong></div></div>
-      <div class="message-alert">映射完整度：完整 ${i.mappingCompleteMemberCount}；缺失 ${i.mappingIncompleteMemberCount}<br>签名一致性：一致 ${signAgg.MATCHED}；不一致 ${signAgg.MISMATCH}；未校验 ${signAgg.NOT_VERIFIED}${blocked ? `；完整秘密等值屏蔽 ${blocked} 条` : ""}</div>
-      ${failed ? `<div class="message-alert danger">存在未修正失败成员 ${i.terminalFailureMemberCount}；本报告仅在全部成员签发成功后生成。成员快照随申请可见（当前态＋更新时间）。</div>` : `<div class="message-alert">全部成员签发成功；成员快照随申请可见，历史失败可追溯。</div>`}
-      ${dataIssueHint ? `<div class="message-alert danger">${esc(dataIssueHint)}</div>` : ""}`;
+    } else if (state.reportType === "BATCH") {
+      // 批次整体报告模板（PRD §4.3）：消耗＋签发/校验成功失败＋失败原因分布＋成员快照
+      const total = data.scenario.members.length || 100;
+      const macSet = new Set(v.matchedLogs.map((l) => L.normalizeMac(l.mac)).filter(Boolean));
+      const consumed = Math.round((macSet.size / total) * 100);
+      const issueFail = i.terminalFailureMemberCount;
+      const issueReasons = issueFail ? `签发失败 ${issueFail}（按错误码/状态分组；未知单列"未分类/未知原因"）` : "签发失败 0";
+      const verifyReasons = v.perResult.filter((r) => r.requestCount > 0 && (r.result === "MISMATCH" || r.result === "NOT_FOUND")).map((r) => `${r.result} ${r.requestCount}`).join("、");
+      metrics = `<div class="message-metrics"><div class="message-metric"><span>批次消耗</span><strong>${macSet.size} / ${total} ＝ ${consumed}%</strong></div><div class="message-metric"><span>阈值</span><strong>${state.batchThreshold}%</strong></div></div>
+      <div class="message-alert"><strong>签发</strong>：成功 ${i.completedMemberCount}；失败 ${issueFail}<br>签发失败原因分布：${esc(issueReasons)}<br><strong>校验</strong>：成功 ${v.counts.SUCCESS}；失败 ${v.failureRequestCount}<br>校验失败原因分布：${esc(verifyReasons || "无")}（MISMATCH+NOT_FOUND 为校验失败组）</div>
+      <div class="message-alert">成员快照：随申请即可见（当前态＋最近更新时间），不依赖本报告。<br>异常提示：${esc(anomalies())}</div>`;
     } else {
       const waiting = !v.allMembersVerified;
       metrics = `<div class="message-metrics"><div class="message-metric"><span>校验已有结果成员</span><strong>${v.matchedMemberCount} / ${v.expectedMemberCount}</strong></div><div class="message-metric"><span>校验失败（≡固件校验异常）</span><strong style="color:var(--danger)">${v.failureRequestCount}</strong></div></div>
@@ -387,7 +390,7 @@
     return `<div class="feishu-window note-host" data-anchor-target="message-card">${anchor(2, "message-card")}
       <div class="feishu-top"><span class="feishu-dot"></span>品质产测通报群 <span>·</span> 自定义机器人</div>
       <article class="feishu-card"><div class="feishu-card-head"><span class="bot-avatar">产</span><div><div class="feishu-card-title">${esc(title)}</div><div class="feishu-card-time">产测报告机器人 · 刚刚</div></div></div><div class="feishu-card-body">
-        <div class="message-scope">统计范围：${esc(state.reportType === "DAILY" ? "2026-11-30 · Asia/Shanghai" : state.reportType === "WEEKLY" ? "2026-11-30 至 2026-12-06 · Asia/Shanghai" : `${data.scenario.batchNumber} · ${data.scenario.memberSnapshotVersion}${state.reportType === "BATCH_VERIFY" ? ` · 业务截止 ${data.scenario.sourceCutoff || "—"}` : ""}`)}</div>
+        <div class="message-scope">统计范围：${esc(state.reportType === "DAILY" ? "2026-11-30 · Asia/Shanghai" : state.reportType === "WEEKLY" ? "2026-11-30 至 2026-12-06 · Asia/Shanghai" : `${data.scenario.batchNumber} · ${data.scenario.memberSnapshotVersion}`)}</div>
         ${metrics}
         <div class="message-version">数据版本：v${report.dataVersion}　配置版本：cfg-demo-01<br>报告 ID：${esc(report.id)}</div>
         <div class="mini-note" style="margin-top:8px">本消息为生成时点快照；晚到数据将直接更新平台报告，本消息不改写、不重推；最新数据以明细页为准。</div>
@@ -508,7 +511,7 @@
     state.scenario = L.createScenario(id);
     state.pushAttempts = [];
     state.pushStatus = "PENDING";
-    state.activeReportId = state.reportType === "DAILY" ? "RPT-DAILY-20261130" : state.reportType === "WEEKLY" ? "RPT-WEEKLY-2026W49" : state.reportType === "BATCH_VERIFY" ? "RPT-BV-BN20230501" : id === "failure" ? "RPT-BI-BN20230502" : "RPT-BI-BN20230501";
+    state.activeReportId = state.reportType === "DAILY" ? "RPT-DAILY-20261130" : state.reportType === "WEEKLY" ? "RPT-WEEKLY-2026W49" : "RPT-BATCH-BN20230501";
     state.linkState = "OK";
     targetReport(state.activeReportId).pushStatus = "PENDING";
     render();
@@ -640,6 +643,16 @@
         render();
         showToast(action === "refresh" ? "演示报告已刷新" : "已使用当前输入重新计算");
       }, 550);
+    } else if (action === "manual-generate") {
+      // 手动生成批次整体报告：每次新记录不覆盖历史
+      const n = state.manualReports.length + 1;
+      const id = `RPT-BATCH-MANUAL-${String(n).padStart(3, "0")}`;
+      const rec = { id, type: "BATCH", scenario: "standard", period: "BN20230501", status: "SUCCEEDED", dataVersion: 1, requestCount: 10, failureCount: 2, memberText: "手动", updated: new Date().toLocaleString("zh-CN", { hour12: false }) };
+      reports.push(rec);
+      state.manualReports.push(id);
+      render();
+      showToast(`已生成新报告记录 ${id}（不覆盖历史）`);
+      openReport(id);
     } else if (action === "query") {
       render();
     } else if (action === "reset") {
@@ -649,7 +662,7 @@
       openReport(button.dataset.id);
     } else if (action === "preview-template") {
       const type = button.dataset.type;
-      const targetId = type === "DAILY" ? "RPT-DAILY-20261130" : type === "WEEKLY" ? "RPT-WEEKLY-2026W49" : type === "BATCH_ISSUE" ? "RPT-BI-BN20230501" : "RPT-BV-BN20230501";
+      const targetId = type === "DAILY" ? "RPT-DAILY-20261130" : type === "WEEKLY" ? "RPT-WEEKLY-2026W49" : "RPT-BATCH-BN20230501";
       openReport(targetId);
     } else if (action === "close-drawer") {
       state.drawerOpen = false;
@@ -703,6 +716,10 @@
       state.pushAttempts = [];
       state.pushStatus = "PENDING";
       currentReport().pushStatus = "PENDING";
+      render();
+    } else if (target.id === "batchThreshold") {
+      const val = Math.min(100, Math.max(1, Number(target.value) || 90));
+      state.batchThreshold = val;
       render();
     } else if (target.id === "zeroDataPolicy") {
       state.zeroDataPolicy = target.value;
