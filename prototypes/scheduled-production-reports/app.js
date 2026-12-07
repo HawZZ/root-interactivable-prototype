@@ -66,6 +66,7 @@
     batchThreshold: 90,
     manualReports: [],
     manualModalOpen: false,
+    showMessagePreview: false,
     manualBatch: "BN20230501",
     resolvedSources: new Set(),
     activeNote: null,
@@ -162,6 +163,57 @@
     const signMatches = L.computeSignMatch(scenario, state.reportType, { cutoff: scenario.sourceCutoff });
     const upc = L.computeUpc(scenario.upcLogs, scenario.upcSources);
     return { scenario, verification, issue, signMatches, upc };
+  }
+
+
+  function renderMessagePreviewSlot() {
+    const slot = $("#messagePreviewSlot");
+    if (!slot) return;
+    if (!state.showMessagePreview) { slot.innerHTML = ""; return; }
+    // 卡片干净；高亮框+连接线指示各内容区（说明用，非真实推送）
+    slot.innerHTML = `<div class="panel" style="border-color:#f1d57c"><div class="panel-header"><h2 class="panel-title">飞书推送内容预览</h2><div class="panel-subtitle">示意自动推送内容；手动生成不发群。高亮框＋连接线标注各内容区。</div></div>
+    <div class="panel-body"><div class="preview-card-wrap">
+      <div class="preview-card">
+        <div class="feishu-card" style="box-shadow:none;border:1px solid var(--border)">
+          <div class="feishu-card-head"><span class="bot-avatar">产</span><div><div class="feishu-card-title">产测日报｜2026-11-30</div><div class="feishu-card-time">产测报告机器人</div></div></div>
+          <div class="feishu-card-body">
+            <div class="msg-block" data-part="scope">统计范围：2026-11-30 · Asia/Shanghai</div>
+            <div class="msg-block" data-part="metrics">校验请求 / 失败　10 / 2</div>
+            <div class="msg-block" data-part="anomalies">产测异常：固件校验 2；三元组写入/回读 0；SN 回读 0<br>未分类：记录 0；总体去重设备 0 台</div>
+            <div class="msg-block" data-part="issue">签发事件：成功 5，失败 0</div>
+            <div class="msg-block" data-part="alert">异常提示：无</div>
+            <div class="msg-block" data-part="version">数据版本 v1 · 配置 cfg-demo-01</div>
+            <div class="msg-block" data-part="link">查看本次报告 →</div>
+            <div class="msg-block" data-part="time">生成时间：2026-12-01 08:10:00</div>
+          </div>
+        </div>
+      </div>
+      <ul class="preview-legend">
+        <li data-part="scope">统计范围</li>
+        <li data-part="metrics">校验汇总</li>
+        <li data-part="anomalies">三类异常＋未分类＋去重</li>
+        <li data-part="issue">签发结果</li>
+        <li data-part="alert">异常提示</li>
+        <li data-part="version">数据版本</li>
+        <li data-part="link">受控明细入口</li>
+        <li data-part="time">生成时间</li>
+      </ul>
+    </div></div></div>`;
+    // 高亮框＋连接线：点击/悬停图例项高亮对应卡片区域
+    slot.querySelectorAll(".preview-legend li").forEach((li) => {
+      li.addEventListener("mouseenter", () => setPreviewHighlight(li.dataset.part, true));
+      li.addEventListener("mouseleave", () => setPreviewHighlight(li.dataset.part, false));
+      li.addEventListener("click", () => setPreviewHighlight(li.dataset.part, true));
+    });
+  }
+
+  function setPreviewHighlight(part, on) {
+    document.querySelectorAll("#messagePreviewSlot .msg-block").forEach((el) => {
+      el.classList.toggle("hl", on && el.dataset.part === part);
+    });
+    document.querySelectorAll("#messagePreviewSlot .preview-legend li").forEach((el) => {
+      el.classList.toggle("hl", on && el.dataset.part === part);
+    });
   }
 
   function renderAnnotations() {
@@ -451,18 +503,38 @@
   }
 
   function renderCsvTab(data) {
-    const linkSelector = `<div class="field"><label for="linkState">链接状态</label><select class="select" id="linkState">${options([["OK", "正常：有权限且未过期"], ["FORBIDDEN", "无权限：403"], ["EXPIRED", "已过期"]], state.linkState)}</select></div>`;
+    const linkSelector = `<div class="field"><label for="linkState">访问权限</label><select class="select" id="linkState">${options([["OK", "正常：有权限"], ["FORBIDDEN", "无权限"], ["EXPIRED", "登录已失效"]], state.linkState)}</select></div>`;
     if (state.linkState !== "OK") {
-      return `<section class="panel note-host" data-anchor-target="csv-access">${anchor(3, "csv-access")}<div class="panel-body">${linkSelector}<div class="permission-panel"><div class="empty-icon">×</div><h3>${state.linkState === "FORBIDDEN" ? "当前身份无权读取" : "链接已过期"}</h3><p>${state.linkState === "FORBIDDEN" ? "请联系平台技术人员开通报告明细权限。" : "请由有权限人员重新获取有效链接。"}</p></div></div></section>`;
+      return `<section class="panel note-host" data-anchor-target="csv-access">${anchor(1, "csv-access")}<div class="panel-body">${linkSelector}<div class="permission-panel"><div class="empty-icon">×</div><h3>${state.linkState === "FORBIDDEN" ? "当前身份无权读取" : "登录已失效"}</h3><p>请联系平台技术人员。</p></div></div></section>`;
     }
-    const csv = L.buildCsv(data.scenario, state.reportType, { cutoff: data.scenario.sourceCutoff });
-    return `<section class="panel note-host" data-anchor-target="csv-fields">${anchor(1, "csv-fields")}<div class="panel-body">${linkSelector}<pre class="csv-preview">${esc(csv)}</pre></div></section><div class="page-actions"><button class="btn primary" type="button" data-action="download-csv">下载 CSV</button></div>`;
+    // 失败明细表格：SN、MAC、三元组摘要、失败原因，按 MAC 去重
+    const rows = buildFailureRows(data);
+    return `<section class="panel note-host" data-anchor-target="csv-fields">${anchor(1, "csv-fields")}<div class="panel-header"><div><h2 class="panel-title">失败明细</h2><div class="panel-subtitle">签发失败与校验失败设备清单，按 MAC 去重</div></div></div>${linkSelector}
+    <div class="table-wrap"><table><thead><tr><th>SN</th><th>MAC</th><th>三元组摘要</th><th>失败原因</th></tr></thead><tbody>${rows.map((r) => `<tr><td class="mono">${esc(r.sn)}${r.snDiff ? ' <span class="tag warning">SN 不一致</span>' : ""}</td><td class="mono">${esc(r.mac)}${r.dataIssue ? ' <span class="tag danger">数据问题</span>' : ""}</td><td>${esc(r.triplet)}</td><td>${esc(r.reason)}</td></tr>`).join("")}</tbody></table></div></section>`;
   }
 
-  function renderLineageTab(data) {
-    return `<section class="panel note-host" data-anchor-target="lineage-fields">${anchor(1, "lineage-fields")}<div class="panel-header"><h2 class="panel-title">字段来源</h2></div><div class="source-list"><div class="source-row"><strong>校验日志</strong><span>receiveTime / batchNumber / SN / MAC / result / ingestedAt</span></div><div class="source-row"><strong>签发记录</strong><span>issueResultTime / requestId / 成员状态 / SN / Wi-Fi MAC / BLE MAC</span></div><div class="source-row"><strong>sign 血缘</strong><span>签发时生成 sign/signType/signSourceIssueRequestId；后续校验复用并逐次比较</span></div><div class="source-row"><strong>报告版本</strong><span>visibleSnapshotId + dataVersion + configVersion + detailFileId</span></div></div></section>
-    <section class="panel note-host" data-anchor-target="lineage-sign">${anchor(2, "lineage-sign")}<div class="panel-header"><div><h2 class="panel-title">逐次签名核对</h2><div class="panel-subtitle">单行取最后一次；全部尝试保留</div></div></div><div class="table-wrap"><table><thead><tr><th>SN</th><th>尝试次数</th><th>逐次结果</th><th>单行状态</th><th>最后来源</th></tr></thead><tbody>${data.signMatches.map((row) => `<tr><td class="mono">${esc(row.sn)}</td><td>${row.attemptCount}</td><td>${row.attempts.length ? row.attempts.map((attempt) => `<span class="tag ${attempt.attemptSignMatchStatus === "MATCHED" ? "success" : "danger"}" title="${esc(attempt.sourceEventId)}">${attempt.attemptSignMatchStatus}</span>`).join(" ") : "—"}</td><td><span class="tag ${row.signMatchStatus === "MATCHED" ? "success" : row.signMatchStatus === "MISMATCH" ? "danger" : "info"}">${row.signMatchStatus}</span></td><td class="mono">${esc(row.latestRequestId || "—")}</td></tr>`).join("")}</tbody></table></div></section>`;
+  function buildFailureRows(data) {
+    // 汇总校验失败（MISMATCH/NOT_FOUND）与签发失败成员，按 MAC 去重
+    const map = new Map();
+    const add = (sn, mac, triplet, reason) => {
+      const key = L.normalizeMac(mac) || sn || "unknown";
+      if (!map.has(key)) map.set(key, { sn, mac, triplet, reason: [], dataIssue: false, snDiff: false });
+      const row = map.get(key);
+      if (!row.reason.includes(reason)) row.reason.push(reason);
+    };
+    data.scenario.logs.filter((l) => l.visible !== false && (l.result === "MISMATCH" || l.result === "NOT_FOUND")).forEach((l) => {
+      add(l.sn, l.mac, `${data.scenario.members.find((m) => m.sn === l.sn)?.productKey || "DEMO_PK"} / ${l.sn}`, l.result === "MISMATCH" ? "校验失败：签名不一致" : "校验失败：未找到 SN/MAC");
+    });
+    data.scenario.members.filter((m) => m.issueState === "FAILED_FINAL").forEach((m) => {
+      add(m.sn, m.mac, `${m.productKey} / ${m.deviceName}`, "签发失败");
+    });
+    // SN 不一致与 MAC 冲突标记（沿用 R04 规则）
+    const bySn = {};
+    [...map.values()].forEach((r) => { bySn[r.sn] = bySn[r.sn] || []; bySn[r.sn].push(r); });
+    Object.values(bySn).forEach((list) => { if (list.length > 1) list.forEach((r) => { r.snDiff = true; }); });
+    return [...map.values()].map((r) => ({ ...r, reason: r.reason.join("；") }));
   }
+
 
   function renderDrawer() {
     const drawer = $("#reportDrawer");
@@ -476,8 +548,8 @@
     const data = currentData();
     $("#drawerTitle").textContent = `${TYPE_LABELS[state.reportType]}预览`;
     $("#drawerSubtitle").textContent = `${report.id} · v${report.dataVersion} · ${state.scenario.label}`;
-    $("#drawerContent").innerHTML = `<nav class="drawer-tabs" aria-label="报告预览分页">${[["message", "飞书消息"], ["summary", "汇总数据"], ["csv", "明细 CSV"], ["lineage", "取数链路"]].map(([id, label]) => `<button class="drawer-tab" type="button" data-action="drawer-tab" data-tab="${id}" aria-current="${state.drawerTab === id}">${label}</button>`).join("")}</nav>
-    ${state.drawerTab === "message" ? renderMessageTab(data) : state.drawerTab === "summary" ? renderSummaryTab(data) : state.drawerTab === "csv" ? renderCsvTab(data) : renderLineageTab(data)}`;
+    $("#drawerContent").innerHTML = `<nav class="drawer-tabs" aria-label="报告预览分页">${[["message", "飞书消息"], ["summary", "汇总数据"], ["csv", "失败明细"]].map(([id, label]) => `<button class="drawer-tab" type="button" data-action="drawer-tab" data-tab="${id}" aria-current="${state.drawerTab === id}">${label}</button>`).join("")}</nav>
+    ${state.drawerTab === "message" ? renderMessageTab(data) : state.drawerTab === "summary" ? renderSummaryTab(data) : state.drawerTab === "csv" ? renderCsvTab(data) : renderSummaryTab(data)}`;
   }
 
   function renderModal() {
@@ -504,6 +576,7 @@
     renderDrawer();
     renderModal();
     renderAnnotations();
+    renderMessagePreviewSlot();
   }
 
   function showToast(message, error) {
@@ -672,6 +745,9 @@
         render();
         showToast(action === "refresh" ? "演示报告已刷新" : "已使用当前输入重新计算");
       }, 550);
+    } else if (action === "show-message-preview") {
+      state.showMessagePreview = !state.showMessagePreview;
+      render();
     } else if (action === "manual-generate") {
       // 打开批次选择弹窗（先选批次再生成）
       state.manualModalOpen = true;

@@ -298,3 +298,13 @@ tbody tr:last-child td { border-bottom: 0; }
 /* 与产测平台既有菜单一致：静态菜单项（仅还原布局，不可点击） */
 .nav-static { opacity: .55; cursor: default; }
 .nav-static:hover { background: transparent; color: rgba(255,255,255,.72); }
+/* 飞书预览独立展示位：卡片干净＋高亮框＋连接线 */
+.preview-card-wrap { display: grid; grid-template-columns: 1fr 160px; gap: 16px; align-items: start; }
+.preview-card .msg-block { padding: 6px 8px; border-radius: 4px; border: 1px solid transparent; transition: background .15s, border-color .15s; }
+.preview-card .msg-block.hl { background: var(--annotation-soft); border-color: var(--annotation); box-shadow: 0 0 0 2px rgba(245,180,0,.25); }
+.preview-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.preview-legend li { padding: 5px 8px; font-size: 12px; border-left: 3px solid var(--border); cursor: pointer; color: var(--regular); position: relative; }
+.preview-legend li::before { content: ""; position: absolute; left: -17px; top: 50%; width: 14px; height: 1px; background: var(--border); }
+.preview-legend li.hl { border-left-color: var(--annotation); background: var(--annotation-soft); color: #5d4100; font-weight: 600; }
+.preview-legend li.hl::before { background: var(--annotation); }
+@media (max-width: 700px) { .preview-card-wrap { grid-template-columns: 1fr; } .preview-legend li::before { display: none; } }
