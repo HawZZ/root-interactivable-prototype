@@ -348,7 +348,8 @@
     const u = data.upc;
     const isEmpty = data.scenario.id === "empty";
     const titleMap = { DAILY: "产测日报", WEEKLY: "产测周报", BATCH: "产测批次整体报告" };
-    const title = `${titleMap[state.reportType]}｜${state.reportType.startsWith("BATCH") ? data.scenario.batchNumber : state.reportType === "DAILY" ? "2026-11-30" : "2026-11-30 至 2026-12-06"}`;
+    const isManual = state.manualReports.includes(state.activeReportId);
+    const title = `${titleMap[state.reportType]}｜${state.reportType.startsWith("BATCH") ? data.scenario.batchNumber : state.reportType === "DAILY" ? "2026-11-30" : "2026-11-30 至 2026-12-06"}${isManual ? "（手动生成 · 仅平台查看）" : ""}`;
 
     const dataIssueHint = u.dataIssueDeviceCount > 0 ? `（其中数据问题 ${u.dataIssueDeviceCount} 台，需人工核对）` : "";
     const deviceLine = () => {
@@ -419,6 +420,11 @@
   }
 
   function renderMessageTab(data) {
+    // 手动生成的报告不发群、只在平台查看：不显示模拟推送面板
+    const isManual = state.manualReports.includes(state.activeReportId);
+    if (isManual) {
+      return `<div class="report-layout">${renderMessageCard(data)}<section class="push-panel"><div class="panel-body"><div class="mini-note">手动生成的报告仅在平台查看，不推送飞书群。</div></div></section></div>`;
+    }
     return `<div class="report-layout">${renderMessageCard(data)}${renderPushPanel()}</div>`;
   }
 
