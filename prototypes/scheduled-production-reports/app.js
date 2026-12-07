@@ -65,6 +65,8 @@
     linkState: "OK",
     batchThreshold: 90,
     manualReports: [],
+    manualModalOpen: false,
+    manualBatch: "BN20230501",
     resolvedSources: new Set(),
     activeNote: null,
   };
@@ -142,6 +144,9 @@
     scenario.logs.forEach((log) => {
       if (state.resolvedSources.has(`${log.sourceEventId}:${state.reportType}`)) log.visible = true;
     });
+    // 批次报告以当前报告记录的批次号为准
+    const report = currentReport();
+    if (report && report.type === "BATCH" && report.period) scenario.batchNumber = report.period;
     return scenario;
   }
 
@@ -469,7 +474,23 @@
     ${state.drawerTab === "message" ? renderMessageTab(data) : state.drawerTab === "summary" ? renderSummaryTab(data) : state.drawerTab === "csv" ? renderCsvTab(data) : renderLineageTab(data)}`;
   }
 
-  function renderModal() { $("#revisionModal").classList.remove("open"); $("#revisionModal").setAttribute("aria-hidden","true"); }
+  function renderModal() {
+    const modal = $("#revisionModal");
+    const open = Boolean(state.manualModalOpen);
+    modal.classList.toggle("open", open);
+    modal.setAttribute("aria-hidden", String(!open));
+    if (!open) return;
+    // 批次选择：列出已有批次（含已有报告的批次）
+    const batchSet = [...new Set(reports.filter((r) => r.type === "BATCH").map((r) => r.period))];
+    const extra = ["BN20230502", "BN20230503"].filter((b) => !batchSet.includes(b));
+    const batches = [...batchSet, ...extra];
+    $("#modalContent").innerHTML = `<div class="note-host" data-anchor-target="manual-select">
+      <p>请选择要生成三元组签发＋校验整体报告的批次。每次生成一条新的报告记录，不覆盖历史。</p>
+      <div class="field"><label for="manualBatch">目标批次</label><select class="select" id="manualBatch">${options(batches.map((b) => [b, b]), state.manualBatch)}</select></div>
+      <div class="confirm-box" style="margin-top:14px">将生成批次 <strong>${esc(state.manualBatch)}</strong> 的签发＋校验整体报告（含签发/校验成功失败数、失败原因分布、按 MAC 去重的失败明细）。</div>
+      <div class="modal-actions"><button class="btn" type="button" data-action="close-modal">取消</button><button class="btn primary" type="button" data-action="confirm-manual-generate">生成报告</button></div>
+    </div>`;
+  }
 
   function render() {
     document.querySelectorAll("[data-page]").forEach((button) => button.setAttribute("aria-current", String(button.dataset.page === state.page)));
@@ -495,6 +516,8 @@
     state.reportType = report.type;
     state.scenarioId = report.scenario;
     state.scenario = L.createScenario(report.scenario);
+    // 手动生成的报告用所选批次号
+    if (report.period && report.type === "BATCH") state.scenario.batchNumber = report.period;
     state.drawerTab = "message";
     state.pushStatus = report.pushStatus;
     state.pushAttempts = [];
@@ -644,15 +667,24 @@
         showToast(action === "refresh" ? "演示报告已刷新" : "已使用当前输入重新计算");
       }, 550);
     } else if (action === "manual-generate") {
-      // 手动生成批次整体报告：每次新记录不覆盖历史
+      // 打开批次选择弹窗（先选批次再生成）
+      state.manualModalOpen = true;
+      state.manualBatch = state.manualBatch || "BN20230501";
+      render();
+    } else if (action === "confirm-manual-generate") {
+      const batch = state.manualBatch;
       const n = state.manualReports.length + 1;
       const id = `RPT-BATCH-MANUAL-${String(n).padStart(3, "0")}`;
-      const rec = { id, type: "BATCH", scenario: "standard", period: "BN20230501", status: "SUCCEEDED", dataVersion: 1, requestCount: 10, failureCount: 2, memberText: "手动", updated: new Date().toLocaleString("zh-CN", { hour12: false }) };
+      const rec = { id, type: "BATCH", scenario: "standard", period: batch, status: "SUCCEEDED", dataVersion: 1, requestCount: 10, failureCount: 2, memberText: "手动", updated: new Date().toLocaleString("zh-CN", { hour12: false }) };
       reports.push(rec);
       state.manualReports.push(id);
+      state.manualModalOpen = false;
       render();
-      showToast(`已生成新报告记录 ${id}（不覆盖历史）`);
+      showToast(`已生成 ${batch} 的新报告记录 ${id}（不覆盖历史）`);
       openReport(id);
+    } else if (action === "close-modal") {
+      state.manualModalOpen = false;
+      render();
     } else if (action === "query") {
       render();
     } else if (action === "reset") {
@@ -717,6 +749,9 @@
       state.pushStatus = "PENDING";
       currentReport().pushStatus = "PENDING";
       render();
+    } else if (target.id === "manualBatch") {
+      state.manualBatch = target.value;
+      render();
     } else if (target.id === "batchThreshold") {
       const val = Math.min(100, Math.max(1, Number(target.value) || 90));
       state.batchThreshold = val;
@@ -736,12 +771,14 @@
   });
   $("#revisionModal").addEventListener("click", (event) => {
     if (event.target.id === "revisionModal") {
+      state.manualModalOpen = false;
       render();
     }
   });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-    if (state.drawerOpen) state.drawerOpen = false;
+    if (state.manualModalOpen) state.manualModalOpen = false;
+    else if (state.drawerOpen) state.drawerOpen = false;
     else return;
     render();
   });
