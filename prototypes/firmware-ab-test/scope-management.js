@@ -529,14 +529,14 @@
     return candidates.length ? candidateResponse(candidates[0], request, "普通候选", `${trialLabel(candidates[0])}；按当前生效范围与普通升级策略`) : { status: "HOLD_CURRENT_VERSION", reason: "无符合当前范围的候选，保持已安装版本" };
   }
   function actions(target) {
-    const detail = target.id.startsWith("vv") ? "" : `<button class="btn" data-firmware-detail="${target.id}">详情</button>`;
+    const firmwareActions = isVirtualTarget(target) ? "" : `<button class="btn" data-firmware-detail="${target.id}">详情</button><button class="btn" data-firmware-release-note="${target.id}" title="Release Note（开发中）">Release Note</button>`;
     const remove = `<button class="btn danger" data-scope-delete="${target.id}">删除</button>`;
-    if (target.status === "已停止") return `<div class="version-actions">${detail}${remove}</div>`;
+    if (target.status === "已停止") return `<div class="version-actions">${firmwareActions}${remove}</div>`;
     let configure;
     if (scheduledReleasePending(target)) configure = `<button class="btn primary" data-scope-release="${target.id}">发布</button>`;
     else if (["开发中", "测试中"].includes(target.status)) configure = `<button class="btn primary" data-scope-open="${target.id}" data-scope-stage="test">${target.status === "开发中" ? "进入测试" : "测试配置"}</button><button class="btn" data-scope-release="${target.id}">发布</button>`;
     else configure = `<button class="btn primary" data-scope-open="${target.id}" data-scope-stage="release">${target.status === "已发布" ? "修改发布配置" : "修改发布"}</button>${target.status === "发布中" ? `<button class="btn" data-scope-pause-release="${target.id}">${target.releasePaused ? "继续" : "暂停发布"}</button>` : ""}`;
-    return `<div class="version-actions">${detail}${configure}<button class="btn danger" data-scope-stop="${target.id}">停止</button>${remove}</div>`;
+    return `<div class="version-actions">${firmwareActions}${configure}<button class="btn danger" data-scope-stop="${target.id}">停止</button>${remove}</div>`;
   }
   function summary(target) {
     if (target.status === "开发中") return "尚未投放";
@@ -548,7 +548,7 @@
   }
   function firmwareHtml() {
     const counts = firmwareVersions.reduce((result, target) => { result[target.status] = (result[target.status] || 0) + 1; return result; }, {});
-    return `<div id="firmware-state" data-note-anchor="firmware-state"><div class="subsection-head"><h3>固件版本</h3><button class="btn primary" id="scopeNewFirmware">新建固件版本</button></div><div class="firmware-state-flow">${["开发中", "测试中", "发布中", "已发布", "已停止"].map(status => `<div class="firmware-state"><strong>${status}</strong><span>${counts[status] || 0} 条</span></div>`).join("")}</div>${state.firmwareMessage ? `<div class="notice success">${escapeHtml(state.firmwareMessage)}</div>` : ""}<div class="trial-device-table"><table><thead><tr><th>固件名称</th><th>类型</th><th>通道</th><th>版本</th><th>硬件</th><th>功能版本</th><th>APP版本号</th><th>Release Note</th><th>生效范围</th><th>状态</th><th>创建时间</th><th>备注</th><th>操作</th></tr></thead><tbody>${firmwareVersions.map(target => `<tr><td>${escapeHtml(target.name)}</td><td>${target.type}</td><td>${target.channel || "--"}</td><td>${target.version}</td><td>${target.hardware}</td><td>${target.functionVersion}</td><td>${escapeHtml(appConditionLabel(appCompatibilityOf(target)))}${firmwareAppVersionEditable(target) ? `<span class="sub"><button type="button" class="btn link" data-app-compatibility-open="${target.id}">APP兼容配置</button></span>` : ""}</td><td><span class="tag orange">${escapeHtml(firmwareDeliveryOf(target).releaseNote)}</span><span class="sub">独立草稿</span></td><td>${escapeHtml(summary(target))}${target.legacyTargeting ? `<span class="sub">存量限制 ${escapeHtml(target.targetValues.join("、"))}</span>` : ""}</td><td><span class="tag ${firmwareStatusClass(target.status)}">${target.status}</span>${target.releasePaused ? `<span class="sub">已暂停</span>` : ""}${target.releaseConfig && mode(target) === "public" ? `<span class="sub">开放 ${coverage(target)}%</span>` : ""}${scheduledReleasePending(target) ? `<span class="sub">待定时发布${target.scheduleError ? " · 校验失败" : ""}</span>` : ""}</td><td>${target.createdAt}</td><td>${escapeHtml(target.log)}</td><td class="table-actions">${actions(target)}</td></tr>`).join("")}</tbody></table></div></div>`;
+    return `<div id="firmware-state" data-note-anchor="firmware-state"><div class="subsection-head"><h3>固件版本</h3><button class="btn primary" id="scopeNewFirmware">新建固件版本</button></div><div class="firmware-state-flow">${["开发中", "测试中", "发布中", "已发布", "已停止"].map(status => `<div class="firmware-state"><strong>${status}</strong><span>${counts[status] || 0} 条</span></div>`).join("")}</div>${state.firmwareMessage ? `<div class="notice success">${escapeHtml(state.firmwareMessage)}</div>` : ""}<div class="trial-device-table"><table><thead><tr><th>固件名称</th><th>类型</th><th>通道</th><th>版本</th><th>硬件</th><th>功能版本</th><th>APP版本号</th><th>生效范围</th><th>状态</th><th>创建时间</th><th>备注</th><th>操作</th></tr></thead><tbody>${firmwareVersions.map(target => `<tr><td>${escapeHtml(target.name)}</td><td>${target.type}</td><td>${target.channel || "--"}</td><td>${target.version}</td><td>${target.hardware}</td><td>${target.functionVersion}</td><td>${escapeHtml(appConditionLabel(appCompatibilityOf(target)))}${firmwareAppVersionEditable(target) ? `<span class="sub"><button type="button" class="btn link" data-app-compatibility-open="${target.id}">APP兼容配置</button></span>` : ""}</td><td>${escapeHtml(summary(target))}${target.legacyTargeting ? `<span class="sub">存量限制 ${escapeHtml(target.targetValues.join("、"))}</span>` : ""}</td><td><span class="tag ${firmwareStatusClass(target.status)}">${target.status}</span>${target.releasePaused ? `<span class="sub">已暂停</span>` : ""}${target.releaseConfig && mode(target) === "public" ? `<span class="sub">开放 ${coverage(target)}%</span>` : ""}${scheduledReleasePending(target) ? `<span class="sub">待定时发布${target.scheduleError ? " · 校验失败" : ""}</span>` : ""}</td><td>${target.createdAt}</td><td>${escapeHtml(target.log)}</td><td class="table-actions">${actions(target)}</td></tr>`).join("")}</tbody></table></div></div>`;
   }
   function virtualHtml() {
     return `<div id="virtual-version" data-note-anchor="virtual-version"><div class="subsection-head"><h3>虚拟版本</h3><button class="btn primary" id="scopeNewVirtual">新建虚拟版本</button></div>${state.firmwareMessage ? `<div class="notice success">${escapeHtml(state.firmwareMessage)}</div>` : ""}<div class="trial-device-table"><table><thead><tr><th>版本</th><th>APP版本号</th><th>固定组件</th><th>生效范围</th><th>状态</th><th>操作</th></tr></thead><tbody>${virtualVersions.map(target => `<tr><td>${target.version}</td><td>${escapeHtml(appConditionLabel(appCompatibilityOf(target)))}${target.compatibilityReview ? `<span class="sub">历史组件APP条件待核对</span>` : ""}</td><td>${virtualMembers(target).map(member => `${member.hardware}/${member.channel}/${member.version}`).join("；")}<span class="sub">${target.referenceReview ? "引用待核对" : target.frozen ? "首次范围提交已冻结" : "待首次范围提交冻结"}</span></td><td>${escapeHtml(summary(target))}${target.legacyTargeting ? `<span class="sub">存量指定用户：${escapeHtml(target.targetValues.join("、"))}</span>` : ""}</td><td><span class="tag ${firmwareStatusClass(target.status)}">${target.status}</span>${target.releasePaused ? `<span class="sub">已暂停</span>` : ""}</td><td class="table-actions">${actions(target)}</td></tr>`).join("")}</tbody></table></div></div>`;
@@ -557,6 +557,14 @@
     $$('[data-app-compatibility-open]').forEach(button => button.onclick = () => openAppCompatibility(button.dataset.appCompatibilityOpen));
     $$('[data-scope-open]').forEach(button => button.onclick = () => open(button.dataset.scopeOpen, button.dataset.scopeStage));
     $$('[data-firmware-detail]').forEach(button => button.onclick = () => { state.firmwareEditingId = button.dataset.firmwareDetail; openDrawer("firmwareVersionDetail"); });
+    $$('[data-firmware-release-note]').forEach(button => button.onclick = async () => {
+      const item = targetById(button.dataset.firmwareReleaseNote);
+      const delivery = firmwareDeliveryOf(item);
+      const value = await showPrompt(`Release Note（${delivery.releaseNote}）`, `${item.name} · ${item.version} · 草稿内容`, delivery.releaseNoteDraft);
+      if (value === null) return;
+      item.deliveryMeta = { ...item.deliveryMeta, releaseNoteDraft: value };
+      showToast("Release Note 草稿已保存。");
+    });
     $$('[data-scope-release]').forEach(button => button.onclick = () => open(button.dataset.scopeRelease, "release"));
     $$('[data-scope-pause-release]').forEach(button => button.onclick = () => pauseRelease(targetById(button.dataset.scopePauseRelease), true));
     $$('[data-scope-stop]').forEach(button => button.onclick = () => terminate(button.dataset.scopeStop, false));
@@ -655,7 +663,6 @@
   notes.firmwareVersionDetail = [
     { id: "firmware-detail-info", title: "固件详情与下载", body: "所有单 MCU／模组固件状态均可从版本列表打开同一只读详情抽屉，展示公司、项目、固件版本、硬件版本、通道、日期、格式、文件名、包大小和当前状态。下载按钮只生成与详情文件名一致的原型示例 Blob，并给出成功、无包或失败反馈，不代表真实对象存储下载。虚拟版本不纳入本入口，继续在虚拟版本列表展示关联固件。", loc: "固件版本列表 > 详情" },
     { id: "firmware-checksum-config", title: "固件校验配置已上线", body: "创建抽屉和详情均展示校验配置：校验开关、算法、期望值来源、期望校验值、最近校验状态和时间。示例以文件名解析的校验码作为期望值，校验失败、缺失期望值和禁用校验分别展示确定状态；重新校验只更新示例反馈，不改变固件生命周期、范围或发布状态。", loc: "固件详情 > 固件校验配置" },
-    { id: "firmware-release-note", title: "Release Note 正在开发", body: "Release Note 是独立于固件生命周期的说明草稿。所有示例版本显示“开发中”，可在详情内编辑草稿；保存或取消不会改变测试、发布、范围、校验结果或下载能力，也不作为发布门禁。", loc: "固件详情 > Release Note" }
   ];
   notes.product[0].body = "沿用可控发布事实页面；固件开发、测试与发布管理由列表入口直接进入对应配置。公司默认参与所有测试候选，MAC锁优先。产品区域内测仅控制产品可见性。";
   notes.firmwareVersionAdd = [{ id: "drawer-firmware-version-add", title: "创建固件与APP版本号", body: "版本及硬件由文件解析。APP版本号支持≥／=／≤，创建后通过独立APP兼容配置维护，开发中和测试中可改，正式后固定。新记录为开发中，通过进入测试或发布打开对应配置，确认后生效。创建抽屉同时配置校验开关与算法，文件名校验码只是演示期望值来源，实际包摘要校验接入前不得视为安全证据。", loc: "新建固件版本" }];

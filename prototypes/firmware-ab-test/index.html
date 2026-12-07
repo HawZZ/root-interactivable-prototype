@@ -121,7 +121,6 @@
     .detail-meta-item strong { display: block; color: #39465a; font-weight: 500; overflow-wrap: anywhere; }
     .delivery-card { border: 1px solid #dfe7f6; background: #f8fbff; padding: 12px; }
     .delivery-card.checksum { border-color: #d9f7be; background: #f6ffed; }
-    .delivery-card.release-note { border-color: #ffe7ba; background: #fffaf0; }
     .delivery-card p { color: #667085; line-height: 1.6; }
     .delivery-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .delivery-code { font-family: "SFMono-Regular", Consolas, monospace; font-size: 11px; word-break: break-all; }
@@ -2380,10 +2379,6 @@
             <div class="detail-meta-item"><span>最近校验</span><strong id="firmwareChecksumStatus">${escapeHtml(delivery.checksumStatus)}</strong></div>
             <div class="detail-meta-item"><span>校验时间</span><strong>${escapeHtml(delivery.checksumAt)}</strong></div>
           </div><div class="delivery-actions"><button class="btn" id="firmwareRecheck" data-firmware-recheck="${item.id}" ${delivery.checksumEnabled && firmwarePackageAvailable(delivery) ? "" : "disabled"}>重新校验</button><label class="hint">原型状态演示<select id="firmwareChecksumScenario"><option value="current">当前记录</option><option value="passed">正确值</option><option value="failed">错误值</option><option value="missing">缺少期望值</option><option value="disabled">禁用校验</option><option value="no-package">无包</option></select></label></div><p class="hint">原型规则：校验状态由包可用性、校验开关、算法和期望值共同决定。文件名校验码只是示例期望值来源，不代表真实摘要证明。</p></div>
-        </div>
-        <div class="detail-section" id="firmware-release-note" data-note-anchor="firmware-release-note">
-          <div class="detail-section-head"><h3>Release Note</h3><span class="tag orange">${escapeHtml(delivery.releaseNote)}</span></div>
-          <div class="delivery-card release-note"><p id="firmwareReleaseNoteText">${escapeHtml(delivery.releaseNoteDraft)}</p><div class="delivery-actions"><button class="btn" id="firmwareReleaseNoteEdit" data-release-note-edit="${item.id}">编辑草稿</button></div><p class="hint">Release Note 目前独立于固件生命周期，草稿保存或取消不会改变测试、发布、范围或校验结果。</p></div>
         </div>` : ""}
       </div>`;
     }
@@ -3563,14 +3558,6 @@
           const status = $("#firmwareChecksumStatus");
           if (status) status.textContent = result.status;
           showToast(`${result.message} 未改变固件状态、投放范围或发布配置。`);
-        });
-        $("#firmwareReleaseNoteEdit")?.addEventListener("click", async () => {
-          if (!item || !delivery) return;
-          const value = await showPrompt("编辑 Release Note 草稿", "Release Note 草稿内容", delivery.releaseNoteDraft);
-          if (value === null) { showToast("已取消，Release Note 草稿未变化。"); return; }
-          item.deliveryMeta = { ...(item.deliveryMeta || {}), releaseNote: "开发中", releaseNoteDraft: value };
-          showToast("Release Note 草稿已保存，固件状态和投放范围保持不变。");
-          openDrawer("firmwareVersionDetail");
         });
       }
       if (["virtualVersionEdit", "virtualVersionCreate"].includes(type)) {
