@@ -124,6 +124,14 @@
     "drawer-summary": [
       { title: "九种原始结果与三类异常", location: "报告抽屉 > 汇总数据 > 校验汇总", lines: ["内容：每种结果显示请求数、去重设备数；失败组（MISMATCH+NOT_FOUND）≡固件校验异常，其他七类只在其他校验结果明细。", "上位机分项：UNCLASSIFIED 单列；未接入/部分接入/无积极证据显示 NOT_COLLECTED/UNKNOWN，不写真实 0。", "设备去重：MAC 唯一标识；MAC 冲突算一台+数据问题标记、问题数与台数同行并列；缺 MAC 待核时总体 UNKNOWN。"] },
       { title: "签发汇总", location: "报告抽屉 > 汇总数据 > 签发汇总", lines: ["内容：成功/失败事件、当前成功成员、未修正失败成员和映射完整度。", "示例：标准场景成功事件 5、完成成员 4，避免把重试当成新增设备。"] },
+      { title: "计算口径与出处", location: "汇总数据 > 产测异常汇总", lines: [
+        "固件校验异常＝平台校验日志 result∈{MISMATCH,NOT_FOUND} 的记录数（当前标准场景 2 条：V-003 MISMATCH、V-004 NOT_FOUND，见 logic.js BASE_LOGS 第 98–99 行）；去重设备＝这批记录按 MAC 去重的台数。",
+        "三元组写入/回读＝上位机上报 failureSource=TRIPLET_WRITE_READBACK 的记录数（标准场景 upcLogs=[]，故 0；该字段来源见 logic.js 各场景 upcLogs）；去重设备同理按 MAC。",
+        "SN 回读＝上位机上报 failureSource=SN_READBACK 的记录数（标准场景 0）。",
+        "UNCLASSIFIED＝failureSource=UNCLASSIFIED 的记录数（标准场景 0）；单列并保留原文。",
+        "总体去重设备＝统一设备视图按 MAC 去重后的台数（含三类异常＋UNCLASSIFIED；缺 MAC 待核时显示 UNKNOWN）。",
+        "固件校验异常≡校验失败组，同一集合不重复计数；七类其他校验结果不参与去重。"
+      ] },
       { title: "口径脚注", location: "汇总数据 > 产测异常汇总", lines: ["设备去重仅核对本期异常记录（三类异常+UNCLASSIFIED），跨期数据未核对；七类其他校验结果不参与去重。", "固件校验异常≡校验失败组，同一集合不重复计数。"] },
       { title: "报告身份与版本", location: "报告抽屉 > 汇总数据 > 报告信息", lines: ["内容：报告类型、scope、业务截止、可见快照、数据版本和配置版本。", "规则：同一 reportId/dataVersion 内容不可变；晚到只能人工修订。"] },
     ],
@@ -498,8 +506,7 @@
     <div class="panel-body"><div class="formula">总体去重设备：${deviceTotalText}${u.distinctDeviceCount === null ? `（已去重 ${u.deviceCount} 台${u.pendingReviewCount ? `，待核 ${u.pendingReviewCount} 条` : ""}）` : ""}${u.dataIssueDeviceCount > 0 ? `　<span style="color:var(--danger)">其中数据问题 ${u.dataIssueDeviceCount} 台，需人工核对</span>` : ""}</div></div></section>
     <section class="panel"><div class="panel-header"><h2 class="panel-title">人工核对集中清单</h2><div class="panel-subtitle">缺 MAC 待核 / MAC 冲突数据问题 / SN 不一致，一处拉出全部</div></div>${u.checklist.length ? `<div class="table-wrap"><table><thead><tr><th>类型</th><th>记录 / 设备</th><th>详情</th></tr></thead><tbody>${u.checklist.map((item) => `<tr><td><span class="tag ${item.type === "缺 MAC/待核" ? "warning" : item.type === "数据问题" ? "danger" : "info"}">${esc(item.type)}</span></td><td class="mono">${esc(item.label)}</td><td>${esc(item.detail)}</td></tr>`).join("")}</tbody></table></div>` : '<div class="empty-state">本期无待人工核对项。</div>'}</section>
     <section class="panel"><div class="panel-header"><h2 class="panel-title">九枚举原始结果</h2></div><div class="table-wrap"><table><thead><tr><th>原始结果</th><th>枚举</th><th>归属</th><th class="numeric">请求数</th></tr></thead><tbody>${[...failRows, ...otherRows].map((row) => `<tr><td>${resultTag(row.result)}</td><td class="mono">${esc(row.result)}</td><td>${row.group === "FAIL" ? '<span class="tag danger">固件校验异常</span>' : '<span class="tag info">其他校验结果</span>'}</td><td class="numeric">${row.requestCount}</td></tr>`).join("")}</tbody></table></div></section>
-    <section class="panel note-host" data-anchor-target="summary-issue">${anchor(2, "summary-issue")}<div class="panel-header"><h2 class="panel-title">签发与成员汇总</h2></div><div class="source-list"><div class="source-row"><strong>事件数</strong><span>成功 ${i.successEventCount}；失败 ${i.failureEventCount}；可关联重试 ${i.retryEventCount}</span></div><div class="source-row"><strong>成员数</strong><span>当前签发成功 ${i.completedMemberCount}/${i.expectedMemberCount}；未修正失败 ${i.terminalFailureMemberCount}；等待中显示待处理成员数</span></div><div class="source-row"><strong>映射完整度</strong><span>完整 ${i.mappingCompleteMemberCount}；不完整 ${i.mappingIncompleteMemberCount}</span></div><div class="source-row"><strong>成员快照</strong><span>当前态＋最近更新时间</span></div></div></section>
-    <section class="panel note-host" data-anchor-target="summary-version">${anchor(3, "summary-version")}<div class="panel-header"><h2 class="panel-title">报告信息</h2></div><div class="source-list"><div class="source-row"><strong>报告 / 版本</strong><span class="mono">${esc(currentReport().id)} · v${currentReport().dataVersion}</span></div><div class="source-row"><strong>批次 / 快照</strong><span class="mono">${esc(data.scenario.batchNumber)} · ${esc(data.scenario.memberSnapshotVersion)}</span></div><div class="source-row"><strong>业务截止</strong><span class="mono">${esc(data.scenario.sourceCutoff || "EMPTY_BATCH")}</span></div><div class="source-row"><strong>可见快照</strong><span class="mono">vs-demo-20261201-01 · high-watermark 1024</span></div></div></section>`;
+`;
   }
 
   function renderCsvTab(data) {
