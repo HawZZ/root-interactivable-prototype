@@ -1,0 +1,804 @@
+{
+  "Air 1": {
+    "connection": {
+      "component": "connection",
+      "base": "U2",
+      "master": "e359f57c-a338-8087-8009-1037b9b91bcb",
+      "fields": [
+        "connectionStatus",
+        "refreshState"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "各泵连接状态独立。",
+        "evidence": [
+          "A1",
+          "AC"
+        ]
+      },
+      "phase": null
+    },
+    "battery": {
+      "component": "battery",
+      "base": "B05",
+      "master": "e359f57c-a338-8087-8009-1037ba7cc911",
+      "fields": [
+        "batteryPct"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "左右卡分别显示泵电量；百分比须核对原值。",
+        "evidence": [
+          "AC"
+        ]
+      },
+      "phase": null
+    },
+    "target": {
+      "component": "target",
+      "base": "X1",
+      "master": "e359f57c-a338-8087-8009-1037b88bbff1",
+      "fields": [
+        "targetRef"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "左泵、右泵、Sync，两台设备分别确认。",
+        "evidence": [
+          "A1",
+          "AC"
+        ]
+      },
+      "phase": null,
+      "placement": "设备区 · 面板共享上下文"
+    },
+    "level": {
+      "component": "level",
+      "base": "B03",
+      "master": "e359f57c-a338-8087-8009-103407b858c6",
+      "fields": [
+        "suctionLevel",
+        "adjustLevel"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "1–15，逐档；常规 level / 个性化 customLevel。",
+        "evidence": [
+          "A1",
+          "AC"
+        ]
+      },
+      "phase": null,
+      "design": {
+        "variant": "逐档加减 · 选中泵",
+        "title": "Air 1 官方 App 操作指南 · Switch devices / Sync / Gear switching",
+        "url": "https://support.momcozy.com/article/53433229826841",
+        "basis": "官方指南与 Android 的 GearAdjustView。设备区选泵或同步后，档位条沿用该对象。未核对本型号 Figma 图层。"
+      }
+    },
+    "mode": {
+      "component": "mode",
+      "base": "B02",
+      "master": "e359f57c-a338-8087-8009-1037bda9fcd1",
+      "fields": [
+        "modeId",
+        "setMode"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "自动、手动、个性化；手动含按摩、吸乳、混合。model / subModel。",
+        "evidence": [
+          "A1",
+          "AC"
+        ]
+      },
+      "phase": null
+    },
+    "program": {
+      "component": "program",
+      "base": "B02+B07",
+      "master": "e359f57c-a338-8087-8009-1037c25ec5fe",
+      "fields": [
+        "programId",
+        "stageProgress",
+        "activateProgram"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "官方与个性化方案；可读当前阶段及阶段时间。",
+        "evidence": [
+          "A1",
+          "AC"
+        ]
+      },
+      "phase": null
+    },
+    "time": {
+      "component": "time",
+      "base": "B07",
+      "master": "e359f57c-a338-8087-8009-1037c12028b2",
+      "fields": [
+        "sessionElapsedSec"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "totalTime 按秒格式化，按设备实例取值。",
+        "evidence": [
+          "AC"
+        ]
+      },
+      "phase": null
+    },
+    "run": {
+      "component": "run",
+      "base": "B10",
+      "master": "e359f57c-a338-8087-8009-1037bb5fea0f",
+      "fields": [
+        "runState",
+        "controlSession"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "controlDevicesRunningStatus 负责启停；不将暂停解释为结束。",
+        "evidence": [
+          "A1",
+          "AC"
+        ]
+      },
+      "phase": null
+    },
+    "heat": {
+      "component": "heat",
+      "base": "B01+B03+B06",
+      "master": "e359f57c-a338-8087-8009-1037c38bbef0",
+      "fields": [
+        "heatEnabled",
+        "heatLevel",
+        "heatDurationSec",
+        "autoHeatEnabled",
+        "configureHeat",
+        "setAutoHeat"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "getHeatingSwitch/Gear/Duration，PumpModeListVM.setHeating；autoHeatingSwitch 独立。",
+        "evidence": [
+          "AC"
+        ]
+      },
+      "phase": null
+    },
+    "milk": {
+      "component": "milk",
+      "base": "B04",
+      "master": "e359f57c-a338-8087-8009-1037c4f3766f",
+      "fields": [
+        "measuredMilkMl"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "有集奶量展示位，原始字段、单位及倍率待核。",
+        "evidence": [
+          "AC"
+        ]
+      },
+      "phase": null
+    },
+    "full": {
+      "component": "full",
+      "base": "B09",
+      "master": "e359f57c-a338-8087-8009-1037c62cdcb4",
+      "fields": [
+        "milkNotice",
+        "alertChanged"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "tvPumpMilkFull / tvOverflow 为两处提示；字段及处置待核。",
+        "evidence": [
+          "AC"
+        ]
+      },
+      "phase": null
+    },
+    "power": {
+      "component": "power",
+      "base": "B10",
+      "master": "e359f57c-a338-8087-8009-1037bca88837",
+      "fields": [
+        "powerOff",
+        "powerState"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "可选一泵或两泵，分别核实。",
+        "evidence": [
+          "A1",
+          "AC"
+        ]
+      },
+      "phase": null
+    }
+  },
+  "Air 2": {
+    "connection": {
+      "component": "connection",
+      "base": "U2",
+      "master": "e359f57c-a338-8087-8009-1037b9b91bcb",
+      "fields": [
+        "connectionStatus",
+        "refreshState"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "组卡只连主机；换主后刷新，不能推断从机掉线。",
+        "evidence": [
+          "A2",
+          "AG"
+        ]
+      },
+      "phase": null
+    },
+    "level": {
+      "component": "level",
+      "base": "B03",
+      "master": "e359f57c-a338-8087-8009-1060c49fa260",
+      "fields": [
+        "suctionLevel",
+        "adjustLevel"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "单侧逐档。Both 拖到共同目标值并同步预览，释放后逐侧确认。此项为 Demo 批注定义，设备协议未验证。",
+        "evidence": [
+          "A2"
+        ]
+      },
+      "phase": null,
+      "design": {
+        "variant": "左 / Both / 右 · 三列刻度",
+        "title": "Air 2 原型稿 · 手动控制 / Level",
+        "url": "../evidence/sources.html",
+        "basis": "采用 Level 原型的三列刻度。按用户批注，拖动 Both 时左右实时跟随同一档，松手提交一次，按侧回报确认；侧栏仍各自逐档调节。Demo 为 1–15 档。"
+      },
+      "panelIntent": {
+        "scope": "both",
+        "targetLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 15
+        },
+        "preview": "allThreeTracks",
+        "submit": "releaseOnce",
+        "confirm": "perSide",
+        "source": "browser-comment-1",
+        "productionMapping": null
+      }
+    },
+    "mode": {
+      "component": "mode",
+      "base": "B02",
+      "master": "e359f57c-a338-8087-8009-1037bda9fcd1",
+      "fields": [
+        "modeId",
+        "setMode"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "组级手动刺激/吸乳/混合；官方韵律另选，无单侧模式。",
+        "evidence": [
+          "A2"
+        ]
+      },
+      "phase": null
+    },
+    "speed": {
+      "component": "speed",
+      "base": "B02",
+      "master": "e359f57c-a338-8087-8009-1037bfc666a5",
+      "fields": [
+        "speedPreset",
+        "setSpeed"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "Slow / Regular / Fast，吸乳前及吸乳中按组设置。",
+        "evidence": [
+          "A2"
+        ]
+      },
+      "phase": null
+    },
+    "program": {
+      "component": "program",
+      "base": "B02+B07",
+      "master": "e359f57c-a338-8087-8009-1037c25ec5fe",
+      "fields": [
+        "programId",
+        "stageProgress",
+        "activateProgram"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "仅官方预设及阶段进度；不提供自定义、社区或录制。",
+        "evidence": [
+          "A2"
+        ]
+      },
+      "phase": null
+    },
+    "time": {
+      "component": "time",
+      "base": "B07",
+      "master": "e359f57c-a338-8087-8009-1037c12028b2",
+      "fields": [
+        "sessionElapsedSec"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "组会话暂停不累计，换韵律不抹掉已运行时间。",
+        "evidence": [
+          "A2"
+        ]
+      },
+      "phase": null
+    },
+    "run": {
+      "component": "run",
+      "base": "B10",
+      "master": "e359f57c-a338-8087-8009-1037bb5fea0f",
+      "fields": [
+        "runState",
+        "controlSession",
+        "sessionEnded"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "组级开始/暂停/恢复/长按结束；主机报入仓/充电不可启动时，快捷和面板入口均禁用。",
+        "evidence": [
+          "A2",
+          "AG"
+        ]
+      },
+      "phase": null
+    },
+    "alert": {
+      "component": "alert",
+      "base": "B09",
+      "master": "e359f57c-a338-8087-8009-1037cdb0f36c",
+      "fields": [
+        "deviceFault",
+        "alertChanged"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "主机报告某侧不可用；App 不以未直连副机推断故障。",
+        "evidence": [
+          "A2"
+        ]
+      },
+      "phase": null
+    },
+    "power": {
+      "component": "power",
+      "base": "B10",
+      "master": "e359f57c-a338-8087-8009-1037bca88837",
+      "fields": [
+        "powerOff",
+        "powerState"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "关联设置按组关机，不逐侧发给两台。",
+        "evidence": [
+          "A2"
+        ]
+      },
+      "phase": null
+    }
+  },
+  "V3": {
+    "connection": {
+      "component": "connection",
+      "base": "U2",
+      "master": "e359f57c-a338-8087-8009-1037b9b91bcb",
+      "fields": [
+        "connectionStatus",
+        "refreshState"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "检查主机蓝牙连接。",
+        "evidence": [
+          "V3"
+        ]
+      },
+      "phase": null
+    },
+    "level": {
+      "component": "level",
+      "base": "B03",
+      "master": "e359f57c-a338-8087-8009-1060c49fa260",
+      "fields": [
+        "suctionLevel",
+        "adjustLevel"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "L/R/Both。补档规定 0–15，各侧越界分别截断并更新差值；0 不能当暂停。",
+        "evidence": [
+          "V3",
+          "VF",
+          "VS",
+          "AC"
+        ]
+      },
+      "phase": null,
+      "design": {
+        "variant": "左 / Both / 右 · 三列刻度",
+        "title": "V3 / V3 Pro 设计页 · 602 调整 UI / 设备控制-M3 / 档位区",
+        "url": "../evidence/sources.html",
+        "basis": "匹配共享设计页里的 L Level、Both、R Level 三列布局，并按 V3 补档实现 0–15 和逐侧截断。"
+      }
+    },
+    "mode": {
+      "component": "mode",
+      "base": "B02",
+      "master": "e359f57c-a338-8087-8009-1037bda9fcd1",
+      "fields": [
+        "modeId",
+        "setMode"
+      ],
+      "evidence": {
+        "status": "资料口径有差异",
+        "detail": "公开 App 指南列刺激、吸乳；补档另列混合及运行中休息，按版本给选项。",
+        "evidence": [
+          "V3",
+          "VS",
+          "VF",
+          "AC"
+        ]
+      },
+      "phase": null
+    },
+    "speed": {
+      "component": "speed",
+      "base": "B02",
+      "master": "e359f57c-a338-8087-8009-1037bfc666a5",
+      "fields": [
+        "speedPreset",
+        "setSpeed"
+      ],
+      "evidence": {
+        "status": "App 需求定义",
+        "detail": "舒适/常规/提升，左右共用；只改当前段速度，下一段按其配置。",
+        "evidence": [
+          "VS",
+          "VF"
+        ]
+      },
+      "phase": null
+    },
+    "program": {
+      "component": "program",
+      "base": "B02+B07",
+      "master": "e359f57c-a338-8087-8009-1037c25ec5fe",
+      "fields": [
+        "programId",
+        "stageProgress",
+        "activateProgram"
+      ],
+      "evidence": {
+        "status": "资料口径有差异",
+        "detail": "官方、自定义；公开指南最多6段，补档建议1–10段；扩展须匹配版本。",
+        "evidence": [
+          "V3",
+          "VS",
+          "AC"
+        ]
+      },
+      "phase": null
+    },
+    "time": {
+      "component": "time",
+      "base": "B07",
+      "master": "e359f57c-a338-8087-8009-1037c12028b2",
+      "fields": [
+        "sessionElapsedSec"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "读取目标上下文 totalTime；倍率按适配版本核对。",
+        "evidence": [
+          "AC"
+        ]
+      },
+      "phase": null
+    },
+    "run": {
+      "component": "run",
+      "base": "B10",
+      "master": "e359f57c-a338-8087-8009-1037bb5fea0f",
+      "fields": [
+        "runState",
+        "controlSession",
+        "sessionEnded"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "runState、startOrStopMode / stopPump；具体意图按版本，不能从函数名推导全部动作。",
+        "evidence": [
+          "AC",
+          "VF"
+        ]
+      },
+      "phase": null
+    },
+    "record": {
+      "component": "record",
+      "base": "U3",
+      "master": "e359f57c-a338-8087-8009-1037c75a0162",
+      "fields": [
+        "milkRecord",
+        "saveMilkRecord"
+      ],
+      "evidence": {
+        "status": "App 指南或客户端",
+        "detail": "All-Day 支持手动记录产量；侧别结构按记录接口核定。",
+        "evidence": [
+          "V3"
+        ]
+      },
+      "phase": null
+    }
+  },
+  "V4": {
+    "connection": {
+      "component": "connection",
+      "base": "U2",
+      "master": "e359f57c-a338-8087-8009-1037b9b91bcb",
+      "fields": [
+        "connectionStatus",
+        "refreshState"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "主机离线、同步中或数据过期禁控。",
+        "evidence": [
+          "VP"
+        ]
+      },
+      "phase": null
+    },
+    "battery": {
+      "component": "battery",
+      "base": "B05",
+      "master": "e359f57c-a338-8087-8009-1037ba7cc911",
+      "fields": [
+        "batteryPct",
+        "chargingState"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "主机电量 0–100% 及独立充电态，CID 0x0D。",
+        "evidence": [
+          "VP",
+          "VT"
+        ]
+      },
+      "phase": null
+    },
+    "fit": {
+      "component": "fit",
+      "base": "X3+B09",
+      "master": "e359f57c-a338-8087-8009-1037c8b1dba0",
+      "fields": [
+        "workflowStep",
+        "fitState",
+        "advanceFit",
+        "fitReported"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "法兰指引→佩戴检测→最佳吸力→继续吸乳；同一主机左右分别报告。",
+        "evidence": [
+          "VP",
+          "VT",
+          "VR"
+        ]
+      },
+      "phase": null
+    },
+    "comfort": {
+      "component": "comfort",
+      "base": "U1+B03",
+      "master": "e359f57c-a338-8087-8009-1037ca0e0ece",
+      "fields": [
+        "suctionLevel",
+        "candidateLevel",
+        "bestLevel",
+        "saveBestLevel"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "居家按用户+型号保存；院内/未知场景禁止跨人取用偏好，存储端需按版本核准。",
+        "evidence": [
+          "VP",
+          "VR"
+        ]
+      },
+      "phase": null
+    },
+    "level": {
+      "component": "level",
+      "base": "B03",
+      "master": "e359f57c-a338-8087-8009-103407b858c6",
+      "fields": [
+        "suctionLevel",
+        "adjustLevel"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "1–15，双通道同一组参数；0x02/0x0E 的 pump_level 是整机回报。",
+        "evidence": [
+          "VP",
+          "VT"
+        ]
+      },
+      "phase": null,
+      "design": {
+        "variant": "逐档加减 · 整机",
+        "title": "V4 需求配套原型 · 吸乳器控制页",
+        "url": "https://woshi2huo.github.io/momcozy-v4-feeding-care-demo/demo/feeding-care-flow/hospital.html?v=0.5.19",
+        "basis": "需求配套原型的吸乳器控制页有降低、提高预设档位两个热区，对应同一整机值。按整机合同复用步进控件，未核对本型号 Figma 图层。"
+      }
+    },
+    "mode": {
+      "component": "mode",
+      "base": "B02",
+      "master": "e359f57c-a338-8087-8009-1037bda9fcd1",
+      "fields": [
+        "modeId",
+        "setMode"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "标准刺激/吸乳；命令模式单元与回报阶段枚举不同，禁直接透传。",
+        "evidence": [
+          "VP",
+          "VT"
+        ]
+      },
+      "phase": null
+    },
+    "program": {
+      "component": "program",
+      "base": "B02+B07",
+      "master": "e359f57c-a338-8087-8009-1037c25ec5fe",
+      "fields": [
+        "programId",
+        "stageProgress"
+      ],
+      "evidence": {
+        "status": "范围分期 / 待定版",
+        "detail": "标准和 Program 分开；可读阶段，个性化参数存储不代表可远程激活，写入待定版。",
+        "evidence": [
+          "VP",
+          "VT",
+          "VR"
+        ]
+      },
+      "phase": null
+    },
+    "time": {
+      "component": "time",
+      "base": "B07",
+      "master": "e359f57c-a338-8087-8009-1037c12028b2",
+      "fields": [
+        "sessionElapsedSec",
+        "rawRunCounter"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "pump_duration 自上电后首次运行起累计；须核实倍率、连续性和会话基线。",
+        "evidence": [
+          "VP",
+          "VT"
+        ]
+      },
+      "phase": null
+    },
+    "run": {
+      "component": "run",
+      "base": "B10",
+      "master": "e359f57c-a338-8087-8009-1037bb5fea0f",
+      "fields": [
+        "runState",
+        "controlSession",
+        "sessionEnded"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "主机启停与长按结束；状态确认后再进入记录。",
+        "evidence": [
+          "VP",
+          "VT"
+        ]
+      },
+      "phase": null
+    },
+    "record": {
+      "component": "record",
+      "base": "U3",
+      "master": "e359f57c-a338-8087-8009-1037c75a0162",
+      "fields": [
+        "milkRecord",
+        "saveMilkRecord"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "左右手工填写、同单位求和。App结束后登记；设备关机后承接按阶段。0x04 是记录镜像候选。",
+        "evidence": [
+          "VP",
+          "VT"
+        ]
+      },
+      "phase": null
+    },
+    "alert": {
+      "component": "alert",
+      "base": "B09",
+      "master": "e359f57c-a338-8087-8009-1037cdb0f36c",
+      "fields": [
+        "deviceFault",
+        "alertChanged"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "佩戴异常/压力过高与设备错误分开；原始漏气不能判为严重终止。",
+        "evidence": [
+          "VP",
+          "VT"
+        ]
+      },
+      "phase": null
+    },
+    "power": {
+      "component": "power",
+      "base": "B10",
+      "master": "e359f57c-a338-8087-8009-1037bca88837",
+      "fields": [
+        "powerOff",
+        "powerState"
+      ],
+      "evidence": {
+        "status": "EVT 定义",
+        "detail": "pump_state 的关机枚举与结束不同。",
+        "evidence": [
+          "VP",
+          "VT"
+        ]
+      },
+      "phase": null
+    },
+    "light": {
+      "component": "light",
+      "base": "B01+B03",
+      "master": "e359f57c-a338-8087-8009-1037cb712372",
+      "fields": [
+        "nightLightOn",
+        "nightLightLevel",
+        "setNightLight"
+      ],
+      "evidence": {
+        "status": "DVT 定义",
+        "detail": "熄灭和亮度1/2/3，专用0x07/0x08；EVT 不默认展示。",
+        "evidence": [
+          "VP",
+          "VT"
+        ]
+      },
+      "phase": "DVT"
+    }
+  }
+}
