@@ -1,0 +1,26 @@
+{
+  "id": "breast-pump-component-library",
+  "path": "/prototypes/breast-pump-component-library/",
+  "title": "吸奶器 · 标准组件库",
+  "summary": "18 个标准组件、38 项吸奶器物模型与 Air 1、Air 2、V3、V4 控制面板模板。",
+  "productLine": "未分类",
+  "businessArea": "设备体验",
+  "surface": "web",
+  "systems": [
+    "web"
+  ],
+  "seriesId": "breast-pump-component-library",
+  "version": "v1",
+  "status": "active",
+  "tags": [
+    "吸奶器",
+    "标准组件",
+    "物模型",
+    "控制面板"
+  ],
+  "updatedAt": "2026-12-08T15:24:24+08:00",
+  "lastPublisher": "HawZZ",
+  "preview": {
+    "mode": "auto"
+  }
+}
