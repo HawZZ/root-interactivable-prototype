@@ -13,7 +13,7 @@
   let failure = "";
 
   function mode(target) {
-    return target.scopeMode || (target.status === "测试中" ? (trialOccupied(target.id) ? "mac" : target.whitelistOpenedAt ? "whitelist" : "company") : ["发布中", "已发布"].includes(target.status) ? "public" : "company");
+    return target.scopeMode || (target.status === "测试中" ? (trialOccupied(target.id) ? "mac" : target.whitelistOpenedAt ? "whitelist" : "company") : ["发布中", "暂停发布", "已发布"].includes(target.status) ? "public" : "company");
   }
   function publicRegions() {
     const product = products[state.product];
@@ -32,23 +32,23 @@
   function reconcile() {
     const allowed = publicRegions();
     let changed = false;
-    allFirmwareTargets().filter(target => mode(target) === "public" && target.releaseConfig).forEach(target => {
-      const removed = target.releaseConfig.range.filter(region => !allowed.includes(region));
-      if (removed.length) {
-        target.revokedRegions = [...new Set([...(target.revokedRegions || []), ...removed])];
-        target.releaseConfig.range = target.releaseConfig.range.filter(region => allowed.includes(region));
-        target.scopeRevision++;
-        changed = true;
+    allFirmwareTargets().filter(t=>t.releaseConfig && (mode(t)==="public" || scheduledReleasePending(t))).forEach(t=>{
+      const c=t.releaseConfig, old=c.range || [];
+      const removed=old.filter(r=>!allowed.includes(r));
+      const range=c.rangeMode==="sync" ? [...allowed] : old.filter(r=>allowed.includes(r));
+      if(JSON.stringify(range)!==JSON.stringify(old)){
+        if(c.rangeMode!=="sync" && removed.length)t.revokedRegions=[...new Set([...(t.revokedRegions||[]),...removed])];
+        c.range=range;t.scopeRevision++;changed=true;
       }
     });
     return changed;
   }
   function fingerprint(target) {
-    return JSON.stringify({ target, trial: trialFor(target.id), ...(isVirtualTarget(target) && ["开发中", "测试中"].includes(target.status) ? { componentAppEvidence: virtualAppEvidence(target) } : {}) });
+    return JSON.stringify({target,trial:trialFor(target.id)});
   }
   function canRoute(target, route) {
     if (!Object.keys(labels).includes(route)) return false;
-    return ["开发中", "测试中"].includes(target.status) ? true : ["发布中", "已发布"].includes(target.status) ? route === "public" : false;
+    return ["开发中", "测试中"].includes(target.status) ? true : ["发布中", "暂停发布", "已发布"].includes(target.status) ? route === "public" : false;
   }
   function eligibleExternalUsers() {
     return whitelistUsers.filter(user => user.type === "外部用户" && user.products.includes(products[state.product].name));
@@ -61,28 +61,19 @@
     const route = target.status === "开发中" && scheduledReleasePending(target) ? "public" : mode(target);
     const legacyTags = target.whitelistFilter === "tags";
     const userIds = legacyTags ? eligibleExternalUsers().filter(user => user.tags.some(tag => (target.whitelistTags || []).includes(tag))).map(user => user.id) : target.whitelistUserIds || [];
-    return { id: target.id, route, original: fingerprint(target), compatibility: clone(scheduledReleasePending(target) && target.releaseConfig.appCompatibility || appCompatibilityOf(target)), trial: clone(trialFor(target.id) || { label: target.version, apps: [], status: "运行中", devices: [] }), filter: legacyTags ? "specified" : target.whitelistFilter || "all", userIds: clone(userIds), userTag: "", userSearch: "", migrations: [], release: clone(target.releaseConfig || { mode: "自动发布", range: [], batchDays: "5", upgradeMode: "提示升级", effectiveAt: "立即生效", time: "" }) };
+    return { id: target.id, route, original: fingerprint(target), compatibility: clone(scheduledReleasePending(target) && target.releaseConfig.appCompatibility || appCompatibilityOf(target)), trial: clone(trialFor(target.id) || { label: target.version, apps: [], status: "运行中", devices: [] }), filter: legacyTags ? "specified" : target.whitelistFilter || "all", userIds: clone(userIds), userTag: "", userSearch: "", migrations: [], release: clone(target.releaseConfig || { mode: "自动发布", rangeMode: "custom", range: [], batchDays: "5", upgradeMode: "提示升级", effectiveAt: "立即生效", time: "" }) };
   }
   function appCompatibilityChanged(target, condition) {
     return JSON.stringify(appConditionBounds(appCompatibilityOf(target))) !== JSON.stringify(appConditionBounds(condition));
   }
   function appCompatibilityHtml(target) {
     const condition = draft.compatibility;
-    const virtualHint = isVirtualTarget(target) ? `<span class="hint">${scheduledReleasePending(target) ? '计划交集；到点复核关联固件条件。' : ["发布中", "已发布", "已停止"].includes(target.status) ? '正式交集已固定。' : '自动取全部关联固件的交集，测试期间自动重算，正式发布后固定。'}${target.compatibilityReview ? '历史组件APP条件待核对，保留原兼容范围。' : ''}</span>` : '';
+    const virtualHint = isVirtualTarget(target) ? '<span class="hint">使用本虚拟版本人工配置的 APP 条件。</span>' : "";
     return `<div class="scope-app-requirement" id="scope-app-compatibility" data-note-anchor="scope-app-compatibility"><span>APP版本号：</span><strong>${escapeHtml(appConditionLabel(condition))}</strong>${virtualHint}</div>`;
   }
   function appErrorFor(target, next) {
-    if (!validFirmwareAppCondition(next.compatibility)) return isVirtualTarget(target) ? "关联固件无共同兼容APP版本，不能测试或发布。" : "APP版本号格式无效，请填写数字版本号或选择“不限”。";
-    if (isVirtualTarget(target) && appCompatibilityChanged(target, next.compatibility)) return "虚拟版本APP版本号自动取关联固件交集，不可独立修改。";
-    if (!isVirtualTarget(target) && next.compatibility.appVersion && !["版本不低于", "版本等于", "版本不高于"].includes(next.compatibility.appRule)) return "请选择有效的APP版本号条件。";
-    if (!firmwareAppVersionEditable(target) && appCompatibilityChanged(target, next.compatibility)) return "发布开始后APP版本号不可修改。";
-    if (!isVirtualTarget(target) && appCompatibilityChanged(target, next.compatibility)) {
-      for (const dependent of virtualVersions.filter(version => version.status === "测试中" && version.members.includes(target.id))) {
-        const intersection = appCompatibilityOf(dependent, target.id, next.compatibility);
-        if (!validFirmwareAppCondition(intersection)) return `关联虚拟版本 ${dependent.version} 无共同兼容APP版本，整单未保存。`;
-        if ((trialFor(dependent.id)?.apps || []).some(app => !experienceAppMatchesFirmware(app, intersection))) return `关联虚拟版本 ${dependent.version} 的指定APP版本不符合新交集，请先调整该清单，整单未保存。`;
-      }
-    }
+    if (!validFirmwareAppCondition(next.compatibility)) return "APP版本号格式无效，请填写数字版本号或选择“不限”。";
+    if (next.compatibility.appRule !== "不限" && next.compatibility.appVersion && !["版本不低于","版本不高于","版本等于"].includes(next.compatibility.appRule)) return "请选择有效的 APP 条件。";
     if (next.route === "mac") {
       if (next.trial.apps.some(app => !/^\d+(?:\.\d+)*$/.test(app) || !experienceAppMatchesFirmware(app, next.compatibility))) return "指定APP版本必须全部符合APP版本号兼容条件，请调整清单。";
     }
@@ -127,11 +118,28 @@
       if (!next.release.range.length || next.release.range.some(region => !publicRegions().includes(region))) return "正式范围须为当前产品公开上架范围的非空子集。";
       if (next.release.mode === "自动发布" && !/^[1-9]\d*$/.test(next.release.batchDays)) return "自动发布天数须为正整数。";
       if (target.status === "已发布" && next.release.mode !== "全面发布") return "已发布不能改为自动发布而回退。";
-      if (["发布中", "已发布"].includes(target.status) && (next.release.batchDays !== target.releaseConfig.batchDays || next.release.effectiveAt !== target.releaseConfig.effectiveAt || next.release.time !== target.releaseConfig.time)) return "发布开始后不重设总天数或生效时间。";
+      if (["发布中", "暂停发布", "已发布"].includes(target.status) && (next.release.batchDays !== target.releaseConfig.batchDays || next.release.effectiveAt !== target.releaseConfig.effectiveAt || next.release.time !== target.releaseConfig.time)) return "发布开始后不重设总天数或生效时间。";
       if (next.release.effectiveAt === "定时生效" && (!next.release.time || !Number.isFinite(Date.parse(next.release.time)))) return "请选择有效的定时发布时间。";
       if (["开发中", "测试中"].includes(target.status) && next.release.effectiveAt === "定时生效" && Date.parse(next.release.time) <= Date.now()) return "定时发布时间必须晚于当前时间。";
     }
     return "";
+  }
+  function syncComponents(target) {
+    if(!isVirtualTarget(target))return;
+    const order=["开发中","测试中","发布中","已发布"],rank=order.indexOf(target.status);
+    if(rank<1)return;
+    for(const id of target.members||[]){
+      const part=firmwareVersions.find(f=>f.id===id),old=part ? order.indexOf(part.status) : -1;
+      if(old<0 || old>=rank)continue;
+      if(rank>=2){
+        retainInstalled(part);closeDirected(part,"组件进入正式状态");
+        const own=part.releaseConfig;
+        part.releaseConfig={mode:rank===3?"全面发布":"自动发布",rangeMode:"custom",range:[],batchDays:"5",upgradeMode:"提示升级",time:"",startedAt:Date.now(),coverage:0,...own,effectiveAt:"已生效"};
+        if(rank===3){part.releaseConfig.mode="全面发布";part.releaseConfig.coverage=100;}
+        part.scopeMode="public";part.releasePaused=false;
+      }
+      part.status=target.status;part.scopeRevision++;
+    }
   }
   function retainInstalled(target) {
     (trialFor(target.id)?.devices || []).forEach(device => {
@@ -147,11 +155,10 @@
   }
   function appCompatibilityError(target, next) {
     if (!target || targetById(target.id) !== target || next.id !== target.id) return "版本不存在或配置对象已变化。";
-    if (isVirtualTarget(target)) return "虚拟版本APP版本号自动派生，不可独立修改。";
     if (scheduledReleasePending(target)) return "请先取消定时发布，再修改APP兼容配置。";
     if (!firmwareAppVersionEditable(target)) return "当前状态不允许修改APP兼容配置。";
     if (fingerprint(target) !== next.original) return "版本或投放配置已变化，请重新打开APP兼容配置。";
-    if (next.compatibility.appRule !== "不限" && !String(next.compatibility.appVersion || "").trim()) return "请输入APP版本号，或选择“不限”。";
+    if (next.compatibility.appRule !== "不限" && !/^\d+(?:\.\d+)*$/.test(String(next.compatibility.appVersion || "").replace(/^v\s*/,"").trim())) return "请输入有效的数字版本号，或选择“不限”。";
     return appErrorFor(target, { ...next, route: mode(target), trial: trialFor(target.id) || { apps: [] } });
   }
   function applyAppCompatibility(target, next) {
@@ -159,7 +166,7 @@
     if (error) return error;
     if (failure === "submit") { failure = ""; return "模拟保存失败；原APP版本号、状态及投放配置保持。"; }
     if (!appCompatibilityChanged(target, next.compatibility)) return "";
-    const affected = [target, ...virtualVersions.filter(version => version.status === "测试中" && version.members.includes(target.id))];
+    const affected = [target];
     affected.forEach(version => {
       (trialFor(version.id)?.devices || []).filter(device => device.authorization === "已失效" && !heldDevices.get(device.mac)?.authorizationFrozen).forEach(device => heldDevices.set(device.mac, frozenDevice(version, device)));
     });
@@ -188,16 +195,17 @@
     };
   }
   function apply(target, next) {
+    if(next.route==="public" && next.release.rangeMode==="sync")next.release.range=publicRegions();
     const error = errorFor(target, next);
     if (error) return error;
     if (failure === "submit") { failure = ""; return "模拟提交失败；旧范围、状态和 MAC 锁完整保留。"; }
-    if (target.id.startsWith("vv") && target.status === "开发中") {
+    if (isVirtualTarget(target) && !target.frozen) {
       try { freezeVirtual(target); } catch (err) { return err.message; }
     }
     const timed = next.route === "public" && ["开发中", "测试中"].includes(target.status) && next.release.effectiveAt === "定时生效" && Date.parse(next.release.time) > Date.now();
     const compatibility = isVirtualTarget(target) ? clone(next.compatibility) : { appRule: next.compatibility.appRule, appVersion: String(next.compatibility.appVersion || "").trim() ? `v ${normalizedAppVersion(next.compatibility.appVersion)}` : "" };
     if (timed) {
-      target.releaseConfig = { ...clone(next.release), appCompatibility: compatibility, ...(isVirtualTarget(target) ? { componentAppEvidence: virtualAppEvidence(target) } : {}) };
+      target.releaseConfig = { ...clone(next.release), appCompatibility: compatibility };
       delete target.scheduleError;
       delete target.scheduleEvidenceInvalid;
       target.scopeRevision++;
@@ -228,21 +236,18 @@
       delete target.whitelistTags;
     }
     if (next.route === "public") {
-      const wasPublic = ["发布中", "已发布"].includes(target.status);
+      const wasPublic = ["发布中", "暂停发布", "已发布"].includes(target.status);
       const oldCoverage = wasPublic ? coverage(target) : 0;
       const release = clone(next.release);
       release.appCompatibility = compatibility;
-      if (isVirtualTarget(target) && !wasPublic) {
-        target.frozenAppCompatibility = clone(compatibility);
-        target.frozenAppEvidence = virtualAppEvidence(target);
-      }
       release.startedAt = wasPublic ? target.releaseConfig.startedAt : Date.now();
       release.coverage = release.mode === "全面发布" && !target.releasePaused ? 100 : oldCoverage || Math.ceil(100 / Number(release.batchDays));
       release.effectiveAt = wasPublic ? target.releaseConfig.effectiveAt : "已生效";
       target.releaseConfig = release;
-      target.status = target.status === "已发布" || (release.mode === "全面发布" && !target.releasePaused) ? "已发布" : "发布中";
+      target.status = target.releasePaused ? "暂停发布" : release.mode === "全面发布" || target.status === "已发布" ? "已发布" : "发布中";
       target.revokedRegions = (target.revokedRegions || []).filter(region => !release.range.includes(region));
     } else if (target.status === "开发中") target.status = "测试中";
+    syncComponents(target);
     target.scopeRevision++;
     recordDirected(`${next.route === "public" ? "发布配置" : "测试配置"}：${labels[next.route]}`, [target.id]);
     return "";
@@ -261,8 +266,8 @@
   }
   function releaseBody(target) {
     const release = draft.release;
-    const published = ["发布中", "已发布"].includes(target.status);
-    return `<div id="scope-fields">${target.revokedRegions?.length ? `<div class="notice warning">已撤销区域：${escapeHtml(target.revokedRegions.join("、"))}。重新上架后仍需显式选择。</div>` : ""}<div class="field"><label><span class="required">*</span>正式发布范围</label><div class="check-row">${publicRegions().map(region => `<label><input type="checkbox" data-scope-region="${escapeAttr(region)}" ${release.range.includes(region) ? "checked" : ""}> ${escapeHtml(region)}</label>`).join("") || "产品当前没有公开上架区域"}</div><span class="hint">可选择产品公开上架范围的子集；待内测区域不可选。</span></div><div class="form-grid"><div class="field"><label>发布方式</label><select id="scopeReleaseMode"><option value="自动发布" ${release.mode === "自动发布" ? "selected" : ""} ${target.status === "已发布" ? "disabled" : ""}>灰度发布</option><option value="全面发布" ${release.mode === "全面发布" ? "selected" : ""}>全量发布</option></select></div><div class="field"><label>灰度发布天数</label><input id="scopeDays" type="number" min="1" value="${release.batchDays}" ${published || release.mode === "全面发布" ? "disabled" : ""}></div><div class="field"><label>升级方式</label><select id="scopeUpgrade"><option ${release.upgradeMode === "提示升级" ? "selected" : ""}>提示升级</option><option ${release.upgradeMode === "强制升级" ? "selected" : ""}>强制升级</option><option ${release.upgradeMode === "静默升级" ? "selected" : ""}>静默升级</option></select></div><div class="field"><label>生效时间</label><select id="scopeEffective" ${published ? "disabled" : ""}><option ${release.effectiveAt !== "定时生效" ? "selected" : ""}>立即生效</option><option ${release.effectiveAt === "定时生效" ? "selected" : ""}>定时生效</option></select></div>${release.effectiveAt === "定时生效" && !published ? `<div class="field"><label>定时发布时间</label><input id="scopeTime" type="datetime-local" value="${escapeAttr(release.time || "")}"></div>` : ""}</div>${published ? `<div class="notice">开放覆盖：${coverage(target)}% · ${target.releasePaused ? "已暂停，不返回新候选" : "投放中"}。新增区域${target.status === "已发布" ? "全面开放" : "沿用当前进度"}。</div>` : ""}${target.status === "发布中" ? `<button class="btn" id="scopePauseRelease">${target.releasePaused ? "继续发布" : "暂停发布"}</button>` : ""}${legacyHtml(target)}</div>`;
+    const published = ["发布中", "暂停发布", "已发布"].includes(target.status);
+    return `<div id="scope-fields">${target.revokedRegions?.length && release.rangeMode!=="sync" ? `<div class="notice warning">已撤销区域：${escapeHtml(target.revokedRegions.join("、"))}。重新上架后仍需显式选择。</div>` : ""}<div class="field"><label><span class="required">*</span>正式发布范围</label><select id="scopeRangeMode"><option value="sync" ${release.rangeMode==="sync"?"selected":""}>同步产品上架范围</option><option value="custom" ${release.rangeMode!=="sync"?"selected":""}>自定义上架范围子集</option></select><div class="check-row">${publicRegions().map(region => `<label><input type="checkbox" data-scope-region="${escapeAttr(region)}" ${release.rangeMode==="sync"?"checked disabled":release.range.includes(region)?"checked":""}> ${escapeHtml(region)}</label>`).join("") || "产品当前没有公开上架区域"}</div><span class="hint">仅向产品已公开区域投放；自定义全选仍保留自定义模式。</span></div><div class="form-grid"><div class="field"><label>发布方式</label><select id="scopeReleaseMode"><option value="自动发布" ${release.mode === "自动发布" ? "selected" : ""} ${target.status === "已发布" ? "disabled" : ""}>灰度发布</option><option value="全面发布" ${release.mode === "全面发布" ? "selected" : ""}>全量发布</option></select></div><div class="field"><label>灰度发布天数</label><input id="scopeDays" type="number" min="1" value="${release.batchDays}" ${published || release.mode === "全面发布" ? "disabled" : ""}></div><div class="field"><label>升级方式</label><select id="scopeUpgrade"><option ${release.upgradeMode === "提示升级" ? "selected" : ""}>提示升级</option><option ${release.upgradeMode === "强制升级" ? "selected" : ""}>强制升级</option><option ${release.upgradeMode === "静默升级" ? "selected" : ""}>静默升级</option></select></div><div class="field"><label>生效时间</label><select id="scopeEffective" ${published ? "disabled" : ""}><option ${release.effectiveAt !== "定时生效" ? "selected" : ""}>立即生效</option><option ${release.effectiveAt === "定时生效" ? "selected" : ""}>定时生效</option></select></div>${release.effectiveAt === "定时生效" && !published ? `<div class="field"><label>定时发布时间</label><input id="scopeTime" type="datetime-local" value="${escapeAttr(release.time || "")}"></div>` : ""}</div>${published ? `<div class="notice">开放覆盖：${coverage(target)}% · ${target.releasePaused ? "已暂停，不返回新候选" : "投放中"}。新增区域${target.status === "已发布" ? "全面开放" : "沿用当前进度"}。</div>` : ""}${["发布中","暂停发布"].includes(target.status) ? `<button class="btn" id="scopePauseRelease">${target.releasePaused ? "继续发布" : "暂停发布"}</button>` : ""}${legacyHtml(target)}</div>`;
   }
   function readFields() {
     if (!draft) return;
@@ -271,10 +276,11 @@
     } else if (draft.route === "whitelist") {
       draft.filter = $("#scopeWhitelistFilter")?.value || draft.filter;
     } else if (draft.route === "public") {
+      if ($("#scopeRangeMode")) draft.release.rangeMode=$("#scopeRangeMode").value;
       if ($("#scopeReleaseMode")) draft.release.mode = $("#scopeReleaseMode").value;
       if ($("#scopeDays")) draft.release.batchDays = $("#scopeDays").value;
       if ($("#scopeUpgrade")) draft.release.upgradeMode = $("#scopeUpgrade").value;
-      if ($("#scopeEffective") && !["发布中", "已发布"].includes(targetById(draft.id).status)) draft.release.effectiveAt = $("#scopeEffective").value;
+      if ($("#scopeEffective") && !["发布中", "暂停发布", "已发布"].includes(targetById(draft.id).status)) draft.release.effectiveAt = $("#scopeEffective").value;
       if ($("#scopeTime")) draft.release.time = $("#scopeTime").value;
       draft.release.range = $$('[data-scope-region]:checked').map(input => input.dataset.scopeRegion);
     }
@@ -293,7 +299,7 @@
     const target = targetById(draft.id);
     const pending = scheduledReleasePending(target);
     const testing = draft.route !== "public";
-    const body = `<div id="scope-summary" data-note-anchor="scope-summary"><strong>${escapeHtml(trialLabel(target))}</strong> <span class="tag ${firmwareStatusClass(target.status)}">${target.status}</span><span class="sub">当前配置：${target.status === "开发中" ? "尚未投放" : labels[mode(target)]}${target.releasePaused ? " · 已暂停" : ""}</span>${appCompatibilityHtml(target)}</div>${target.id.startsWith("vv") && target.status === "开发中" && !target.frozen ? '<div class="subsection-head"><span>组件尚未冻结</span><button class="btn" id="scopeEditMembers">编辑组件</button></div>' : ""}${pending ? `<div class="notice warning" id="scope-scheduled">待定时发布：${escapeHtml(target.releaseConfig.time)} · ${escapeHtml(target.releaseConfig.range.join("、"))}<button class="btn" id="scopeCancelSchedule">取消定时发布</button></div>` : ""}${testing ? `<div class="notice" id="scope-internal" data-note-anchor="scope-internal">公司用户可获取测试版本。</div><div class="field" id="scope-route" data-note-anchor="scope-route"><label>对外开放</label><div class="check-row">${Object.entries(externalLabels).map(([route, label]) => `<label><input type="radio" name="scopeRoute" value="${route}" ${draft.route === route ? "checked" : ""} ${pending ? "disabled" : ""}> ${label}</label>`).join("")}</div></div>` : ""}${testing ? testBody(target) : releaseBody(target)}<div class="notice error hide" id="scopeError" role="alert"></div>`;
+    const body = `<div id="scope-summary" data-note-anchor="scope-summary"><strong>${escapeHtml(trialLabel(target))}</strong> <span class="tag ${firmwareStatusClass(target.status)}">${target.status}</span><span class="sub">当前配置：${target.status === "开发中" ? "尚未投放" : labels[mode(target)]}${target.releasePaused ? " · 已暂停" : ""}</span>${appCompatibilityHtml(target)}</div>${target.id.startsWith("vv") && target.status === "开发中" && !target.frozen ? '<div class="subsection-head"><span>组件尚未冻结</span><button class="btn" id="scopeEditMembers">编辑组件</button></div>' : ""}${pending ? `<div class="notice warning" id="scope-scheduled">计划生效时间：${escapeHtml(target.releaseConfig.time)} · ${escapeHtml(target.releaseConfig.range.join("、"))}<button class="btn" id="scopeCancelSchedule">取消定时发布</button></div>` : ""}${testing ? `<div class="notice" id="scope-internal" data-note-anchor="scope-internal">公司用户可获取测试版本。</div><div class="field" id="scope-route" data-note-anchor="scope-route"><label>对外开放</label><div class="check-row">${Object.entries(externalLabels).map(([route, label]) => `<label><input type="radio" name="scopeRoute" value="${route}" ${draft.route === route ? "checked" : ""} ${pending ? "disabled" : ""}> ${label}</label>`).join("")}</div></div>` : ""}${testing ? testBody(target) : releaseBody(target)}<div class="notice error hide" id="scopeError" role="alert"></div>`;
     showDirectedShell("scopeConfig", pending ? "发布计划" : testing ? "测试配置" : "发布配置", "", body, pending ? "计划待生效" : "确认生效");
     if (pending) $$("#scope-fields input, #scope-fields select, #scope-fields button").forEach(control => { control.disabled = true; });
     $("#drawerSave").disabled = pending;
@@ -314,7 +320,7 @@
     $("#scopeUserTag")?.addEventListener("change", event => { draft.userTag = event.target.value; renderWhitelistUsers(); });
     $("#scopeUserSearch")?.addEventListener("input", event => { draft.userSearch = event.target.value; renderWhitelistUsers(); });
     renderWhitelistUsers();
-    ["scopeReleaseMode", "scopeEffective"].forEach(id => $(`#${id}`)?.addEventListener("change", () => { readFields(); draw(); }));
+    ["scopeReleaseMode","scopeRangeMode", "scopeEffective"].forEach(id => $(`#${id}`)?.addEventListener("change", () => { readFields(); draw(); }));
     $("#scopeImport")?.addEventListener("click", () => { readFields(); openImport(); });
     $("#scopePauseMac")?.addEventListener("click", () => { readFields(); draft.trial.status = draft.trial.status === "已暂停" ? "运行中" : "已暂停"; draw(); });
     $$('[data-scope-remove]').forEach(button => button.onclick = () => { readFields(); draft.trial.devices = draft.trial.devices.filter(device => device.mac !== button.dataset.scopeRemove); draft.migrations = draft.migrations.filter(row => row.mac !== button.dataset.scopeRemove); draw(); });
@@ -418,12 +424,17 @@
   async function pauseRelease(target, fromList = false) {
     const before = fingerprint(target);
     const nextPaused = !target.releasePaused;
-    const ok = await showConfirm(nextPaused ? "暂停发布" : "继续发布", nextPaused ? "暂停期间不返回该版本新候选，主状态保持发布中。未保存的编辑不生效。" : `按已保存${target.releaseConfig.mode}继续；未保存编辑不生效。`, nextPaused ? "确认暂停" : "确认继续");
+    const ok = await showConfirm(nextPaused ? "暂停发布" : "继续发布", nextPaused ? "暂停期间不返回该版本新候选，版本状态变为「暂停发布」。未保存的编辑不生效。" : `按已保存${target.releaseConfig.mode}继续；未保存编辑不生效。`, nextPaused ? "确认暂停" : "确认继续");
     if (!ok) return;
-    if (fingerprint(target) !== before || target.status !== "发布中") { (fromList ? showToast : showError)("配置已变化，请重新打开。"); return; }
-    if (nextPaused) target.releaseConfig.coverage = coverage(target);
-    target.releasePaused = nextPaused;
-    if (!nextPaused) { target.releaseConfig.coverage = coverage(target); if (target.releaseConfig.coverage === 100) target.status = "已发布"; }
+    if (fingerprint(target) !== before || !["发布中","暂停发布"].includes(target.status)) { (fromList ? showToast : showError)("配置已变化，请重新打开。"); return; }
+    const config=target.releaseConfig;
+    if(nextPaused){config.coverage=coverage(target);config.pausedAt=Date.now();target.status="暂停发布";}
+    else {
+      if(config.pausedAt)config.startedAt+=Date.now()-config.pausedAt;
+      delete config.pausedAt;target.status=config.mode==="全面发布"?"已发布":"发布中";
+      if(target.status==="已发布"){config.coverage=100;syncComponents(target);}
+    }
+    target.releasePaused=nextPaused;
     target.scopeRevision++;
     if (!fromList) open(target.id);
     renderFirmware();
@@ -440,21 +451,14 @@
   function executeScheduled(id, now = Date.now()) {
     const target = targetById(id);
     if (!target || !scheduledReleasePending(target)) return "计划不存在或已终止";
-    if (target.scheduleEvidenceInvalid) return "关联固件APP版本号已变化，请取消计划并重新配置发布";
-    const evidenceChanged = isVirtualTarget(target) && JSON.stringify(target.releaseConfig.componentAppEvidence) !== JSON.stringify(virtualAppEvidence(target));
-    const error = scheduledReleaseValidation(target);
-    if (error || failure === "scheduled") {
-      if (evidenceChanged) target.scheduleEvidenceInvalid = true;
-      target.scheduleError = error || "模拟到点校验失败"; failure = ""; return target.scheduleError;
-    }
-    const next = makeDraft(target); next.route = "public"; next.release.effectiveAt = "立即生效";
-    const scheduled = target.releaseConfig;
-    delete target.releaseConfig;
-    next.original = fingerprint(target);
-    const result = apply(target, next);
-    if (result) target.releaseConfig = scheduled;
-    else { delete target.scheduleError; target.releaseConfig.startedAt = now; }
-    return result;
+    const c=target.releaseConfig, due=Date.parse(c.time);
+    if(!Number.isFinite(due)||now<due)return "尚未到发布时间";
+    reconcile();
+    retainInstalled(target);closeDirected(target,"定时发布生效");
+    target.scopeMode="public";target.releasePaused=false;target.whitelistOpenedAt=null;
+    c.effectiveAt="已生效";c.startedAt=due;c.coverage=c.mode==="全面发布"?100:Math.ceil(100/Number(c.batchDays));
+    target.status=c.mode==="全面发布"?"已发布":"发布中";
+    target.scopeRevision++;syncComponents(target);return "";
   }
   async function terminate(id, remove) {
     const target = targetById(id);
@@ -489,6 +493,7 @@
     return { status, targetId: target.id, reason, upgradeRequired, resources: upgradeRequired ? firmwareDownloadResources(target) : [] };
   }
   function resolve(request) {
+    reconcile();
     const product = products[state.product];
     const region = request.region || "北美数据中心";
     const listed = publicRegions().includes(region);
@@ -535,7 +540,7 @@
     let configure;
     if (scheduledReleasePending(target)) configure = `<button class="btn primary" data-scope-release="${target.id}">发布</button>`;
     else if (["开发中", "测试中"].includes(target.status)) configure = `<button class="btn primary" data-scope-open="${target.id}" data-scope-stage="test">${target.status === "开发中" ? "进入测试" : "测试配置"}</button><button class="btn" data-scope-release="${target.id}">发布</button>`;
-    else configure = `<button class="btn primary" data-scope-open="${target.id}" data-scope-stage="release">${target.status === "已发布" ? "修改发布配置" : "修改发布"}</button>${target.status === "发布中" ? `<button class="btn" data-scope-pause-release="${target.id}">${target.releasePaused ? "继续" : "暂停发布"}</button>` : ""}`;
+    else configure = `<button class="btn primary" data-scope-open="${target.id}" data-scope-stage="release">${target.status === "已发布" ? "修改发布配置" : "修改发布"}</button>${["发布中","暂停发布"].includes(target.status) ? `<button class="btn" data-scope-pause-release="${target.id}">${target.releasePaused ? "继续" : "暂停发布"}</button>` : ""}`;
     return `<div class="version-actions">${firmwareActions}${configure}<button class="btn danger" data-scope-stop="${target.id}">停止</button>${remove}</div>`;
   }
   function summary(target) {
@@ -548,10 +553,10 @@
   }
   function firmwareHtml() {
     const counts = firmwareVersions.reduce((result, target) => { result[target.status] = (result[target.status] || 0) + 1; return result; }, {});
-    return `<div id="firmware-state" data-note-anchor="firmware-state"><div class="subsection-head"><h3>固件版本</h3><button class="btn primary" id="scopeNewFirmware">新建固件版本</button></div><div class="firmware-state-flow">${["开发中", "测试中", "发布中", "已发布", "已停止"].map(status => `<div class="firmware-state"><strong>${status}</strong><span>${counts[status] || 0} 条</span></div>`).join("")}</div>${state.firmwareMessage ? `<div class="notice success">${escapeHtml(state.firmwareMessage)}</div>` : ""}<div class="trial-device-table"><table><thead><tr><th>固件名称</th><th>类型</th><th>通道</th><th>版本</th><th>硬件</th><th>功能版本</th><th>APP版本号</th><th>生效范围</th><th>状态</th><th>创建时间</th><th>备注</th><th>操作</th></tr></thead><tbody>${firmwareVersions.map(target => `<tr><td>${escapeHtml(target.name)}</td><td>${target.type}</td><td>${target.channel || "--"}</td><td>${target.version}</td><td>${target.hardware}</td><td>${target.functionVersion}</td><td>${escapeHtml(appConditionLabel(appCompatibilityOf(target)))}${firmwareAppVersionEditable(target) ? `<span class="sub"><button type="button" class="btn link" data-app-compatibility-open="${target.id}">APP兼容配置</button></span>` : ""}</td><td>${escapeHtml(summary(target))}${target.legacyTargeting ? `<span class="sub">存量限制 ${escapeHtml(target.targetValues.join("、"))}</span>` : ""}</td><td><span class="tag ${firmwareStatusClass(target.status)}">${target.status}</span>${target.releasePaused ? `<span class="sub">已暂停</span>` : ""}${target.releaseConfig && mode(target) === "public" ? `<span class="sub">开放 ${coverage(target)}%</span>` : ""}${scheduledReleasePending(target) ? `<span class="sub">待定时发布${target.scheduleError ? " · 校验失败" : ""}</span>` : ""}</td><td>${target.createdAt}</td><td>${escapeHtml(target.log)}</td><td class="table-actions">${actions(target)}</td></tr>`).join("")}</tbody></table></div></div>`;
+    return `<div id="firmware-state" data-note-anchor="firmware-state"><div class="subsection-head"><h3>固件版本</h3><button class="btn primary" id="scopeNewFirmware">新建固件版本</button></div><div class="firmware-state-flow">${["开发中", "测试中", "发布中", "暂停发布", "已发布", "已停止"].map(status => `<div class="firmware-state"><strong>${status}</strong><span>${counts[status] || 0} 条</span></div>`).join("")}</div>${state.firmwareMessage ? `<div class="notice success">${escapeHtml(state.firmwareMessage)}</div>` : ""}<div class="trial-device-table"><table><thead><tr><th>固件名称</th><th>类型</th><th>通道</th><th>版本</th><th>硬件</th><th>功能版本</th><th>APP版本号</th><th>生效范围</th><th>状态</th><th>创建时间</th><th>备注</th><th>操作</th></tr></thead><tbody>${firmwareVersions.map(target => `<tr><td>${escapeHtml(target.name)}</td><td>${target.type}</td><td>${target.channel || "--"}</td><td>${target.version}</td><td>${target.hardware}</td><td>${target.functionVersion}</td><td>${escapeHtml(appConditionLabel(appCompatibilityOf(target)))}${firmwareAppVersionEditable(target) ? `<span class="sub"><button type="button" class="btn link" data-app-compatibility-open="${target.id}">APP兼容配置</button></span>` : ""}</td><td>${escapeHtml(summary(target))}${target.legacyTargeting ? `<span class="sub">存量限制 ${escapeHtml(target.targetValues.join("、"))}</span>` : ""}</td><td><span class="tag ${firmwareStatusClass(target.status)}">${target.status}</span>${target.releaseConfig && mode(target) === "public" ? `<span class="sub">开放 ${coverage(target)}%</span>` : ""}${scheduledReleasePending(target) ? `<span class="sub">计划时间：${escapeHtml(target.releaseConfig.time.replace("T"," "))}</span>` : ""}</td><td>${target.createdAt}</td><td>${escapeHtml(target.log)}</td><td class="table-actions">${actions(target)}</td></tr>`).join("")}</tbody></table></div></div>`;
   }
   function virtualHtml() {
-    return `<div id="virtual-version" data-note-anchor="virtual-version"><div class="subsection-head"><h3>虚拟版本</h3><button class="btn primary" id="scopeNewVirtual">新建虚拟版本</button></div>${state.firmwareMessage ? `<div class="notice success">${escapeHtml(state.firmwareMessage)}</div>` : ""}<div class="trial-device-table"><table><thead><tr><th>版本</th><th>APP版本号</th><th>固定组件</th><th>生效范围</th><th>状态</th><th>操作</th></tr></thead><tbody>${virtualVersions.map(target => `<tr><td>${target.version}</td><td>${escapeHtml(appConditionLabel(appCompatibilityOf(target)))}${target.compatibilityReview ? `<span class="sub">历史组件APP条件待核对</span>` : ""}</td><td>${virtualMembers(target).map(member => `${member.hardware}/${member.channel}/${member.version}`).join("；")}<span class="sub">${target.referenceReview ? "引用待核对" : target.frozen ? "首次范围提交已冻结" : "待首次范围提交冻结"}</span></td><td>${escapeHtml(summary(target))}${target.legacyTargeting ? `<span class="sub">存量指定用户：${escapeHtml(target.targetValues.join("、"))}</span>` : ""}</td><td><span class="tag ${firmwareStatusClass(target.status)}">${target.status}</span>${target.releasePaused ? `<span class="sub">已暂停</span>` : ""}</td><td class="table-actions">${actions(target)}</td></tr>`).join("")}</tbody></table></div></div>`;
+    return `<div id="virtual-version" data-note-anchor="virtual-version"><div class="subsection-head"><h3>虚拟版本</h3><button class="btn primary" id="scopeNewVirtual">新建虚拟版本</button></div>${state.firmwareMessage ? `<div class="notice success">${escapeHtml(state.firmwareMessage)}</div>` : ""}<div class="trial-device-table"><table><thead><tr><th>版本</th><th>APP版本号</th><th>固定组件</th><th>生效范围</th><th>状态</th><th>操作</th></tr></thead><tbody>${virtualVersions.map(target => `<tr><td>${target.version}</td><td>${escapeHtml(appConditionLabel(appCompatibilityOf(target)))}${firmwareAppVersionEditable(target)?`<span class="sub"><button class="btn link" data-app-compatibility-open="${target.id}">APP兼容配置</button></span>`:""}</td><td>${virtualMembers(target).map(member => `${member.hardware}/${member.channel}/${member.version}`).join("；")}<span class="sub">${target.referenceReview ? "引用待核对" : target.frozen ? "首次范围提交已冻结" : "待首次范围提交冻结"}</span></td><td>${escapeHtml(summary(target))}${target.legacyTargeting ? `<span class="sub">存量指定用户：${escapeHtml(target.targetValues.join("、"))}</span>` : ""}</td><td><span class="tag ${firmwareStatusClass(target.status)}">${target.status}</span></td><td class="table-actions">${actions(target)}</td></tr>`).join("")}</tbody></table></div></div>`;
   }
   function wire() {
     $$('[data-app-compatibility-open]').forEach(button => button.onclick = () => openAppCompatibility(button.dataset.appCompatibilityOpen));
@@ -605,7 +610,7 @@
     $("#scopeDemoQuery").onclick = () => query("单 MCU");
     $("#scopeDemoVirtual").onclick = () => query("虚拟版本");
     $("#scopeDemoFailure").onclick = () => { failure = "submit"; $("#scopeDemoResult").textContent = "下一次范围提交失败，校验后确认可见旧规则保留。"; };
-    $("#scopeDemoDue").onclick = () => { const target = draft && targetById(draft.id); if (!target || !scheduledReleasePending(target)) { $("#scopeDemoResult").textContent = "请打开存在待执行定时计划的版本。"; return; } const error = executeScheduled(target.id); state.firmwareMessage = error || "模拟到点发布成功"; open(target.id); renderFirmware(); };
+    $("#scopeDemoDue").onclick = () => { const plans=allFirmwareTargets().filter(scheduledReleasePending); const target = draft && scheduledReleasePending(targetById(draft.id)) ? targetById(draft.id) : plans.length===1 ? plans[0] : null; if (!target || !scheduledReleasePending(target)) { $("#scopeDemoResult").textContent = "请打开存在待执行定时计划的版本。"; return; } const error = executeScheduled(target.id,Date.parse(target.releaseConfig.time)); state.firmwareMessage = error || "模拟到点发布成功"; open(target.id); renderFirmware(); };
     $("#scopeDemoDown").onclick = () => { products[state.product].listingMode = "partial"; products[state.product].listingRange = currentProductListingRangeOptions().filter(region => region !== "北美数据中心"); reconcile(); render(); if (draft && targetById(draft.id)) open(draft.id); };
     $("#scopeDemoUp").onclick = () => { products[state.product].listingRange = [...new Set([...products[state.product].listingRange, "北美数据中心"])]; render(); if (draft && targetById(draft.id)) open(draft.id); };
     $("#scopeDemoOta").onclick = () => { const id = activeDirectedIds().find(key => trialFor(key).devices.some(device => device.mac === selector.value)); if (!id) { $("#scopeDemoResult").textContent = "该设备无生效定向"; return; } const target = targetById(id); const trial = trialFor(id); const device = trial.devices.find(row => row.mac === selector.value); if (device.authorization !== "有效" || trial.status === "已暂停") { $("#scopeDemoResult").textContent = "资格未通过或定向暂停，不执行 OTA"; return; } device.current = target.version; directedAssetInventory[device.mac][id.startsWith("vv") ? "virtualCurrent" : "current"] = target.version; target.scopeRevision++; renderFirmware(); if (draft?.id === id) open(id); };
@@ -613,17 +618,17 @@
   function tick(now = Date.now()) {
     let changed = reconcile();
     allFirmwareTargets().forEach(target => {
-      if (scheduledReleasePending(target) && Date.parse(target.releaseConfig.time) <= now && !target.scheduleError) { const error = executeScheduled(target.id, now); state.firmwareMessage = error ? `到点校验失败：${error}，原主状态及投放配置保持。` : `${target.version} 定时发布已生效。`; changed = true; }
-      if (target.status === "发布中" && !target.releasePaused) {
+      if (scheduledReleasePending(target) && Date.parse(target.releaseConfig.time) <= now) { const error = executeScheduled(target.id, now); state.firmwareMessage = error ? error : `${target.version} 定时发布已生效。`; changed = true; }
+      if (target.status === "发布中" && target.releaseConfig && !target.releasePaused) {
         const percent = coverage(target, now);
         if (percent !== target.releaseConfig.coverage) { target.releaseConfig.coverage = percent; changed = true; }
-        if (percent === 100) { target.status = "已发布"; target.scopeRevision++; changed = true; }
+        if (percent === 100) { target.status = "已发布"; syncComponents(target); target.scopeRevision++; changed = true; }
       }
     });
-    if (changed) renderFirmware();
+    if (changed) { renderFirmware(); if(draft && state.drawer==="scopeConfig" && $("#scope-scheduled") && !scheduledReleasePending(targetById(draft.id)))open(draft.id,"release"); }
   }
   allFirmwareTargets().forEach(target => {
-    if (target.status === "暂停发布") { target.status = "发布中"; target.releasePaused = true; }
+    if (target.status === "暂停发布") target.releasePaused = true;
     lockFirmwareAppCompatibility(target);
     target.scopeMode = mode(target); target.scopeRevision = 1;
     if (target.scopeMode === "whitelist") {
@@ -635,7 +640,7 @@
       delete target.whitelistTags;
     }
     if (target.scopeMode === "public") {
-      target.releaseConfig = { mode: target.status === "已发布" ? "全面发布" : "自动发布", range: clone(publicRegions()), batchDays: "5", upgradeMode: target.status === "已发布" ? "强制升级" : "提示升级", effectiveAt: "已生效", time: "", startedAt: Date.now() - 2 * day, coverage: target.status === "已发布" ? 100 : 60 };
+      target.releaseConfig = { mode: target.status === "已发布" ? "全面发布" : "自动发布", rangeMode:"custom", range: clone(publicRegions()), batchDays: "5", upgradeMode: target.status === "已发布" ? "强制升级" : "提示升级", effectiveAt: "已生效", time: "", startedAt: Date.now() - 2 * day, coverage: target.status === "已发布" ? 100 : 60 };
     }
     const trial = trialFor(target.id);
     if (trial) {
@@ -645,30 +650,30 @@
     (trial?.devices || []).filter(device => device.authorization === "已失效").forEach(device => heldDevices.set(device.mac, frozenDevice(target, device)));
   });
   notes.firmware = [
-    { id: "firmware-state", title: "基线入口与必要增量", body: "开发中：进入测试、发布；测试中：测试配置、发布；发布中：修改发布、暂停发布／继续；已发布：修改发布配置。分阶段显隐、修改发布及暂停／继续复用可控发布基线；测试配置、开发中直接发布及全状态终止是本次增量。未停止可停止和删除，已停止仅删除。待定时仍从发布入口查看只读发布计划，取消后才可编辑。点击入口只打开草稿，确认后生效。单固件APP版本号列另有APP兼容配置，仅修改兼容条件，不改变生命周期或范围。", loc: "固件配置 > 版本列表" },
-    { id: "virtual-version", title: "虚拟版本阶段操作及固定时点", body: "行操作与固件版本一致。APP版本号自动取全部关联固件交集，开发中和测试中随组件条件自动重算，进入发布中／已发布时固定；组件和包仍首次成功提交测试／发布配置时冻结，含定时计划。取消计划不解冻组件；APP交集重算不替换组件，不联动组件状态。未删除引用仍阻断组件删除。", loc: "固件配置 > 虚拟版本" }
+    { id: "firmware-state", title: "基线入口与必要增量", body: "沿用六个状态。开发中可直接发布。暂停显示「暂停发布」，继续按保存的策略执行。", loc: "固件配置 > 版本列表" },
+    { id: "virtual-version", title: "虚拟版本阶段操作及固定时点", body: "虚拟 APP 条件由人工设置。首次提交测试或发布时固定组件与包，虚拟进入测试或正式状态时提升低状态组件。", loc: "固件配置 > 虚拟版本" }
   ];
   notes.scopeConfig = [
     { id: "scope-summary", title: "入口决定配置阶段", body: "进入测试／测试配置进入测试配置，发布／修改发布／修改发布配置进入发布配置；待定仍通过发布进入只读发布计划。抽屉不再选择测试／发布。需换阶段时关闭后从列表进入，未提交草稿不沿用。标题对应当前配置或只读发布计划。点击不改状态，取消不生效；确认仅原／新范围一句话，失败保留原配置、暂停及锁。", loc: "测试／发布配置 > 版本信息" },
-    { id: "scope-app-compatibility", title: "APP版本号只读展示", body: "测试配置、发布配置及定时计划仅展示APP版本号，不承接修改，也没有字段级完成／取消。单固件需要修改时，关闭当前抽屉，回到版本列表的APP兼容配置独立保存；开发中／测试中可改，待定时先取消计划，正式后固定。虚拟始终展示全部关联固件条件交集：不限不增加限制，全部不限则不限；空配置与无交集不同，测试自动重算、正式时固定；虚拟计划保存交集及组件条件证据，到点变化则阻断发布。", loc: "测试／发布配置 > 版本信息" },
+    { id: "scope-app-compatibility", title: "APP版本号只读展示", body: "顶部展示本版本已保存的 APP 条件。修改时从版本列表进入 APP兼容配置，组件与虚拟版本的条件分别保存。", loc: "测试／发布配置 > 版本信息" },
     { id: "scope-internal", title: "公司用户默认测试候选", body: "全部测试中版本参与公司用户普通候选匹配，仍校验产品区域、硬件、App和禁止降级。已有MAC锁则精确目标优先；暂停保锁。指定APP版本不影响未定向公司设备。", loc: "测试 > 内部测试" },
     { id: "scope-route", title: "对外开放互斥", body: "暂不开放／MAC／授权用户互转，公司默认资格保持。退出MAC释放锁，暂停不释放；清空名单不回退状态，再次进入不恢复旧名单。外部用户仍需当前产品授权。", loc: "测试 > 对外开放" },
-    { id: "scope-fields", title: "设备、用户与发布配置", body: "MAC-only导入，冲突默认未选，确认后整批迁移。设备表仅MAC／已有账号及移出，未绑定可导入。用户选择器标签／搜索只筛列表，全选当前结果、跨筛选保留，按用户ID及授权命中。正式区域仍是公开子集，暂停编辑不继续，区域下架撤销且不自动恢复。列表和配置页的暂停／继续均需确认，按已保存策略执行，不提交未保存草稿。", loc: "测试／发布配置 > 配置内容" },
+    { id: "scope-fields", title: "设备、用户与发布配置", body: "MAC-only导入，冲突默认未选，确认后整批迁移。设备表仅MAC／已有账号及移出，未绑定可导入。用户选择器标签／搜索只筛列表，全选当前结果、跨筛选保留，按用户ID及授权命中。同步范围跟随上架变化，自定义撤区后需重新选择。暂停状态可编辑，明确继续才投放。列表和配置页的暂停／继续均需确认，按已保存策略执行，不提交未保存草稿。", loc: "测试／发布配置 > 配置内容" },
     { id: "scope-app-selection", title: "指定APP版本（定向）", body: "仅在指定MAC配置显示，选填并维护当前MAC目标的APP清单，示例使用兼容边界值而不预填实际配置。填写后仅这些APP版本可为本次定向设备查询该版本OTA，仍须符合顶部APP版本号；留空继承。公司使用已定向MAC同样受限，其他公司设备不受清单影响。错App保留列表但阻断控制／设置／命令，资格失效仍保留原可用组合。", loc: "指定设备MAC > 指定APP版本" },
-    { id: "scope-scheduled", title: "定时及原子竞争", body: "等待保留原状态／配置／锁，测试编辑先取消计划。到点复核失败不公开；取消、执行、停止、删除只一次生效。正式开始不重设天数或时间。", loc: "发布计划 > 定时计划" },
+    { id: "scope-scheduled", title: "定时及原子竞争", body: "定时触发前保留原状态，计划到点按灰度或全量执行。实际投放取配置和当前公开区域的交集，交集为空时无新候选。", loc: "发布计划 > 定时计划" },
     { id: "scope-legacy", title: "存量正式限制保留", body: "旧指定对象规则和编辑能力保持，配置全量也不清空历史限制。新版本不继承旧名单。", loc: "发布 > 存量限制" }
   ];
   notes.scopeImport = [{ id: "scope-import", title: "MAC导入与原子迁移", body: "仅MAC一列，不需账号；目标由当前版本确定。冲突默认未选，可批量确认。格式、重复、路径、降级、授权失效、旧目标定时或并发变化整批阻断。加入草稿后仍需确认配置才实际生效。MAC不校验通道适配；虚拟升级命中后返回全部N个关联固定资源链接，通道识别及执行由APP／设备处理。原型示例资源链接不发起真实下载。", loc: "指定设备MAC > 批量导入" }];
-  notes.appCompatibilityConfig = [{ id: "app-compatibility-config", title: "APP兼容配置独立保存", body: "入口位于单固件版本列表的APP版本号列，仅开发中／测试中且无待定时计划可用。字段仍叫APP版本号，支持不限／不低于／等于／不高于；选择不限隐藏并忽略版本输入，其他条件必须填写版本。历史空配置回显不限，基础不限不影响MAC额外APP清单。保存只改APP条件，保持主状态、投放范围、MAC名单、锁及暂停，不发起测试或发布；取消、提交失败及并发变化不写入。正式版本和虚拟派生交集无入口。保存须重验当前指定APP清单及关联测试虚拟交集，任何冲突整单阻断，不自动删值；需先在测试配置调整指定APP清单。虚拟组件及包引用不解冻。", loc: "版本列表 > APP版本号 > APP兼容配置" }];
+  notes.appCompatibilityConfig = [{ id: "app-compatibility-config", title: "APP兼容配置独立保存", body: "分别维护单固件或虚拟版本自身的 APP 条件；编辑前校验本版本有效 MAC 清单，不改状态、范围或组件锁。", loc: "版本列表 > APP版本号 > APP兼容配置" }];
   notes.firmwareVersionDetail = [
     { id: "firmware-detail-info", title: "固件详情与下载", body: "所有单 MCU／模组固件状态均可从版本列表打开同一只读详情抽屉，展示公司、项目、固件版本、硬件版本、通道、日期、格式、文件名、包大小和当前状态。下载按钮只生成与详情文件名一致的原型示例 Blob，并给出成功、无包或失败反馈，不代表真实对象存储下载。虚拟版本不纳入本入口，继续在虚拟版本列表展示关联固件。", loc: "固件版本列表 > 详情" },
-    { id: "firmware-checksum-config", title: "固件校验配置已上线", body: "创建抽屉和详情均展示校验配置：校验开关、算法、期望值来源、期望校验值、最近校验状态和时间。示例以文件名解析的校验码作为期望值，校验失败、缺失期望值和禁用校验分别展示确定状态；重新校验只更新示例反馈，不改变固件生命周期、范围或发布状态。", loc: "固件详情 > 固件校验配置" },
+    { id: "firmware-checksum-config", title: "固件校验配置已上线", body: "详情展示本版本已保存的文件与校验信息。下载复用原权限，原型仅提供示例文件。", loc: "固件详情 > 固件校验配置" },
   ];
   notes.product[0].body = "沿用可控发布事实页面；固件开发、测试与发布管理由列表入口直接进入对应配置。公司默认参与所有测试候选，MAC锁优先。产品区域内测仅控制产品可见性。";
   notes.firmwareVersionAdd = [{ id: "drawer-firmware-version-add", title: "创建固件与APP版本号", body: "版本及硬件由文件解析。APP版本号支持≥／=／≤，创建后通过独立APP兼容配置维护，开发中和测试中可改，正式后固定。新记录为开发中，通过进入测试或发布打开对应配置，确认后生效。创建抽屉同时配置校验开关与算法，文件名校验码只是演示期望值来源，实际包摘要校验接入前不得视为安全证据。", loc: "新建固件版本" }];
-  notes.virtualVersionEdit = [{ id: "drawer-virtual-version-edit", title: "只维护未冻结组件", body: "本页维护组件；APP版本号自动取全部组件交集，测试期间自动重算，正式后固定。首次成功提交配置（含定时）后组件与包冻结，取消计划或修改APP条件不解冻组件。", loc: "虚拟版本 > 编辑组件" }];
-  notes.virtualVersionCreate = [{ id: "drawer-virtual-version-create", title: "APP交集与组件引用", body: "虚拟版本号创建后固定，APP版本号由全部关联固件自动取交集，开发中和测试中自动重算、正式后固定；支持上下界、单值及闭区间，无交集只可存开发草稿。组件在首次成功提交测试或发布配置时冻结，不联动组件单MCU状态。", loc: "新建虚拟版本" }];
-  versionStatusTips.firmware = [["开发中", "尚未投放，可选择测试或直接发布。"], ["测试中", "公司用户默认参与候选；外部按MAC或授权用户开放。"], ["发布中", "灰度开放当前正式区域，暂停为执行标记。"], ["已发布", "所选正式范围100%开放，不代表全部设备已升级。"], ["已停止", "不提供新候选，不可恢复。"]];
+  notes.virtualVersionEdit = [{ id: "drawer-virtual-version-edit", title: "只维护未冻结组件", body: "首次成功提交测试或发布前可编辑组件；调整组件不会修改虚拟版本 APP 条件。", loc: "虚拟版本 > 编辑组件" }];
+  notes.virtualVersionCreate = [{ id: "drawer-virtual-version-create", title: "虚拟版本 APP 条件与组件引用", body: "人工配置虚拟版本 APP 条件并选择 MCU。首次提交测试或发布即锁定组件及包。", loc: "新建虚拟版本" }];
+  versionStatusTips.firmware = [["开发中", "尚未投放，可选择测试或直接发布。"], ["测试中", "公司用户默认参与候选；外部按MAC或授权用户开放。"], ["发布中", "灰度开放有效区域。"], ["暂停发布","暂停期间不提供新的正式候选，继续后执行已保存策略。"], ["已发布", "所选正式范围100%开放，不代表全部设备已升级。"], ["已停止", "不提供新候选，不可恢复。"]];
   firmwareVersionHtml = firmwareHtml;
   virtualVersionHtml = virtualHtml;
   wireFirmware = wire;

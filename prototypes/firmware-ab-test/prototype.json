@@ -2,7 +2,7 @@
   "id": "firmware-ab-test",
   "path": "/prototypes/firmware-ab-test/",
   "title": "固件开发、测试与发布管理",
-  "summary": "APP兼容配置独立保存，测试与发布分开；支持MAC精准测试、授权用户开放及虚拟APP交集，新增固件详情、原型下载、Release Note开发中状态与已上线固件校验配置。",
+  "summary": "支持设备并行测试、独立暂停状态和按时发布。虚拟版本人工配置 APP 条件，首次提交锁定组件与包；固件详情支持示例下载，Release Note 保留在操作列。",
   "productLine": "IoT Admin",
   "businessArea": "IoT Admin",
   "surface": "web",
@@ -10,7 +10,7 @@
     "web"
   ],
   "seriesId": "firmware-ab-test",
-  "version": "v1.1",
+  "version": "v1.2",
   "status": "active",
   "tags": [
     "固件",

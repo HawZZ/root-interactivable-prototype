@@ -1079,14 +1079,14 @@
     ];
 
     const firmwareDeliveryMeta = {
-      fw4: { fileName: "Lute_M9_1.3.0_M9P0_aabb_20260608.ufw", packageSize: "2.8 MB", checksum: "aabb9f2d…61c4", checksumSource: "上传包", checksumAt: "2026-06-08 11:21", validation: "已校验", releaseNote: "开发中", releaseNoteDraft: "优化泵阀控制，补充异常恢复说明。" },
+      fw4: { downloadAuth: true, fileName: "Lute_M9_1.3.0_M9P0_aabb_20260608.ufw", packageSize: "2.8 MB", checksum: "aabb9f2d…61c4", checksumSource: "上传包", checksumAt: "2026-06-08 11:21", validation: "已校验", releaseNote: "开发中", releaseNoteDraft: "优化泵阀控制，补充异常恢复说明。" },
       fw5: { fileName: "Lute_M9_1.2.5_M9P0_aabb_20260607.ufw", packageSize: "2.7 MB", checksum: "aabb41e8…8d10", checksumSource: "上传包", checksumAt: "2026-06-07 15:13", validation: "已校验", releaseNote: "开发中", releaseNoteDraft: "双 MCU 通道测试版本，Release Note 待补充。" },
       fw6: { fileName: "Lute_M9_1.2.6_M9P0_aabb_20260607.ufw", packageSize: "2.7 MB", checksum: "aabb7c42…2f90", checksumSource: "上传包", checksumAt: "2026-06-07 16:46", validation: "已校验", releaseNote: "开发中", releaseNoteDraft: "体验功能 B 的变更说明正在整理。" },
       fw3: { fileName: "Lute_B2_0.9.8_B2_aabb_20260606.bin", packageSize: "1.4 MB", checksum: "aabb117e…c940", checksumSource: "上传包", checksumAt: "2026-06-06 15:13", validation: "已校验", releaseNote: "开发中", releaseNoteDraft: "模组连接稳定性验证，正式说明待补充。" },
       fw2: { fileName: "Lute_M9_1.2.0_M9P1_aabb_20260603.ufw", packageSize: "2.6 MB", checksum: "aabb8b20…1e37", checksumSource: "上传包", checksumAt: "2026-06-03 10:01", validation: "已校验", releaseNote: "开发中", releaseNoteDraft: "自动发布中，Release Note 随发布批次完善。" },
       fw1: { fileName: "Lute_M9_1.1.9_M9P1_aabb_20260530.ufw", packageSize: "2.6 MB", checksum: "aabb5c91…cc02", checksumSource: "上传包", checksumAt: "2026-05-30 09:31", validation: "已校验", releaseNote: "开发中", releaseNoteDraft: "稳定正式版本，Release Note 仍在维护。" },
       fwLegacy: { packageAvailable: false, fileName: "--", packageSize: "--", checksum: "未配置", checksumSource: "--", checksumAt: "--", validation: "无包", checksumStatus: "无包", releaseNote: "开发中", releaseNoteDraft: "存量指定对象发布记录，说明待补充。" },
-      fw0: { fileName: "Lute_B2_0.9.6_B2_aabb_20260518.bin", packageSize: "1.4 MB", checksum: "aabb0d77…8f62", checksumSource: "上传包", checksumAt: "2026-05-18 13:41", validation: "已校验", releaseNote: "开发中", releaseNoteDraft: "已停止版本，保留历史变更说明。" }
+      fw0: { downloadAuth: true, downloadAuthorized: false, fileName: "Lute_B2_0.9.6_B2_aabb_20260518.bin", packageSize: "1.4 MB", checksum: "aabb0d77…8f62", checksumSource: "上传包", checksumAt: "2026-05-18 13:41", validation: "已校验", releaseNote: "开发中", releaseNoteDraft: "已停止版本，保留历史变更说明。" }
     };
     function firmwareDeliveryOf(item) {
       const fallback = { packageAvailable: null, fileName: "--", packageSize: "--", checksum: "未配置", checksumSource: "--", checksumAt: "--", validation: "无包", releaseNote: "开发中", releaseNoteDraft: "Release Note 正在开发。", checksumEnabled: true, checksumAlgorithm: "SHA-256" };
@@ -1187,10 +1187,8 @@
         return { id, appRule: condition.appRule || "", appVersion: condition.appVersion || "", ...(condition.empty ? { empty: true } : {}) };
       });
     }
-    function appCompatibilityOf(target, overrideId, overrideCondition) {
-      if (!isVirtualTarget(target)) return { appRule: target.appRule, appVersion: target.appVersion, ...(target.appMaxVersion ? { appMaxVersion: target.appMaxVersion } : {}), ...(target.empty ? { empty: true } : {}) };
-      if (!["开发中", "测试中"].includes(target.status)) return structuredClone(target.frozenAppCompatibility || firmwareAppConditions.get(target) || { appRule: target.appRule, appVersion: target.appVersion });
-      return intersectAppConditions(virtualAppEvidence(target, overrideId, overrideCondition));
+    function appCompatibilityOf(target) {
+      return { appRule: target.appRule, appVersion: target.appVersion };
     }
     function appConditionLabel(condition) {
       const bounds = appConditionBounds(condition);
@@ -1220,16 +1218,8 @@
       if (firmwareAppConditions.has(target)) return target;
       const values = { appRule: target.appRule, appVersion: target.appVersion, ...(target.appMaxVersion ? { appMaxVersion: target.appMaxVersion } : {}), ...(target.empty ? { empty: true } : {}) };
       firmwareAppConditions.set(target, values);
-      if (isVirtualTarget(target) && !["开发中", "测试中"].includes(target.status) && !target.frozenAppCompatibility) {
-        target.frozenAppCompatibility = structuredClone(values);
-        target.compatibilityReview = !(target.frozenMembers?.length && target.frozenMembers.every(member => validFirmwareAppCondition(member.appCompatibility)));
-      }
-      for (const key of isVirtualTarget(target) ? ["appRule", "appVersion", "appMaxVersion", "empty"] : ["appRule", "appVersion"]) {
-        Object.defineProperty(target, key, {
-          enumerable: true, configurable: false,
-          get: () => isVirtualTarget(target) ? appCompatibilityOf(target)[key] : values[key],
-          set: value => { if (!isVirtualTarget(target) && firmwareAppVersionEditable(target)) values[key] = value; }
-        });
+      for (const key of ["appRule","appVersion"]) {
+        Object.defineProperty(target,key,{enumerable:true,get:()=>values[key],set:value=>{if(firmwareAppVersionEditable(target)) values[key]=value;}});
       }
       return target;
     }
@@ -1820,7 +1810,7 @@
       if (item.status === "测试中") return trialStage(item);
       if (item.status === "发布中") return "按批次逐步开放给线上用户";
       if (item.status === "暂停发布") return "不参与命中策略";
-      if (item.status === "已发布") return "所有线上用户命中";
+      if (item.status === "已发布") return "向有效范围内符合条件的设备全量开放";
       if (item.status === "已停止") return "保留历史来源，不再命中";
       return "";
     }
@@ -2366,19 +2356,19 @@
             <div class="detail-meta-item"><span>包大小</span><strong>${escapeHtml(delivery.packageSize)}</strong></div>
             <div class="detail-meta-item"><span>当前状态</span><strong>${escapeHtml(item.status)} · ${escapeHtml(firmwareStatusHint(item) || "可查看")}</strong></div>
           </div>
-          <div class="delivery-actions"><button class="btn primary" id="firmwareDetailDownload" data-firmware-download="${item.id}" ${firmwarePackageAvailable(delivery) ? "" : "disabled"}>下载固件包（原型示例）</button><button class="btn" id="firmwareDetailCopy" data-firmware-copy="${item.id}" ${firmwarePackageAvailable(delivery) ? "" : "disabled"}>复制下载链接</button></div>
-          <p class="hint">详情页下载只生成与上述文件名一致的原型示例文件，不代表已接通真实对象存储或下载鉴权。无包时不生成 Blob，也不复制链接。</p>
+          <div class="delivery-actions"><button class="btn primary" id="firmwareDetailDownload" data-firmware-download="${item.id}" ${firmwarePackageAvailable(delivery) && !(delivery.downloadAuth && delivery.downloadAuthorized===false) ? "" : "disabled"}>下载固件包</button></div>
+          <p class="hint">${!firmwarePackageAvailable(delivery)?"此版本未关联固件包。":delivery.downloadAuth && delivery.downloadAuthorized===false?"当前账号没有该包的下载权限。":"原型下载为当前版本的示例文件。"}</p>
         </div>
         <div class="detail-section" id="firmware-checksum-config" data-note-anchor="firmware-checksum-config">
           <div class="detail-section-head"><h3>固件校验配置</h3><span class="tag green">已上线</span></div>
           <div class="delivery-card checksum"><div class="detail-meta-grid">
             <div class="detail-meta-item"><span>校验开关</span><strong>${delivery.checksumEnabled ? "已启用" : "已禁用"}</strong></div>
-            <div class="detail-meta-item"><span>算法</span><strong>${escapeHtml(delivery.checksumAlgorithm)}</strong></div>
+            <div class="detail-meta-item"><span>校验方法</span><strong>${delivery.checksumEnabled ? escapeHtml(delivery.checksumAlgorithm.replace("SHA-256","SHA256")) : "无需校验"}</strong></div><div class="detail-meta-item"><span>下载校验</span><strong>${delivery.downloadAuth?"需要 token":"无需 token"}</strong></div>
             <div class="detail-meta-item"><span>期望值来源</span><strong>${escapeHtml(delivery.checksumSource)}</strong></div>
             <div class="detail-meta-item"><span>期望校验值</span><strong class="delivery-code">${escapeHtml(delivery.expectedChecksum)}</strong></div>
             <div class="detail-meta-item"><span>最近校验</span><strong id="firmwareChecksumStatus">${escapeHtml(delivery.checksumStatus)}</strong></div>
             <div class="detail-meta-item"><span>校验时间</span><strong>${escapeHtml(delivery.checksumAt)}</strong></div>
-          </div><div class="delivery-actions"><button class="btn" id="firmwareRecheck" data-firmware-recheck="${item.id}" ${delivery.checksumEnabled && firmwarePackageAvailable(delivery) ? "" : "disabled"}>重新校验</button><label class="hint">原型状态演示<select id="firmwareChecksumScenario"><option value="current">当前记录</option><option value="passed">正确值</option><option value="failed">错误值</option><option value="missing">缺少期望值</option><option value="disabled">禁用校验</option><option value="no-package">无包</option></select></label></div><p class="hint">原型规则：校验状态由包可用性、校验开关、算法和期望值共同决定。文件名校验码只是示例期望值来源，不代表真实摘要证明。</p></div>
+          </div></div>
         </div>` : ""}
       </div>`;
     }
@@ -2879,7 +2869,7 @@
         : `<span class="sub">尚未选择组件。支持搜索、按通道/状态筛选；不需要覆盖全部通道。</span>`;
       const rows = candidates.map(item => `<tr data-virtual-candidate-row data-virtual-candidate="${item.id}" data-search="${escapeAttr(`${item.name} ${item.version} ${item.channel} ${item.hardware} ${item.status}`.toLowerCase())}" data-channel="${item.channel}" data-status="${item.status}">
         <td><input type="checkbox" data-virtual-member="${item.id}" aria-label="选择通道 ${item.channel}、硬件 ${item.hardware}、固件 ${item.version}" ${state.virtualDraftMembers.has(item.id) ? "checked" : ""}></td>
-        <td>${item.name}<span class="sub">${item.log}</span></td><td>${item.version}</td><td>${item.channel}</td><td>${item.hardware}</td><td>${escapeHtml(appConditionLabel(appCompatibilityOf(item)))}</td>
+        <td>${item.name}<span class="sub">${item.log}</span></td><td>${item.version}</td><td>${item.channel}</td><td>${item.hardware}</td>
         <td><span class="tag ${firmwareStatusClass(item.status)}">${item.status}</span></td>
       </tr>`).join("");
       const channelOptions = [...new Set(candidates.map(item => item.channel))].map(channel => `<option value="${channel}" ${state.virtualAssociationChannel === channel ? "selected" : ""}>通道 ${channel}</option>`).join("");
@@ -2888,7 +2878,7 @@
         <div class="virtual-picker-selected" id="virtualSelectedChips">${chips}</div>
         <div class="virtual-picker-tools"><input id="virtualAssociationKeyword" value="${escapeAttr(state.virtualAssociationKeyword || "")}" placeholder="搜索固件名、版本、硬件版本"><select id="virtualAssociationChannel"><option value="">全部通道</option>${channelOptions}</select><select id="virtualAssociationStatus"><option value="">全部状态</option>${["开发中", "测试中", "发布中", "已发布"].map(status => `<option ${state.virtualAssociationStatus === status ? "selected" : ""}>${status}</option>`).join("")}</select><button class="btn" type="button" data-reset-virtual-filter>重置</button></div>
         <div class="virtual-picker-meta"><span id="virtualPickerResultCount">共 ${candidates.length} 条可关联 MCU</span><span>按「通道号 + 硬件版本」自动去重</span></div>
-        <div class="virtual-picker-table"><table><thead><tr><th style="width:42px">选择</th><th>固件名称 / 备注</th><th>固件版本</th><th>通道号</th><th>硬件版本</th><th>APP版本号</th><th>状态</th></tr></thead><tbody>${rows || `<tr><td colspan="7" class="auth-empty">暂无可关联 MCU 固件</td></tr>`}</tbody></table></div>
+        <div class="virtual-picker-table"><table><thead><tr><th style="width:42px">选择</th><th>固件名称 / 备注</th><th>固件版本</th><th>通道号</th><th>硬件版本</th><th>状态</th></tr></thead><tbody>${rows || `<tr><td colspan="7" class="auth-empty">暂无可关联 MCU 固件</td></tr>`}</tbody></table></div>
       </section>`;
     }
 
@@ -2897,11 +2887,11 @@
       if (!vv) return `<div class="notice warning">未找到需要编辑的虚拟版本。</div>`;
       return `<div id="drawer-virtual-version-edit" data-note-anchor="drawer-virtual-version-edit">
         <div class="notice">正在编辑虚拟版本 <strong>${vv.version}</strong> 的组件。首次提交测试或发布配置前可修改；请至少关联 1 个 MCU，“通道号 + 硬件版本”不可重复。</div>
-        <div class="form-grid"><div class="field"><label>虚拟版本号</label><div class="readonly">${vv.version}</div></div><div class="field"><label>APP版本号</label><div class="readonly" id="virtualFixedApp">${escapeHtml(appConditionLabel(appCompatibilityOf(vv)))}</div><span class="hint">自动取全部关联固件的交集；测试期间自动重算，正式发布后固定。</span></div></div>
+        <div class="form-grid"><div class="field"><label>虚拟版本号</label><div class="readonly">${vv.version}</div></div><div class="field"><label>APP版本号</label><div class="readonly" id="virtualFixedApp">${escapeHtml(appConditionLabel(appCompatibilityOf(vv)))}</div><span class="hint">虚拟版本的独立条件，可从版本列表修改。</span></div></div>
         <div class="summary-grid"><div class="summary-item"><span class="summary-label">当前状态</span><span class="summary-value"><span class="tag ${firmwareStatusClass(vv.status)}">${vv.status}</span></span></div><div class="summary-item"><span class="summary-label">已选组件</span><span class="summary-value" id="virtualDraftCount">${state.virtualDraftMembers.size} 个</span></div><div class="summary-item"><span class="summary-label">编辑边界</span><span class="summary-value">首次提交配置前</span></div></div>
         ${virtualAssociationPickerHtml()}
         <div class="notice warning virtual-save-error" id="virtualSaveError" role="alert"></div>
-        <div class="notice warning" id="virtualAssociationImpact">APP版本号由关联固件自动取交集；首次提交测试或发布配置时冻结组件与包引用，不改变组件单 MCU 状态。</div>
+        <div class="notice warning" id="virtualAssociationImpact">首次成功提交测试或发布配置后锁定组件与包。</div>
       </div>`;
     }
 
@@ -2910,12 +2900,12 @@
         <div class="notice">APP版本号自动取全部关联固件的兼容交集。请至少关联 1 个可用 MCU；“通道号 + 硬件版本”不可重复，无需覆盖全部通道。</div>
         <div class="form-grid">
           <div class="field"><label><span class="required">*</span>虚拟版本号</label><input id="virtualVersionNo" placeholder="例如 2.2.0"><span class="hint">产品内唯一，格式为 x.y.z。</span></div>
-          <div class="field"><label>APP版本号</label><div class="readonly" id="virtualFixedApp">请选择关联固件</div><span class="hint">自动取全部关联固件的交集；测试期间自动重算，正式发布后固定。</span></div>
+          <div class="field"><label>APP版本号</label><div class="version-rule"><select id="virtualVersionAppRule" aria-label="虚拟版本 APP 条件"><option>不限</option><option>版本不低于</option><option>版本等于</option><option>版本不高于</option></select><input id="virtualVersionAppVersion" placeholder="例如：2.2.10" aria-label="虚拟版本 APP 版本号"></div><span class="hint">仅用于本虚拟版本的升级查询。</span></div>
         </div>
         <div class="summary-grid"><div class="summary-item"><span class="summary-label">已选组件</span><span class="summary-value" id="virtualDraftCount">${state.virtualDraftMembers.size} 个</span></div><div class="summary-item"><span class="summary-label">创建后状态</span><span class="summary-value"><span class="tag gray">开发中</span></span></div></div>
         ${virtualAssociationPickerHtml()}
         <div class="notice warning virtual-save-error" id="virtualSaveError" role="alert"></div>
-        <div class="notice warning" id="virtualAssociationImpact">无共同兼容版本时可保存开发草稿，不可进入测试或发布。组件与包引用在首次成功提交配置时冻结。</div>
+        <div class="notice warning" id="virtualAssociationImpact">组件与包引用在首次成功提交测试或发布配置时锁定。</div>
       </div>`;
     }
     function virtualVersionTargetHtml() {
@@ -2988,6 +2978,7 @@
         state.authQueryField = "邮箱";
       }
       if (["virtualVersionEdit", "virtualVersionCreate"].includes(type)) {
+        if (type === "virtualVersionCreate" && $("#virtualVersionAppRule")) bindAppVersionRule("virtualVersionAppRule","virtualVersionAppVersion");
         state.virtualAssociationKeyword = "";
         state.virtualAssociationChannel = "";
         state.virtualAssociationStatus = "";
@@ -3008,8 +2999,8 @@
         firmwareVersionEdit: ["编辑固件版本", "开发中维护备注；测试中定向设备在列表操作；仅存量指定对象发布记录可编辑原有限制。", firmwareVersionEditHtml(false)],
         firmwareVersionDetail: ["固件版本详情", "查看当前固件版本的基础信息、版本控制条件和文件解析结果。", firmwareVersionEditHtml(true)],
         firmwareReleaseConfig: ["固件发布配置", "配置发布方式、升级方式、生效时间和发布范围；保存后才变更固件状态。", managedReleaseDrawerHtml("firmware")],
-        virtualVersionEdit: ["编辑虚拟版本组件", "APP版本号自动取关联固件交集；首次提交配置前可维护组件。", virtualVersionEditHtml()],
-        virtualVersionCreate: ["新建虚拟版本", "关联 MCU 后自动计算APP版本号；创建后选择测试或发布。", virtualVersionCreateHtml()],
+        virtualVersionEdit: ["编辑虚拟版本组件", "首次提交测试或发布配置前可维护组件。", virtualVersionEditHtml()],
+        virtualVersionCreate: ["新建虚拟版本", "填写虚拟版本自身的 APP 条件并选择组件。", virtualVersionCreateHtml()],
         virtualVersionTarget: ["编辑应用对象", "仅发布阶段编辑应用对象；不会改变冻结关联集合、包信息或发布配置。", virtualVersionTargetHtml()],
         virtualReleaseConfig: [managedReleaseTarget("virtual")?.status === "测试中" ? "虚拟版本发布配置" : "修改虚拟版本发布配置", "配置发布方式、升级方式、生效时间和范围；组件及包引用已在进入测试时冻结。", managedReleaseDrawerHtml("virtual")],
         extensionVersionAdd: ["新增版本", "产品模块扩展程序迁入产品详情后，在当前产品上下文内新增版本。", extensionVersionAddHtml()],
@@ -3527,37 +3518,12 @@
         const delivery = item ? firmwareDeliveryOf(item) : null;
         $("#firmwareDetailDownload")?.addEventListener("click", () => {
           if (!delivery || !firmwarePackageAvailable(delivery)) { showToast("当前固件暂无可下载包，未生成文件。"); return; }
+          if(delivery.downloadAuth && delivery.downloadAuthorized===false){showToast("当前账号没有下载权限");return;}
           const blob = new Blob([`Prototype firmware package\n${delivery.fileName}\n${delivery.checksum || "未配置"}`], { type: "application/octet-stream" });
           const url = URL.createObjectURL(blob);
           const link = document.createElement("a"); link.href = url; link.download = delivery.fileName; link.click();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
           showToast(`已生成原型示例下载：${delivery.fileName}`);
-        });
-        $("#firmwareDetailCopy")?.addEventListener("click", async () => {
-          if (!delivery || !firmwarePackageAvailable(delivery)) { showToast("当前固件暂无可复制的下载链接。"); return; }
-          const link = `prototype://firmware/${encodeURIComponent(delivery.fileName)}`;
-          try { await navigator.clipboard.writeText(link); showToast("原型示例下载链接已复制。"); } catch (error) { showToast(`原型示例链接：${link}`); }
-        });
-        const checksumDemoState = { status: delivery?.checksumStatus || "待校验" };
-        const checksumResult = scenario => {
-          if (scenario === "current") return firmwareChecksumOutcome({ ...delivery, checksumStatus: checksumDemoState.status }, "current");
-          const result = firmwareChecksumOutcome(delivery, scenario);
-          checksumDemoState.status = result.status;
-          return result;
-        };
-        const updateChecksumDemo = (scenario = $("#firmwareChecksumScenario")?.value || "current") => {
-          const result = checksumResult(scenario);
-          const status = $("#firmwareChecksumStatus");
-          if (status) status.textContent = result.status;
-          const recheck = $("#firmwareRecheck");
-          if (recheck) recheck.disabled = !delivery || !delivery.checksumEnabled || !firmwarePackageAvailable(delivery);
-        };
-        $("#firmwareChecksumScenario")?.addEventListener("change", event => updateChecksumDemo(event.target.value));
-        $("#firmwareRecheck")?.addEventListener("click", () => {
-          const result = checksumResult("current");
-          const status = $("#firmwareChecksumStatus");
-          if (status) status.textContent = result.status;
-          showToast(`${result.message} 未改变固件状态、投放范围或发布配置。`);
         });
       }
       if (["virtualVersionEdit", "virtualVersionCreate"].includes(type)) {
@@ -3603,11 +3569,7 @@
             input.closest('tr')?.classList.toggle('is-disabled', collision);
           });
           $("#virtualDraftCount").textContent = `${selected.length} 个`;
-          const intersection = intersectAppConditions(selected);
-          $("#virtualFixedApp").textContent = selected.length ? appConditionLabel(intersection) : "请选择关联固件";
-          $("#virtualAssociationImpact").textContent = intersection.empty
-            ? "无共同兼容版本。可保存开发草稿，不可进入测试或发布。"
-            : "APP版本号取全部关联固件交集，测试期间自动重算，正式发布后固定。首次提交配置后不可替换组件与包。";
+          $("#virtualAssociationImpact").textContent = "首次成功提交测试或发布配置后，组件和固件包不可替换。";
           $("#virtualSelectedChips").innerHTML = selected.length
             ? selected.map(item => `<span class="selected-chip"><span>通道 ${item.channel} · ${item.hardware} · ${item.version}</span><button type="button" data-remove-virtual-member="${item.id}" aria-label="移除通道 ${item.channel} ${item.hardware}">×</button></span>`).join("")
             : `<span class="sub">尚未选择组件。支持搜索、按通道/状态筛选；不需要覆盖全部通道。</span>`;
@@ -3952,6 +3914,9 @@
           }
         }
         if (type === "virtualVersionCreate") {
+          const appRule = $("#virtualVersionAppRule").value;
+          const appVersion = appRule === "不限" ? "" : $("#virtualVersionAppVersion").value.trim();
+          if (appRule !== "不限" && !/^\d+(?:\.\d+)*$/.test(appVersion)) {failVirtualSave("请填写有效的 APP 版本号。","virtualVersionAppVersion");return;}
           const version = $("#virtualVersionNo").value.trim();
           const members = Array.from(state.virtualDraftMembers);
           if (!/^\d+\.\d+\.\d+$/.test(version) || virtualVersions.some(item => item.version === version)) {
@@ -3974,14 +3939,14 @@
             scopeRevision: 1,
             version,
             status: "开发中",
-            ...intersectAppConditions(selected),
+            appRule, appVersion,
             members,
             frozen: false,
             createdAt: "2026-08-14 10:00",
-            log: "新建虚拟版本；APP版本号自动取关联固件交集"
+            log: "新建虚拟版本，已保存独立 APP 条件"
           });
           lockFirmwareAppCompatibility(virtualVersions[0]);
-          state.firmwareMessage = `虚拟版本 ${version} 已新建为开发中；APP版本号自动取 ${members.length} 个关联固件的交集。`;
+          state.firmwareMessage = `虚拟版本 ${version} 已新建为开发中；已关联 ${members.length} 个组件。`;
           state.virtualDraftMembers = new Set();
         }
         if (type === "virtualVersionEdit") {
@@ -3998,7 +3963,7 @@
           vv.members = members;
           const added = selected.filter(item => !oldMembers.has(item.id));
           const removed = Array.from(oldMembers).filter(id => !members.includes(id));
-          state.firmwareMessage = `虚拟版本 ${vv.version} 组件已保存：新增 ${added.length} 个、移除 ${removed.length} 个。APP版本号已重新取交集，组件单 MCU 状态不变。`;
+          state.firmwareMessage = `虚拟版本 ${vv.version} 组件已保存：新增 ${added.length} 个、移除 ${removed.length} 个。虚拟版本 APP 条件保持不变。`;
           state.virtualEditingId = null;
           state.virtualDraftMembers = new Set();
         }
