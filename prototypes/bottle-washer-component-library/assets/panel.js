@@ -1,0 +1,41 @@
+const $=x=>document.querySelector(x),id=document.body.dataset.model,isS=id==='BW05S',qs=new URLSearchParams(location.search),preview=qs.has('preview'),available=MODEL.templates[id],get=k=>MODEL.components.find(c=>c.key===k),esc=x=>String(x).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+let key=available.includes(qs.get('component'))?qs.get('component'):'mode',msg='演示使用本地模拟回报。',fault=false,seq=0;
+const s={online:true,power:true,read:true,write:true,compatible:true,pending:false,washHome:true,running:false,washLock:false,washSelection:false,washSettings:false,mode:'',stage:'清洗',remaining:'14:23',washTotalRemaining:'1 h 20 min',cycle:'idle',supply:25,schedule:0};
+const modes=isS?['Smart Mode','Normal','Rapid','Self Clean']:['Normal','Rapid','Intensive wash','Steam & Dry','Self Clean','Custom Mode'];
+function scene(k){seq++;s.pending=false;s.online=k!=='network';s.power=true;s.washOfflineDismissed=false;s.washSettings=k==='supply';s.cycle=['lock','progress','cycle'].includes(k)?'running':'idle';s.running=s.cycle==='running';s.washHome=!s.running;s.mode=s.running?modes[0]:'';s.washSelection=s.running;msg='当前为模拟场景。'}
+if(preview||qs.has('component'))scene(key);
+function send(field,fn){if(s.pending||!s.online)return;s.pending=true;let n=++seq;msg=field+' · 已受理，等待设备状态';render();setTimeout(()=>{if(n!==seq)return;s.pending=false;if(fault){msg=field+' · 未收到状态回报，保留上次确认值'}else{fn();msg=field+' · 已收到匹配的模拟回报'}render()},850)}
+function btn(t,a,disable=false){return '<button data-a="'+esc(a)+'" '+(disable?'disabled':'')+'>'+esc(t)+'</button>'}
+function modal(title,html){const d=$('#dlg');d.innerHTML='<h2>'+esc(title)+'</h2>'+html+'<div class="action">'+btn('关闭','close')+'</div>';if(!d.open)d.showModal()}
+function active(k){key=k;scene(k);render()}
+function runState(v){s.cycle=v;s.running=v==='running';s.washHome=['idle','ended'].includes(v);if(v==='ended')s.washSelection=false}
+function act(a){const d=$('#dlg');if(a==='close'){d.close();return}if(a.startsWith('sample:')){active(a.slice(7));return}
+if(a==='washDismissOffline'){s.washOfflineDismissed=true;render();return}
+if(a==='washReconnect'){s.online=true;s.washOfflineDismissed=false;msg='连接层已模拟重连并刷新状态';render();return}
+if(a==='washBack'){s.washSettings=false;render();return}
+if(a==='list'||a==='info'){modal(a==='list'?'设备列表':'设备信息','<p>当前正在预览 '+id+'。该入口不绑定设备服务。</p>');return}
+if(!s.online||s.pending)return;
+if(a==='stopConfirm'){modal('结束本次清洗？','<p>结束后不能继续本次程序，整机电源保持独立。</p>'+btn('确认结束','end'));return}
+if(a==='filter'){modal('耗材维护','<p>Replacement Parts · 模拟余量 '+s.supply+'%</p><p>请先确认已更换该耗材。</p>'+btn('已更换，重置此耗材','reset'));return}
+if(a==='timer'){modal('预约启动',isS?'<p>模拟采用延迟时基，当前'+(s.schedule?'为 '+s.schedule+' 分钟后启动':'未预约')+'。</p><label>延迟分钟 <input id="delay" type="number" min="1" max="1440" value="'+(s.schedule||30)+'"></label><div class="action">'+btn('保存预约','saveTime')+btn('取消预约','cancelTime')+'</div>':'<p>BW05P 原稿有时钟入口。预约写能力待核，本模板不下发预约。</p>');return}
+if(a==='mode'){modal('选择程序','<div class="action">'+modes.map(x=>btn(x,'washMode:'+x)).join('')+'</div>');return}
+if(a==='saveTime'&&!$('#delay').reportValidity())return;
+let minutes=a==='saveTime'?Number($('#delay').value):0;if(a==='saveTime'&&!(minutes>=1&&minutes<=1440))return;if(d.open)d.close();
+if(a.startsWith('washMode:')){send('selectMode',()=>{s.mode=a.slice(9);s.washSelection=true});return}
+if(a==='cycle'){if(!s.power||(!s.washSelection&&s.washHome))return;const next=s.cycle==='running'?['pauseCycle','paused']:s.cycle==='paused'?['resumeCycle','running']:['startCycle','running'];send(next[0],()=>runState(next[1]));return}
+if(a==='end'){send('endCycle',()=>runState('ended'));return}
+if(a==='washSettings'){s.washSettings=true;render();return}
+if(a==='power'){send('setPower',()=>{s.power=!s.power;if(!s.power){s.washHome=true;s.washSelection=false;s.cycle='idle';s.running=false}});return}
+if(a==='washLock'&&isS){send('setChildLock',()=>s.washLock=!s.washLock);return}
+if(['saveTime','cancelTime'].includes(a)&&isS){send('setScheduledStart',()=>s.schedule=minutes);return}
+if(a==='reset'&&!isS){send('resetSupply',()=>s.supply=100);return}
+if(a==='stage'){s.stage=s.stage==='清洗'?'烘干':'清洗';s.remaining=null;s.washTotalRemaining='—';msg='模拟主动阶段上报 · cycleStageChanged；等待新阶段倒计时和独立全程值';render()}
+}
+function artwork(){let {a,hits,H}=washV4({id},s);let vb=[0,0,393,H];if(preview){if(key==='mode')vb=[5,360,383,isS?375:445];if(key==='cycle')vb=[5,s.washHome&&!isS&&s.washSelection?865:723,383,120];if(key==='progress')vb=[5,350,383,isS?300:315];if(key==='network')vb=s.online?[12,52,369,68]:[10,110,373,112];if(key==='lock')vb=[10,645,373,89];if(key==='schedule')vb=[8,739,376,108];if(key==='supply')vb=[10,205,373,197];if(key==='power')vb=[16,122,361,228]}
+let shapes=a.map(z=>{let pos=' x="'+z.x+'" y="'+z.y+'"',wh=' width="'+z.w+'" height="'+z.h+'"',fill=' fill="'+z.fill+'" opacity="'+(z.opacity??1)+'"';switch(z.t){case'rect':return '<rect'+pos+wh+fill+' rx="'+z.r+'"/>';case'ellipse':return '<ellipse cx="'+(z.x+z.w/2)+'" cy="'+(z.y+z.h/2)+'" rx="'+(z.w/2)+'" ry="'+(z.h/2)+'"'+fill+'/>';case'img':return '<image'+pos+wh+' href="../assets/'+z.key+'" preserveAspectRatio="none"/>';case'text':return '<text x="'+z.x+'" y="'+(z.y+z.size*.86)+'" fill="'+z.color+'" font-size="'+z.size+'" font-weight="'+z.weight+'">'+esc(z.v)+'</text>';case'icon':return '<text x="'+z.x+'" y="'+(z.y+z.size)+'" fill="'+z.color+'" font-size="'+z.size+'">›</text>';default:return ''}}).join('');const [x,y,w,h]=vb;
+return '<div class="phonewrap"><svg viewBox="'+vb.join(' ')+'" aria-label="'+id+' 设计稿交互区">'+shapes+hits.filter(b=>b.y>=y-15&&b.y<y+h&&!b.disabled).map(b=>'<g tabindex="0" role="button" class="hit" aria-label="'+esc(b.label)+'" data-a="'+esc(b.act)+'"><title>'+esc(b.label)+'</title><rect x="'+b.x+'" y="'+b.y+'" width="'+b.w+'" height="'+b.h+'" fill="#74203f" fill-opacity="0"/></g>').join('')+'</svg></div>'}
+function contract(){const g=get(key),locked=s.pending||!s.online;let controls='',state='';
+switch(key){case'power':state=s.power?'已开机':'已关机';controls=btn(s.power?'关闭电源':'开启电源','power',locked);break;case'mode':state=s.washSelection?s.mode:'尚未选择';controls=btn('选择程序','mode',locked||!s.power||s.running);break;case'cycle':state={idle:'待机',running:'运行中',paused:'已暂停',ended:'已结束'}[s.cycle];controls=(s.washHome&&!s.washSelection?btn('选择程序','mode',locked||!s.power):'')+btn(s.running?'暂停清洗':s.cycle==='paused'?'继续清洗':'启动清洗','cycle',locked||!s.power||s.washHome&&!s.washSelection)+(!s.washHome?btn('结束清洗','stopConfirm',locked):'');break;case'progress':state=s.stage+' · 当前阶段 '+(s.remaining??'—')+' · 全程 '+s.washTotalRemaining;controls=btn('模拟下一阶段上报','stage',locked||s.washHome);break;case'network':state=s.online?'在线':'离线 · 上次确认值';controls=s.online?btn('模拟离线','sample:network'):btn('重新连接','washReconnect');break;case'lock':state=s.washLock?'已开启':'已关闭';controls=btn('切换童锁','washLock',locked);break;case'schedule':state=s.schedule?s.schedule+' 分钟后':'未预约';controls=btn('设置预约','timer',locked);break;case'supply':state='耗材 1 · 余量 '+s.supply+'%';controls=btn('查看耗材','filter',locked)}
+return '<div class="box"><span class="tag">'+g.code+'　'+id+'</span><h2>'+g.name+'</h2><p>'+g.note+'</p><b>'+esc(state)+'</b><div class="action">'+controls+'</div><small>绑定 '+(g.fields.join(' · ')||'linkStatus（面板依赖）')+'</small><p role="status" class="sample">'+esc(msg)+'</p><label><input type="checkbox" id="fault" '+(fault?'checked':'')+'> 模拟无状态回报</label></div>'}
+function render(){let app=$('#app');if(preview){app.className='preview';app.innerHTML=artwork()+contract()}else app.innerHTML='<header><strong>momcozy</strong><a href="../index.html#v=templates">返回模板</a></header><main><small>CONTROL PANEL TEMPLATE</small><h1>'+id+' 清洗机</h1><p>点击原稿中的控件操作。下方按钮可切换组件对应的样例场景。</p><div class="panelbar bar">'+available.map(k=>'<button class="'+(key===k?'on':'')+'" data-a="sample:'+k+'">'+get(k).name+'</button>').join('')+'</div><div class="stage">'+artwork()+contract()+'</div></main>';$('#fault').onchange=e=>fault=e.target.checked}
+document.addEventListener('click',e=>{let n=e.target.closest('[data-a]');if(n)act(n.dataset.a)});document.addEventListener('keydown',e=>{if(e.target.matches('g.hit')&&['Enter',' '].includes(e.key)){e.preventDefault();act(e.target.dataset.a)}});render();
