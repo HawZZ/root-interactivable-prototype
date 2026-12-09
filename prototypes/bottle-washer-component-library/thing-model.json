@@ -17,7 +17,16 @@
         "BW05S"
       ],
       "slot": "首页程序卡片",
-      "dependencies": []
+      "dependencies": [],
+      "sourceMaster": "B02",
+      "instances": {
+        "BW05P": [
+          "BW05P.mode"
+        ],
+        "BW05S": [
+          "BW05S.mode"
+        ]
+      }
     },
     {
       "key": "cycle",
@@ -36,7 +45,22 @@
         "BW05S"
       ],
       "slot": "底部操作区",
-      "dependencies": []
+      "dependencies": [],
+      "sourceMaster": "B10",
+      "instances": {
+        "BW05P": [
+          "BW05P.start",
+          "BW05P.pause",
+          "BW05P.resume",
+          "BW05P.stop"
+        ],
+        "BW05S": [
+          "BW05S.start",
+          "BW05S.pause",
+          "BW05S.resume",
+          "BW05S.stop"
+        ]
+      }
     },
     {
       "key": "progress",
@@ -54,7 +78,18 @@
         "BW05S"
       ],
       "slot": "运行页阶段列表和全程剩余",
-      "dependencies": []
+      "dependencies": [],
+      "sourceMaster": "B07",
+      "instances": {
+        "BW05P": [
+          "BW05P.progress",
+          "BW05P.total"
+        ],
+        "BW05S": [
+          "BW05S.progress",
+          "BW05S.total"
+        ]
+      }
     },
     {
       "key": "power",
@@ -70,7 +105,16 @@
         "BW05S"
       ],
       "slot": "电源状态与控制",
-      "dependencies": []
+      "dependencies": [],
+      "sourceMaster": "B01",
+      "instances": {
+        "BW05P": [
+          "BW05P.power"
+        ],
+        "BW05S": [
+          "BW05S.power"
+        ]
+      }
     },
     {
       "key": "network",
@@ -85,7 +129,16 @@
       "slot": "首页离线横幅",
       "dependencies": [
         "linkStatus"
-      ]
+      ],
+      "sourceMaster": "U2",
+      "instances": {
+        "BW05P": [
+          "BW05P.network"
+        ],
+        "BW05S": [
+          "BW05S.network"
+        ]
+      }
     },
     {
       "key": "lock",
@@ -100,7 +153,13 @@
         "BW05S"
       ],
       "slot": "运行页 Child lock",
-      "dependencies": []
+      "dependencies": [],
+      "sourceMaster": "B01",
+      "instances": {
+        "BW05S": [
+          "BW05S.lock"
+        ]
+      }
     },
     {
       "key": "schedule",
@@ -115,7 +174,13 @@
         "BW05S"
       ],
       "slot": "首页时钟入口",
-      "dependencies": []
+      "dependencies": [],
+      "sourceMaster": "B06",
+      "instances": {
+        "BW05S": [
+          "BW05S.schedule"
+        ]
+      }
     },
     {
       "key": "supply",
@@ -130,7 +195,13 @@
         "BW05P"
       ],
       "slot": "设置页 Accessories",
-      "dependencies": []
+      "dependencies": [],
+      "sourceMaster": "B08",
+      "instances": {
+        "BW05P": [
+          "BW05P.supply"
+        ]
+      }
     }
   ],
   "fields": [
