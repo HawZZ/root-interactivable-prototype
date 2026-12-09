@@ -1,0 +1,22 @@
+{
+  "id": "bottle-washer-component-library",
+  "path": "/prototypes/bottle-washer-component-library/",
+  "title": "清洗机标准组件库",
+  "summary": "BW05P、BW05S 清洗机标准组件、品类物模型与控制面板模板",
+  "productLine": "Momcozy APP",
+  "businessArea": "设备体验",
+  "surface": "app",
+  "systems": [
+    "ios",
+    "android"
+  ],
+  "seriesId": "bottle-washer-component-library",
+  "version": "v1",
+  "status": "active",
+  "tags": [],
+  "updatedAt": "2026-12-09T04:22:45Z",
+  "lastPublisher": "HawZZ",
+  "preview": {
+    "mode": "auto"
+  }
+}
