@@ -2,26 +2,27 @@ const $=x=>document.querySelector(x),id=document.body.dataset.model,isS=id==='BW
 let key=available.includes(qs.get('component'))?qs.get('component'):'mode',msg='演示使用本地模拟回报。',fault=false,seq=0;
 const s={online:true,power:true,read:true,write:true,compatible:true,pending:false,washHome:true,running:false,washLock:false,washSelection:false,washSettings:false,mode:'',stage:'清洗',remaining:'14:23',washTotalRemaining:'1 h 20 min',cycle:'idle',supply:25,schedule:0};
 const modes=isS?['Smart Mode','Normal','Rapid','Self Clean']:['Normal','Rapid','Intensive wash','Steam & Dry','Self Clean','Custom Mode'];
-function scene(k){seq++;s.pending=false;s.online=k!=='network';s.power=true;s.washOfflineDismissed=false;s.washSettings=k==='supply';s.cycle=['lock','progress','cycle'].includes(k)?'running':'idle';s.running=s.cycle==='running';s.washHome=!s.running;s.mode=s.running?modes[0]:'';s.washSelection=s.running;msg='当前为模拟场景。'}
+function scene(k){seq++;s.pending=false;s.notice='';s.online=k!=='network';s.power=true;s.washOfflineDismissed=false;s.washSettings=k==='supply';s.cycle=['lock','progress','cycle'].includes(k)?'running':'idle';s.running=s.cycle==='running';s.washHome=!s.running;s.mode=s.running?modes[0]:'';s.washSelection=s.running;msg='当前为模拟场景。'}
 if(preview||qs.has('component'))scene(key);
 function send(field,fn){if(s.pending||!s.online)return;s.pending=true;let n=++seq;msg=field+' · 已受理，等待设备状态';render();setTimeout(()=>{if(n!==seq)return;s.pending=false;if(fault){msg=field+' · 未收到状态回报，保留上次确认值'}else{fn();msg=field+' · 已收到匹配的模拟回报'}render()},850)}
 function btn(t,a,disable=false){return '<button data-a="'+esc(a)+'" '+(disable?'disabled':'')+'>'+esc(t)+'</button>'}
 function modal(title,html){const d=$('#dlg');d.innerHTML='<h2>'+esc(title)+'</h2>'+html+'<div class="action">'+btn('关闭','close')+'</div>';if(!d.open)d.showModal()}
 function active(k){key=k;scene(k);render()}
-function runState(v){s.cycle=v;s.running=v==='running';s.washHome=['idle','ended'].includes(v);if(v==='ended')s.washSelection=false}
+function runState(v){s.notice='';s.cycle=v;s.running=v==='running';s.washHome=['idle','ended'].includes(v);if(v==='ended')s.washSelection=false}
 function act(a){const d=$('#dlg');if(a==='close'){d.close();return}if(a.startsWith('sample:')){active(a.slice(7));return}
 if(a==='washDismissOffline'){s.washOfflineDismissed=true;render();return}
 if(a==='washReconnect'){s.online=true;s.washOfflineDismissed=false;msg='连接层已模拟重连并刷新状态';render();return}
 if(a==='washBack'){s.washSettings=false;render();return}
 if(a==='list'||a==='info'){modal(a==='list'?'设备列表':'设备信息','<p>当前正在预览 '+id+'。该入口不绑定设备服务。</p>');return}
 if(!s.online||s.pending)return;
+if(!preview){const group=a.startsWith('washMode:')?'mode':({power:'power',cycle:'cycle',end:'cycle',stopConfirm:'cycle',filter:'supply',reset:'supply',timer:'schedule',saveTime:'schedule',cancelTime:'schedule',washLock:'lock',mode:'mode',stage:'progress'})[a];if(available.includes(group))key=group}
 if(a==='stopConfirm'){modal('结束本次清洗？','<p>结束后不能继续本次程序，整机电源保持独立。</p>'+btn('确认结束','end'));return}
 if(a==='filter'){modal('耗材维护','<p>Replacement Parts · 模拟余量 '+s.supply+'%</p><p>请先确认已更换该耗材。</p>'+btn('已更换，重置此耗材','reset'));return}
 if(a==='timer'){modal('预约启动',isS?'<p>模拟采用延迟时基，当前'+(s.schedule?'为 '+s.schedule+' 分钟后启动':'未预约')+'。</p><label>延迟分钟 <input id="delay" type="number" min="1" max="1440" value="'+(s.schedule||30)+'"></label><div class="action">'+btn('保存预约','saveTime')+btn('取消预约','cancelTime')+'</div>':'<p>BW05P 原稿有时钟入口。预约写能力待核，本模板不下发预约。</p>');return}
 if(a==='mode'){modal('选择程序','<div class="action">'+modes.map(x=>btn(x,'washMode:'+x)).join('')+'</div>');return}
 if(a==='saveTime'&&!$('#delay').reportValidity())return;
 let minutes=a==='saveTime'?Number($('#delay').value):0;if(a==='saveTime'&&!(minutes>=1&&minutes<=1440))return;if(d.open)d.close();
-if(a.startsWith('washMode:')){send('selectMode',()=>{s.mode=a.slice(9);s.washSelection=true});return}
+if(a.startsWith('washMode:')){send('selectMode',()=>{s.mode=a.slice(9);s.washSelection=true;s.notice='已选择 '+s.mode});return}
 if(a==='cycle'){if(!s.power||(!s.washSelection&&s.washHome))return;const next=s.cycle==='running'?['pauseCycle','paused']:s.cycle==='paused'?['resumeCycle','running']:['startCycle','running'];send(next[0],()=>runState(next[1]));return}
 if(a==='end'){send('endCycle',()=>runState('ended'));return}
 if(a==='washSettings'){s.washSettings=true;render();return}
