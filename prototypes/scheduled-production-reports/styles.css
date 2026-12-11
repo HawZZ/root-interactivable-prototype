@@ -332,3 +332,12 @@ tbody tr:last-child td { border-bottom: 0; }
 .notification-group > div { display: grid; grid-template-columns: minmax(5.5em, 0.85fr) minmax(0, 1.65fr); gap: 8px; padding: 4px 0; }
 .notification-group dt { font-weight: 650; }
 .notification-group dd { margin: 0; overflow-wrap: anywhere; }
+
+.annotation-control { margin: 10px 0; }
+.product-config-dialog { width: min(460px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0; border: 1px solid var(--border); border-radius: 8px; color: var(--text); }
+.product-config-dialog::backdrop { background: rgb(9 21 41 / 42%); }
+.product-config-dialog textarea { height: auto; min-height: 104px; resize: vertical; }
+.delivery-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.delivery-report { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.delivery-address { overflow-wrap: anywhere; }
+.task-product-summary { display: flex; flex-wrap: wrap; gap: 8px 18px; }

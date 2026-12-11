@@ -2,6 +2,16 @@
   "use strict";
 
   const L = window.DemoLogic;
+  const productDemo = window.ReportProductDemo;
+  const productOptions = [["ALL", "全部产品"], ...Object.entries(productDemo.products)];
+  // Stable sample device-to-product relation shared by report totals and details.
+  const productBySn = new Map([
+    ["DEMO-SN-001", "AIR"], ["DEMO-SN-002", "AIR"],
+    ["DEMO-SN-003", "FLOW"], ["DEMO-SN-004", "FLOW"],
+  ]);
+  const isPeriodic = (type) => type === "DAILY" || type === "WEEKLY";
+  const productsFor = (report) => isPeriodic(report.type) || report.type === "ORDER"
+    ? Object.keys(productDemo.products) : [report.period === "BN20230502" ? "FLOW" : "AIR"];
   const TYPE_LABELS = {
     DAILY: "日报",
     WEEKLY: "周报",
@@ -40,7 +50,7 @@
     { id: "RPT-DAILY-20261130", type: "DAILY", scenario: "standard", period: "2026-11-30", status: "SUCCEEDED", dataVersion: 1, requestCount: 10, failureCount: 2, memberText: "4/4", updated: "2026-12-01 08:10:00" },
     { id: "RPT-WEEKLY-2026W49", type: "WEEKLY", scenario: "standard", period: "2026-11-30 至 2026-12-06", status: "PENDING", dataVersion: 1, requestCount: 10, failureCount: 2, memberText: "按批次分组", updated: "2026-12-01 08:11:00" },
     { id: "RPT-BATCH-BN20230501", type: "BATCH", scenario: "mapping", period: "BN20230501", status: "SUCCEEDED", dataVersion: 1, requestCount: 5, failureCount: 0, memberText: "4/4", updated: "2026-11-30 08:05:00" },
-    { id: "RPT-BATCH-BN20230502", type: "BATCH", scenario: "standard", period: "BN20230501", status: "PENDING", dataVersion: 1, requestCount: 10, failureCount: 2, memberText: "4/4", updated: "2026-11-30 10:00:00" },
+    { id: "RPT-BATCH-BN20230502", type: "BATCH", scenario: "standard", period: "BN20230502", status: "PENDING", dataVersion: 1, requestCount: 10, failureCount: 2, memberText: "4/4", updated: "2026-11-30 10:00:00" },
     { id: "RPT-BATCH-BN20230503", type: "BATCH", scenario: "failure", period: "BN20230501 · 异常演示", status: "FAILED_FINAL", dataVersion: 1, requestCount: 5, failureCount: 1, memberText: "3/4", updated: "2026-11-30 08:10:00" },
   ];
   reports.forEach((report) => { report.pushStatus = report.status; });
@@ -48,7 +58,7 @@
 
   const state = {
     page: "tasks",
-    filters: { query: "", type: "ALL", status: "ALL" },
+    filters: { query: "", type: "ALL", status: "ALL", product: "ALL" },
     loading: false,
     logicScenarioId: "standard",
     logicSource: "VERIFY",
@@ -58,6 +68,7 @@
     scenarioId: "standard",
     scenario: L.createScenario("standard"),
     drawerOpen: false,
+    drawerProduct: "ALL",
     drawerTab: "summary",
     pushScenario: "success",
     pushStatus: "SUCCEEDED",
@@ -102,7 +113,7 @@
       { title: "菜单与布局还原", location: "产品导航", lines: ["生产管理（生产凭证/生产记录）为既有菜单，仅还原布局不可点击。", "产品导航中的产测报告仅保留报告任务。飞书卡片示例在原型批注区。", "布局沿用产测平台既有深色侧栏+顶栏+内容区结构，未改动平台既有页面。"], assumption: true },
       { title: "演示边界与评审状态", location: "报告任务 > 页面标题", lines: ["说明：用于确认报告内容、取数和推送反馈，不是生产页面截图。", "本版应用用户反馈。示例数据、消息及渠道均用于原型验证。", "原型备注：所有 SN、MAC、sign 和报告均为虚构数据。"], assumption: true },
       { title: "报告概览", location: "报告任务 > 汇总卡片", lines: ["内容：已推送、待推送、异常告警和晚到待处理分别计数。", "交互：模拟推送或人工修订后，相关计数随状态更新。"] },
-      { title: "筛选与刷新", location: "报告任务 > 筛选区", lines: ["字段：报告 ID/批次、报告类型、推送状态。", "交互：查询应用条件；重置恢复全部；刷新展示加载反馈。", "空态：无命中时显示暂无匹配报告，不伪造记录。"] },
+      { title: "筛选与刷新", location: "报告任务 > 筛选区", lines: ["字段：报告 ID/批次号/订单号、报告类型、推送状态和产品。", "交互：查询应用条件；重置恢复全部；刷新展示加载反馈。", "空态：无命中时显示暂无匹配报告，不伪造记录。"] },
       { title: "报告列表", location: "报告任务 > 报告表格", lines: ["内容：报告身份、周期/批次、校验与失败数、成员完成度、版本和推送状态。", "规则：请求次数不等于设备数；成员指标不与事件数混用。"] },
       { title: "报告预览入口", location: "报告任务 > 操作列 > 预览", lines: ["点击后：打开报告抽屉，查看汇总与失败明细。", "后续：模拟推送只更新本地状态，不发送网络请求。"] },
     ],
@@ -153,6 +164,13 @@
     ],
   };
 
+  function scopePeriodicScenario(scenario, product) {
+    if (product === "ALL") return scenario;
+    const matches = (row) => productBySn.get(row.sn) === product;
+    return { ...scenario, members: scenario.members.filter(matches), logs: scenario.logs.filter(matches),
+      issueEvents: scenario.issueEvents.filter(matches), upcLogs: scenario.upcLogs.filter(matches) };
+  }
+
   function scenarioWithVisibility() {
     const scenario = L.createScenario(state.scenarioId);
     scenario.logs.forEach((log) => {
@@ -161,7 +179,7 @@
     // 批次报告以当前报告记录的批次号为准
     const report = currentReport();
     if (report && report.type === "BATCH" && report.period) scenario.batchNumber = report.period;
-    return scenario;
+    return isPeriodic(state.reportType) ? scopePeriodicScenario(scenario, state.drawerProduct) : scenario;
   }
 
   function currentData() {
@@ -295,10 +313,10 @@
     }).join("");
   }
 
-  function renderStats() {
-    const pushed = reports.filter((report) => report.pushStatus === "SUCCEEDED").length;
-    const pending = reports.filter((report) => ["PENDING", "RETRY_WAIT", "UNKNOWN"].includes(report.pushStatus)).length;
-    const failed = reports.filter((report) => ["FAILED", "FAILED_FINAL"].includes(report.pushStatus)).length;
+  function renderStats(rows) {
+    const pushed = rows.filter((report) => report.pushStatus === "SUCCEEDED").length;
+    const pending = rows.filter((report) => ["PENDING", "RETRY_WAIT", "UNKNOWN"].includes(report.pushStatus)).length;
+    const failed = rows.filter((report) => ["FAILED", "FAILED_FINAL"].includes(report.pushStatus)).length;
     return `<div class="stat-grid task-stats note-host" data-anchor-target="task-stats">
       ${anchor(2, "task-stats")}
       <section class="stat-card"><div class="stat-label">已推送报告</div><div class="stat-value success">${pushed}</div></section>
@@ -313,19 +331,33 @@
       const queryHit = !query || `${report.id} ${report.period}`.toLowerCase().includes(query);
       const typeHit = state.filters.type === "ALL" || report.type === state.filters.type;
       const statusHit = state.filters.status === "ALL" || report.pushStatus === state.filters.status;
-      return queryHit && typeHit && statusHit;
+      const productHit = state.filters.product === "ALL" || productsFor(report).includes(state.filters.product);
+      return queryHit && typeHit && statusHit && productHit;
     });
+  }
+
+  function taskCounts(report) {
+    if (!isPeriodic(report.type) || state.filters.product === "ALL") {
+      return { requests: report.requestCount, failures: report.failureCount };
+    }
+    const data = scopePeriodicScenario(L.createScenario(report.scenario), state.filters.product);
+    const counts = L.computeVerification(data.logs);
+    return { requests: counts.requestCountTotal, failures: counts.failureRequestCount };
   }
 
   function renderTasks() {
     const rows = filteredReports();
+    const periodicSummary = rows.filter((report) => isPeriodic(report.type)).map((report) => {
+      const counts = taskCounts(report);
+      return `<span>${TYPE_LABELS[report.type]} · 校验请求 <strong>${counts.requests}</strong> · 失败 <strong>${counts.failures}</strong></span>`;
+    });
     return `<div class="page-title-row note-host" data-anchor-target="task-intro">
       ${anchor(1, "task-intro")}
       <div><h1 class="page-title">产测定时报告</h1><p class="page-description">查看日报、周报、批次和订单报告及受控明细。</p></div>
-      <div class="page-actions"><button class="btn" type="button" data-action="refresh" ${state.loading ? "disabled" : ""}>${state.loading ? "刷新中…" : "刷新"}</button><button class="btn" type="button" data-action="manual-generate">手动生成报告</button></div>
+      <div class="page-actions"><button class="btn" type="button" data-action="product-config">产品配置</button><button class="btn" type="button" data-action="refresh" ${state.loading ? "disabled" : ""}>${state.loading ? "刷新中…" : "刷新"}</button><button class="btn" type="button" data-action="manual-generate">手动生成报告</button></div>
     </div>
     ${state.loading ? '<div class="loading-bar"></div>' : ""}
-    ${renderStats()}
+    ${renderStats(rows)}
     <section class="panel note-host" data-anchor-target="task-filters">
       ${anchor(3, "task-filters")}
       <div class="panel-body">
@@ -333,6 +365,7 @@
           <div class="field"><label for="filterQuery">报告 ID / 批次号 / 订单号</label><input class="input" id="filterQuery" value="${esc(state.filters.query)}" placeholder="输入报告 ID、批次号或订单号" /></div>
           <div class="field"><label for="filterType">报告类型</label><select class="select" id="filterType"><option value="ALL">全部类型</option>${options(Object.entries(TYPE_LABELS), state.filters.type)}</select></div>
           <div class="field"><label for="filterStatus">推送状态</label><select class="select" id="filterStatus"><option value="ALL">全部状态</option>${options([...new Set(reports.map((report) => report.pushStatus))].map((value) => [value, STATUS_LABELS[value] || value]), state.filters.status)}</select></div>
+          <div class="field"><label for="filterProduct">产品</label><select class="select" id="filterProduct">${options(productOptions, state.filters.product)}</select></div>
           <div class="filter-actions"><button class="btn primary" type="button" data-action="query">查询</button><button class="btn" type="button" data-action="reset">重置</button></div>
         </div>
       </div>
@@ -340,10 +373,11 @@
     <section class="panel note-host" data-anchor-target="task-table">
       ${anchor(4, "task-table")}
       <div class="panel-header"><div><h2 class="panel-title">报告任务</h2><div class="panel-subtitle">共 ${rows.length} 条当前筛选结果</div></div></div>
+      ${periodicSummary.length ? `<div id="taskProductSummary" class="panel-body task-product-summary">${periodicSummary.join("")}</div>` : ""}
       <div class="table-wrap">
-        ${rows.length ? `<table><thead><tr><th>报告 ID</th><th>类型</th><th>周期 / 批次 / 订单</th><th class="numeric">校验请求</th><th class="numeric">校验失败</th><th>成员完成</th><th>生成版本</th><th>推送状态</th><th>操作</th></tr></thead><tbody>${rows.map((report) => `<tr>
+        ${rows.length ? `<table><thead><tr><th>报告 ID</th><th>类型</th><th>周期 / 批次 / 订单</th><th>关联产品</th><th class="numeric">校验请求</th><th class="numeric">校验失败</th><th>成员完成</th><th>生成版本</th><th>推送状态</th><th>操作</th></tr></thead><tbody>${rows.map((report) => `<tr>
           <td><span class="cell-main mono">${esc(report.id)}</span><div class="cell-sub">${esc(report.updated)}</div></td>
-          <td>${esc(TYPE_LABELS[report.type])}</td><td>${esc(report.period)}</td><td class="numeric">${report.requestCount}</td><td class="numeric">${report.failureCount}</td><td>${esc(report.memberText)}</td><td>v${report.dataVersion}</td><td>${report.manual ? "仅平台查看" : statusTag(report.pushStatus)}</td>
+          <td>${esc(TYPE_LABELS[report.type])}</td><td>${esc(report.period)}</td><td>${esc((state.filters.product === "ALL" ? productsFor(report) : [state.filters.product]).map((id) => productDemo.products[id]).join("、"))}</td><td class="numeric">${taskCounts(report).requests}</td><td class="numeric">${taskCounts(report).failures}</td><td>${esc(report.memberText)}</td><td>v${report.dataVersion}</td><td>${report.manual ? "仅平台查看" : statusTag(report.pushStatus)}</td>
           <td><button class="btn text note-host" type="button" data-action="preview" data-id="${esc(report.id)}" data-anchor-target="task-preview">预览${anchor(5, "task-preview")}</button></td>
         </tr>`).join("")}</tbody></table>` : `<div class="empty-state"><div class="empty-icon">∅</div><div class="cell-main">暂无匹配报告</div><div>请调整筛选条件，或点击重置恢复。</div></div>`}
       </div>
@@ -600,7 +634,10 @@
     $("#drawerTitle").textContent = `${TYPE_LABELS[state.reportType]}预览`;
     $("#drawerSubtitle").textContent = `${report.id} · v${report.dataVersion} · ${state.scenario.label}`;
     const orderProgress = report.orderSnapshot ? `<div class="panel-body">订单 ${esc(report.period)} · 登记批次 ${report.orderSnapshot.batches.length} 个 · 有效校验 ${report.orderSnapshot.completed}/${report.orderSnapshot.total}</div>` : "";
-    $("#drawerContent").innerHTML = `${orderProgress}<nav class="drawer-tabs" aria-label="报告预览分页">${[["summary", "汇总数据"], ["csv", "失败明细"]].map(([id, label]) => `<button class="drawer-tab" type="button" data-action="drawer-tab" data-tab="${id}" aria-current="${state.drawerTab === id}">${label}</button>`).join("")}</nav>
+    const productFilter = isPeriodic(report.type) ? `<div class="panel-body"><div class="field">
+      <label for="drawerProduct">汇总产品</label><select class="select" id="drawerProduct">${options(productOptions, state.drawerProduct)}</select>
+      </div></div>` : "";
+    $("#drawerContent").innerHTML = `${orderProgress}${productFilter}<nav class="drawer-tabs" aria-label="报告预览分页">${[["summary", "汇总数据"], ["csv", "失败明细"]].map(([id, label]) => `<button class="drawer-tab" type="button" data-action="drawer-tab" data-tab="${id}" aria-current="${state.drawerTab === id}">${label}</button>`).join("")}</nav>
     ${state.drawerTab === "csv" ? renderCsvTab(data) : renderSummaryTab(data)}`;
   }
 
@@ -662,6 +699,7 @@
     if (!report) return;
     state.activeReportId = id;
     state.reportType = report.type;
+    state.drawerProduct = isPeriodic(report.type) ? state.filters.product : "ALL";
     state.scenarioId = report.scenario;
     state.scenario = L.createScenario(report.scenario);
     // 手动生成的报告用所选批次号
@@ -814,6 +852,8 @@
         render();
         showToast(action === "refresh" ? "演示报告已刷新" : "已使用当前输入重新计算");
       }, 550);
+    } else if (action === "product-config") {
+      productDemo.openConfig();
     } else if (action === "show-message-preview") {
       state.showMessagePreview = !state.showMessagePreview;
       render();
@@ -847,7 +887,7 @@
     } else if (action === "query") {
       render();
     } else if (action === "reset") {
-      state.filters = { query: "", type: "ALL", status: "ALL" };
+      state.filters = { query: "", type: "ALL", status: "ALL", product: "ALL" };
       render();
     } else if (action === "preview" || action === "open-push") {
       openReport(button.dataset.id);
@@ -909,7 +949,14 @@
     } else if (target.id === "previewThreshold") {
       const key = state.previewType === "BATCH" ? "batchThreshold" : "orderThreshold";
       state[key] = Math.min(100, Math.max(1, Math.round(Number(target.value) || 90)));
+      productDemo.setThresholds(state.batchThreshold, state.orderThreshold);
       renderMessagePreviewSlot();
+    } else if (target.id === "filterProduct") {
+      state.filters.product = target.value;
+      render();
+    } else if (target.id === "drawerProduct") {
+      state.drawerProduct = target.value;
+      renderDrawer();
     } else if (target.id === "filterType") {
       state.filters.type = target.value;
     } else if (target.id === "filterStatus") {

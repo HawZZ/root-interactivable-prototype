@@ -1,141 +1,168 @@
 (function (root) {
   "use strict";
 
-  function evaluateOrder(order) {
-    const total = order.batches.reduce((sum, batch) => sum + batch.total, 0);
-    const completed = order.batches.reduce((sum, batch) => sum + batch.completed, 0);
-    if (!order.report && total > 0 && completed * 10 >= total * 9) {
-      order.report = Object.freeze({ completed, total });
-    }
-    return { completed, total, report: order.report };
+  const products = Object.freeze({ AIR: "样例吸奶器 A", FLOW: "样例洗奶瓶机 B" });
+  const storageKey = "production-reports.demo-owners.v1";
+  const defaultOwners = { AIR: ["quality.air@example.com"], FLOW: ["quality.flow@example.com"] };
+  const parseEmails = (text) => [...new Set(text.split(/\s+/).filter(Boolean).map((email) => email.toLowerCase()))];
+  const validEmail = (email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+  const reached = (completed, total, threshold) => total > 0 && completed * 100 >= total * threshold;
+  const targets = (keys, owners) => [...new Set(keys.flatMap((key) => owners[key] || []))];
+  const statusLabels = { pending: "待发送", sent: "发送成功", failed: "发送失败", skipped: "未配置收件人" };
+
+  function createDemo() {
+    return { batches: [{ id: "BN-100", product: "AIR", total: 100, completed: 89, report: null }], order: null };
   }
 
-  const rootApi = { evaluateOrder };
+  function orderCounts(demo) {
+    return demo.batches.reduce((count, batch) => ({
+      total: count.total + batch.total, completed: count.completed + batch.completed,
+    }), { total: 0, completed: 0 });
+  }
+
+  function createReport(id, completed, total, threshold, recipients) {
+    return { id, completed, total, threshold, recipients,
+      channels: { feishu: "pending", email: recipients.length ? "pending" : "skipped" } };
+  }
+
+  function recordVerification(demo, batch, completed, config, owners) {
+    batch.completed = Math.max(batch.completed, Math.min(completed, batch.total));
+    if (!batch.report && reached(batch.completed, batch.total, config.batch)) {
+      batch.report = createReport(batch.id, batch.completed, batch.total, config.batch, targets([batch.product], owners));
+    }
+    const count = orderCounts(demo);
+    if (!demo.order && reached(count.completed, count.total, config.order)) {
+      demo.order = createReport("PO-0180", count.completed, count.total, config.order,
+        targets(demo.batches.map((item) => item.product), owners));
+    }
+  }
+
+  function setDelivery(report, channel, result) {
+    if (report && ["feishu", "email"].includes(channel) && ["sent", "failed"].includes(result)
+        && ["pending", "failed"].includes(report.channels[channel])) {
+      report.channels[channel] = result;
+    }
+  }
+
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = rootApi;
+    module.exports = { createDemo, orderCounts, recordVerification, setDelivery, parseEmails, validEmail };
     return;
   }
 
-  function createOrder() {
-    return { batches: [{ name: "BN-100", total: 100, completed: 89 }], report: null };
-  }
-
-  let order = createOrder();
-  let section = "order";
-  let product = "ALL";
-  let period = "DAILY";
-  const products = [
-    { id: "air", name: "Air 1", emails: ["quality.air@example.com"], daily: [18, 1], weekly: [112, 5] },
-    { id: "flow", name: "Flow 2", emails: ["quality.flow@example.com"], daily: [9, 2], weekly: [61, 7] },
-  ];
-  let editedProduct = products[0];
-
-  const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[char]);
-  const ratio = (n, d) => d ? (n * 100 / d).toFixed(1) + "%" : "待核";
-  const orderPanel = () => {
-    const { total, completed, report } = evaluateOrder(order);
-    const batch = order.batches.find((item) => item.name === "BN-080");
-    return `<section class="panel"><div class="panel-header"><div><h2 class="panel-title">订单 PO-0180</h2>
-      <div class="panel-subtitle">Air 1 · 当前进度 ${completed}/${total} · ${ratio(completed, total)}</div></div>
-      <span class="cell-main">${report ? "自动报告已生成" : "等待首次达到 90%"}</span></div>
-      <div class="table-wrap"><table><thead><tr><th>登记批次</th><th>申请数量</th><th>有效校验</th><th>批次报告</th></tr></thead><tbody>
-        ${order.batches.map((item) => `<tr><td>${item.name}</td><td>${item.total}</td><td>${item.completed}</td><td>${item.sent ? "已生成 · 飞书＋邮件" : "未触发"}</td></tr>`).join("")}
-      </tbody></table></div>
-      <div class="panel-body" id="orderOutcome" aria-live="polite">${report ?
-        `<h3 class="panel-title">产测订单整体报告｜PO-0180</h3>
-        <p>产品 Air 1 · 触发时 ${report.completed}/${report.total}（${ratio(report.completed, report.total)}）</p>
-        <p>自动报告 1 份 · 飞书卡片 1 条 · 邮件收件人 ${order.recipients.length ? order.recipients.map(escape).join("、") : "未配置"}</p>` :
-        "<p>尚未生成订单报告。</p>"}
-      </div></section>
-      <section class="panel"><div class="panel-body"><h3 class="panel-title">演示数据</h3>
-      <div class="page-actions">
-      <button class="btn" type="button" data-order-demo="first" ${order.batches[0].completed >= 90 ? "disabled" : ""}>首批校验至 90 台</button>
-      <button class="btn" type="button" data-order-demo="add" ${batch ? "disabled" : ""}>登记第二批 80 台</button>
-      <button class="btn" type="button" data-order-demo="second" ${!batch || batch.completed >= 72 ? "disabled" : ""}>第二批校验至 72 台</button>
-      <button class="btn" type="button" data-order-demo="reset">重置演示</button></div></div></section>`;
-  };
-
-  const productPanel = () => `<section class="panel"><div class="panel-header"><h2 class="panel-title">产品负责人</h2></div><div class="panel-body">
-    <form id="productRecipients"><div class="field"><label for="ownerProduct">产品</label><select id="ownerProduct" class="select">
-    ${products.map((item) => `<option value="${item.id}" ${item === editedProduct ? "selected" : ""}>${item.name}</option>`).join("")}</select></div>
-    <div class="field"><label for="ownerEmails">负责人邮箱（每行一个）</label><textarea id="ownerEmails" class="input" rows="4">${editedProduct.emails.map(escape).join("\n")}</textarea></div>
-    <button class="btn primary" type="submit">保存</button> <span id="ownerStatus" role="status"></span></form></div></section>`;
-
-  function periodicPanel() {
-    const items = products.filter((item) => product === "ALL" || item.id === product);
-    const label = period === "DAILY" ? "日报" : "周报";
-    const key = period === "DAILY" ? "daily" : "weekly";
-    const counts = items.reduce(([requests, failures], item) => [requests + item[key][0], failures + item[key][1]], [0, 0]);
-    return `<section class="panel"><div class="panel-header"><h2 class="panel-title">周期报告</h2></div><div class="panel-body">
-      <div class="filter-grid"><div class="field"><label for="periodFilter">报告类型</label><select class="select" id="periodFilter">
-      <option value="DAILY" ${period === "DAILY" ? "selected" : ""}>日报</option><option value="WEEKLY" ${period === "WEEKLY" ? "selected" : ""}>周报</option></select></div>
-      <div class="field"><label for="periodProduct">产品</label><select class="select" id="periodProduct"><option value="ALL">全部产品</option>
-      ${products.map((item) => `<option value="${item.id}" ${item.id === product ? "selected" : ""}>${item.name}</option>`).join("")}</select></div></div>
-      <p id="periodSummary">当前筛选汇总 · 校验请求 ${counts[0]} · 失败 ${counts[1]}</p>
-      <table><thead><tr><th>报告</th><th>产品</th><th>校验请求</th><th>失败</th></tr></thead><tbody>
-      ${items.map((item) => `<tr><td>${label}</td><td>${item.name}</td><td>${item[key][0]}</td><td>${item[key][1]}</td></tr>`).join("")}</tbody></table>
-      <h3 class="panel-title">飞书卡片 · 产测${label}</h3>
-      <p>关联产品：${products.map((item) => item.name).join("、")} · 邮件 0 封</p></div></section>`;
-  }
-
-  function render() {
-    return `<div class="page-title-row"><div><h1 class="page-title">订单与产品报告</h1>
-      <p class="page-description">查看订单报告、维护产品负责人和筛选周期报告。</p></div></div>
-      <div class="page-actions" role="group" aria-label="订单与产品报告导航">
-      ${[["order", "订单整体报告"], ["period", "周期报告"], ["owners", "产品负责人"]].map(([key, label]) =>
-        `<button class="btn ${key === section ? "primary" : ""}" type="button" data-order-section="${key}">${label}</button>`).join("")}</div>
-      ${section === "order" ? orderPanel() : section === "period" ? periodicPanel() : productPanel()}`;
-  }
-
-  function redraw() {
-    document.querySelector("#pageContent").innerHTML = render();
-  }
-
-  document.addEventListener("click", (event) => {
-    const tab = event.target.closest("[data-order-section]");
-    if (tab) {
-      section = tab.dataset.orderSection;
-      redraw();
-      return;
+  const escape = (value) => String(value).replace(/[&<>"']/g, (char) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+  const $ = (selector) => document.querySelector(selector);
+  const owners = { ...defaultOwners };
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+    for (const key of Object.keys(products)) {
+      if (Array.isArray(saved?.[key]) && saved[key].every((email) => typeof email === "string" && validEmail(email))) owners[key] = saved[key];
     }
-    const action = event.target.closest("[data-order-demo]")?.dataset.orderDemo;
-    if (!action) return;
-    if (action === "reset") order = createOrder();
-    if (action === "add") order.batches.push({ name: "BN-080", total: 80, completed: 0 });
-    if (action === "first" || action === "second") {
-      const target = order.batches[action === "first" ? 0 : 1];
-      target.completed = target.total * 0.9;
-      target.sent = true;
-    }
-    const hasReport = Boolean(order.report);
-    evaluateOrder(order);
-    if (!hasReport && order.report) order.recipients = [...products[0].emails];
-    redraw();
-  });
+  } catch { /* Use the session defaults if storage is unavailable. */ }
 
-  document.addEventListener("change", (event) => {
-    if (event.target.id === "ownerProduct") editedProduct = products.find((item) => item.id === event.target.value);
-    else if (event.target.id === "periodProduct") product = event.target.value;
-    else if (event.target.id === "periodFilter") period = event.target.value;
-    else return;
-    redraw();
+  const dialog = $("#productConfig");
+  const configForm = $("#productConfigForm");
+  const productSelect = $("#ownerProduct");
+  const emailField = $("#ownerEmails");
+  const ownerStatus = $("#ownerStatus");
+  productSelect.innerHTML = Object.entries(products).map(([id, name]) => `<option value="${id}">${escape(name)}</option>`).join("");
+  function showOwners() {
+    emailField.value = owners[productSelect.value].join("\n");
+    ownerStatus.textContent = "";
+    emailField.setCustomValidity("");
+  }
+  productSelect.addEventListener("change", showOwners);
+  emailField.addEventListener("input", () => {
+    emailField.setCustomValidity("");
+    ownerStatus.textContent = "";
   });
-
-  document.addEventListener("submit", (event) => {
-    if (event.target.id !== "productRecipients") return;
+  configForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    const emails = [...new Set(document.querySelector("#ownerEmails").value.split(/\s+/).filter(Boolean).map((item) => item.toLowerCase()))];
-    const invalid = emails.find((item) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(item));
+    const emails = parseEmails(emailField.value);
+    const invalid = emails.find((email) => !validEmail(email));
     if (invalid) {
-      document.querySelector("#ownerStatus").textContent = "请检查邮箱：" + invalid;
+      emailField.setCustomValidity("请输入有效邮箱：" + invalid);
+      emailField.reportValidity();
       return;
     }
-    editedProduct.emails = emails;
-    redraw();
-    document.querySelector("#ownerStatus").textContent = "已保存";
+    owners[productSelect.value] = emails;
+    try { localStorage.setItem(storageKey, JSON.stringify(owners)); } catch { /* Remain usable in this session. */ }
+    showOwners();
+    ownerStatus.textContent = emails.length ? `已保存 ${emails.length} 个负责人邮箱` : "已保存，当前产品未配置收件人";
+  });
+  $("#closeProductConfig").addEventListener("click", () => dialog.close());
+
+  let demo = createDemo();
+  let showDemo = false;
+  let configuration = { batch: 90, order: 90 };
+  const slot = $("#deliveryDemoSlot");
+  const channelRows = (report) => Object.entries(report.channels).map(([channel, status]) => {
+    const name = channel === "feishu" ? "飞书" : "邮件";
+    const updatable = status === "pending" || status === "failed";
+    return `<tr><td>${name}</td><td>${statusLabels[status]}${channel === "email" && report.recipients.length
+      ? `<div class="cell-sub delivery-address">${report.recipients.map(escape).join("、")}</div>` : ""}</td><td>${updatable
+      ? `<button class="btn text" type="button" data-delivery="sent" data-id="${report.id}" data-channel="${channel}">${status === "failed" ? "重试成功" : "模拟成功"}</button>
+         <button class="btn text" type="button" data-delivery="failed" data-id="${report.id}" data-channel="${channel}">模拟失败</button>` : "—"}</td></tr>`;
+  }).join("");
+
+  function renderDemo() {
+    const toggle = $("#deliveryDemoToggle");
+    toggle.setAttribute("aria-expanded", String(showDemo));
+    if (!showDemo) { slot.innerHTML = ""; return; }
+    const count = orderCounts(demo);
+    const first = demo.batches[0];
+    const second = demo.batches[1];
+    const firstThreshold = Math.ceil(first.total * configuration.batch / 100);
+    const secondThreshold = second ? Math.ceil(second.total * configuration.batch / 100) : 0;
+    const reports = [...demo.batches.map((batch) => batch.report), demo.order].filter(Boolean);
+    slot.innerHTML = `<section class="panel" aria-label="首达及发送演示">
+      <div class="panel-header"><div><h2 class="panel-title">首达及发送演示</h2><div class="panel-subtitle">虚构校验事件和发送结果</div></div></div>
+      <div class="panel-body">
+        <p>批次阈值 ${configuration.batch}% · 订单阈值 ${configuration.order}%</p>
+        <div class="table-wrap"><table><thead><tr><th>对象</th><th>当前有效校验</th><th>自动报告数</th></tr></thead><tbody>
+          ${demo.batches.map((batch) => `<tr data-demo-object="${batch.id}"><td>批次 ${batch.id}</td><td>${batch.completed} / ${batch.total}</td><td>${batch.report ? 1 : 0}</td></tr>`).join("")}
+          <tr data-demo-object="PO-0180"><td>订单 PO-0180</td><td>${count.completed} / ${count.total}</td><td>${demo.order ? 1 : 0}</td></tr>
+        </tbody></table></div>
+        <div class="delivery-actions">
+          <button class="btn" type="button" data-demo-step="first" ${first.report ? "disabled" : ""}>首批校验至 ${firstThreshold} 台</button>
+          <button class="btn" type="button" data-demo-step="add" ${!first.report || second ? "disabled" : ""}>登记第二批 80 台</button>
+          <button class="btn" type="button" data-demo-step="second" ${!second || second.report ? "disabled" : ""}>第二批校验至 ${secondThreshold || Math.ceil(80 * configuration.batch / 100)} 台</button>
+          ${second?.report && !demo.order ? '<button class="btn" type="button" data-demo-step="complete">继续校验至全量</button>' : ""}
+          <button class="btn" type="button" data-demo-step="replay" ${!second?.report ? "disabled" : ""}>重放校验事件</button>
+          <button class="btn" type="button" data-demo-step="reset">重置演示</button>
+        </div>
+        <div aria-live="polite">${reports.length ? reports.map((report) => `<section class="delivery-report" data-delivery-report="${report.id}">
+          <h3 class="panel-title">${report.id} · 首达 ${report.completed} / ${report.total}</h3>
+          <p class="cell-sub">触发阈值 ${report.threshold}% · 生成时收件人已保存</p>
+          <div class="table-wrap"><table><thead><tr><th>渠道</th><th>状态</th><th>模拟结果</th></tr></thead><tbody>${channelRows(report)}</tbody></table></div>
+        </section>`).join("") : "<p>尚未生成自动报告。</p>"}</div>
+      </div></section>`;
+  }
+
+  $("#deliveryDemoToggle").addEventListener("click", () => { showDemo = !showDemo; renderDemo(); });
+  slot.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button || button.disabled) return;
+    const step = button.dataset.demoStep;
+    const [first, second] = demo.batches;
+    if (step === "reset") demo = createDemo();
+    else if (step === "add" && first.report && !second) demo.batches.push({ id: "BN-080", product: "FLOW", total: 80, completed: 0, report: null });
+    else if (step === "first") recordVerification(demo, first, Math.ceil(first.total * configuration.batch / 100), configuration, owners);
+    else if (step === "second" && second) recordVerification(demo, second, Math.ceil(second.total * configuration.batch / 100), configuration, owners);
+    else if (step === "complete" && second) {
+      recordVerification(demo, first, first.total, configuration, owners);
+      recordVerification(demo, second, second.total, configuration, owners);
+    } else if (step === "replay" && second) recordVerification(demo, second, second.completed, configuration, owners);
+    else if (button.dataset.delivery) {
+      const report = [demo.order, ...demo.batches.map((batch) => batch.report)].find((item) => item?.id === button.dataset.id);
+      setDelivery(report, button.dataset.channel, button.dataset.delivery);
+    }
+    renderDemo();
   });
 
-  root.OrderReports = { render };
+  root.ReportProductDemo = {
+    products,
+    openConfig() { showOwners(); if (!dialog.open) dialog.showModal(); },
+    setThresholds(batch, order) { configuration = { batch, order }; renderDemo(); },
+  };
 })(typeof window === "undefined" ? globalThis : window);

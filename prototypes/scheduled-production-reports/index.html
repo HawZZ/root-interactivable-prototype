@@ -56,6 +56,8 @@
         <div style="margin:10px 0"><button class="btn" type="button" data-page="logic" id="demoLogicLink">查看取数逻辑（演示辅助）</button></div>
         <div style="margin:10px 0"><button class="btn" type="button" data-action="show-message-preview">推送消息预览（内容说明）</button></div>
         <div id="messagePreviewSlot"></div>
+        <div class="annotation-control"><button class="btn" id="deliveryDemoToggle" type="button" aria-expanded="false" aria-controls="deliveryDemoSlot">首达及发送演示</button></div>
+        <div id="deliveryDemoSlot"></div>
         <div class="annotation-list" id="annotationList"></div>
       </aside>
     </div>
@@ -86,9 +88,20 @@
       </section>
     </div>
 
+    <dialog class="product-config-dialog" id="productConfig" aria-labelledby="productConfigTitle">
+      <div class="modal-header"><h2 id="productConfigTitle">产品配置 · 负责人邮箱</h2>
+        <button id="closeProductConfig" class="icon-button" type="button" aria-label="关闭产品配置">×</button></div>
+      <form id="productConfigForm" class="modal-body">
+        <div class="field"><label for="ownerProduct">产品</label><select id="ownerProduct" class="select"></select></div>
+        <div class="field"><label for="ownerEmails">负责人邮箱（每行一个）</label><textarea id="ownerEmails" class="input" rows="4" autocomplete="off"></textarea></div>
+        <div class="modal-actions"><span id="ownerStatus" role="status"></span><button class="btn primary" type="submit">保存</button></div>
+      </form>
+    </dialog>
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="logic.js"></script>
+    <script src="order-reports.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
