@@ -116,7 +116,14 @@ const seedRecords=[
   }
 ];
 function initialState(){return {revision:1,nextId:6,history:['V3 Pro|fr','V3 Pro|de','V3 Pro|en'],firmware:{'1.5':{sync:true,min:'2.5'},'2':{sync:true,min:'2.5'}},records:structuredClone(seedRecords)};}
-function readState(){try{return JSON.parse(localStorage.getItem(storeKey))||initialState()}catch{return initialState()}}
+function readState(){
+  try {
+    const saved=JSON.parse(localStorage.getItem(storeKey))||initialState();
+    // Older demos could store an unpublished edit alongside a published snapshot.
+    for(const record of saved.records) if(record.live||record.archived) record.draft=null;
+    return saved;
+  } catch { return initialState(); }
+}
 let state=readState(),view='advanced',currentEdit='',language='',search='',statusFilter='',selectedNote='',pendingAction=null;
 let formQuery={model,lang:'fr',fw:'1.5',hw:'2',current:'2.0'},lastResult=null;
 const lives=()=>state.records.flatMap(r=>r.live?[r.live]:[]);
@@ -131,7 +138,7 @@ async function change(fn){
 const notes={
  advanced:[['设备语言包入口','在音源管理下方进入。固件配置步骤可查看固件的同步开关与最低包版本。']],
  list:[['单语言记录','多语言 ZIP 按语言拆分，可按语言、状态、名称或编号检索。'],['设备版本','固件、硬件同时适配。区间含端点，也可另列指定版本。空条件默认不限。'],['发布与替换','未发布草稿可删除并同版重传。下线后从 APP 查询撤出。']],
- editor:[['上传解析','语言、包版本和适配条件来自包内配置。演示样包使用 config.json 和各语言的 .bin 资源。'],['适配范围','每个轴支持上下限和离散版本，空条件不限。'],['保存和生效','先按语言创建草稿，再单独发布。查询只读取生效配置。']],
+ editor:[['上传解析','语言、包版本和适配条件来自包内配置。演示样包使用 config.json 和各语言的 .bin 资源。'],['适配范围','固件和硬件条件来自上传文件，详情只读。空条件默认不限。'],['保存和生效','先按语言创建草稿，再单独发布。查询只读取生效配置。']],
  firmware:[['固件配置','这两个字段随设备实际运行固件返回。开启同步时最低语言包版本必填。']]
 };
 function showNotes(){
@@ -169,10 +176,10 @@ function tableRows(){
   for(const r of state.records){
     const key=(keys[statusFilter]||['live','draft','archived']).find(k=>r[k]&&(!language||r[k].lang===language)&&(r[k].name+' '+r.id).toLowerCase().includes(search.toLowerCase()));
     if(!key)continue;
-    const p=r[key],status={live:r.draft?'已发布 · 有草稿':'已发布',archived:'已下线',draft:'草稿'}[key];
-    const ops=[action('详情 / 编辑','detail',r.id)];
+    const p=r[key],status={live:'已发布',archived:'已下线',draft:'草稿'}[key];
+    const ops=[action('详情','detail',r.id)];
     if(r.draft||(!r.live&&r.archived))ops.push(action(r.archived&&!r.draft?'重新发布':'发布草稿','publish',r.id));
-    if(r.draft)ops.push(action(r.live||r.archived?'放弃修改':'删除草稿','remove',r.id));
+    if(r.draft)ops.push(action('删除草稿','remove',r.id));
     if(r.live)ops.push(action('下线','offline',r.id));
     rows.push('<tr><td><b>'+esc(p.name)+'</b><small class="sub mono">'+esc(r.id)+' · v'+esc(p.version)+'</small></td><td>'+esc(labels[p.lang])+'</td><td>'+esc(Engine.describe(p.fw))+'</td><td>'+esc(Engine.describe(p.hw))+'</td><td><span class="status '+(key==='live'?'':key==='draft'?'draft':'off')+'"><i></i>'+status+'</span></td><td class="ops">'+ops.join(' ')+'</td></tr>');
   }
@@ -180,7 +187,7 @@ function tableRows(){
 }
 function drawer(mode,title,body,footer=''){
   currentEdit=mode;showNotes();const host=$('#editorHost');host.hidden=false;
-  host.innerHTML='<div class="pe-overlay"><section class="pe-panel" role="dialog" aria-label="'+esc(title)+'"><header class="pe-header"><div><h2>'+title+'</h2><p>产品型号 <b>V3 Pro</b></p></div><button class="pe-close" aria-label="关闭抽屉">×</button></header><div class="pe-body">'+body+'</div><footer class="pe-footer"><div class="drawer-error" role="alert"></div><div class="pe-footer-row"><div></div><div class="pe-actions"><button class="pe-close-btn">取消</button>'+footer+'</div></div></footer></section></div>';$('.pe-close').focus({preventScroll:true});return host;
+  host.innerHTML='<div class="pe-overlay"><section class="pe-panel" role="dialog" aria-label="'+esc(title)+'"><header class="pe-header"><div><h2>'+title+'</h2><p>产品型号 <b>V3 Pro</b></p></div><button class="pe-close" aria-label="关闭抽屉">×</button></header><div class="pe-body">'+body+'</div><footer class="pe-footer"><div class="drawer-error" role="alert"></div><div class="pe-footer-row"><div></div><div class="pe-actions"><button class="pe-close-btn">'+(mode==='detail'?'关闭':'取消')+'</button>'+footer+'</div></div></footer></section></div>';$('.pe-close').focus({preventScroll:true});return host;
 }
 function closeEditor(){currentEdit='';$('#editorHost').hidden=true;$('#editorHost').replaceChildren();render();}
 function drawerError(e){const box=$('.drawer-error');if(box)box.textContent=e.message||String(e);else toast(e.message||String(e));}
@@ -211,11 +218,12 @@ function openUpload(){
   };
 }
 function openDetail(id){
-  const r=state.records.find(x=>x.id===id),p=r.draft||r.live||r.archived;
-  const input=(key,arr)=>'<input type="text" id="'+key+'" value="'+esc((arr||[]).join('，'))+'" placeholder="留空不限，例如 ≥2，≤4，=7">';
-  drawer('detail','语言包详情',section('包信息','<p>'+esc(p.name)+' · '+esc(p.id)+'</p><p>'+esc(labels[p.lang])+' · v'+esc(p.version)+'</p><p>来源语言：'+esc(p.langs.map(l=>labels[l]).join('、'))+'</p><details><summary>纯资源 · '+p.file.size+' B · SHA-256</summary><code>'+esc(p.file.checksum)+'</code></details>')+section('适配条件',field('固件版本',input('editFw',p.fw))+field('硬件版本',input('editHw',p.hw))+'<p>上下限合为一个范围，另列的等值版本也可命中。</p>',2),'<button id="saveEdit" class="pe-primary">保存草稿</button>');
-  const rules=id=>{const t=$(id).value.trim();const a=t?t.split(/[,，、]/).map(v=>v.trim()):[];Engine.parseAxis(a);return a;};
-  $('#saveEdit').onclick=async()=>{try{const fw=rules('#editFw'),hw=rules('#editHw');await change(s=>{const rec=s.records.find(x=>x.id===id);if(!rec||JSON.stringify(rec)!==JSON.stringify(r))throw Error('记录已变化，请重新打开。');rec.draft={...p,fw,hw};});closeEditor();toast('草稿已保存');}catch(e){drawerError(e);}};
+  const record=state.records.find(r=>r.id===id);
+  const pkg=record.live||record.archived||record.draft;
+  const stateLabel=record.live?'已发布':record.archived?'已下线':'未发布草稿';
+  const info='<p>'+esc(pkg.name)+' · '+esc(pkg.id)+'</p><p>'+esc(labels[pkg.lang])+' · v'+esc(pkg.version)+' · '+stateLabel+'</p><p>来源语言：'+esc(pkg.langs.map(l=>labels[l]).join('、'))+'</p><details><summary>纯资源 · '+pkg.file.size+' B · SHA-256</summary><code>'+esc(pkg.file.checksum)+'</code></details>';
+  const conditions='<p>固件版本：'+esc(Engine.describe(pkg.fw))+'</p><p>硬件版本：'+esc(Engine.describe(pkg.hw))+'</p>';
+  drawer('detail','语言包详情',section('包信息',info)+section('包内适配条件',conditions,2));
 }
 function openFirmware(){
   drawer('firmware','固件配置 · 语言包',section('固件语言包配置',field('实际运行固件','<select id="fwRecord"><option>1.5</option><option>2</option><option value="1">1（历史固件）</option></select>')+field('是否同步更新语言包','<select id="fwSync"><option value="1">开启</option><option value="0">关闭</option></select>')+field('固件支持的最低语言包版本','<input type="text" id="fwMin" placeholder="例如 2.5">')),'<button id="saveFw" class="pe-primary">保存</button>');
@@ -238,6 +246,7 @@ function simulate(path,updateRequested=false){
   const render=(note,buttons='',payload=null)=>{
     box.innerHTML='<h2>查询结果</h2><p class="callout">'+esc(note)+'</p>'+buttons+
       '<h3>固件信息</h3><pre class="payload">'+esc(JSON.stringify(config?{syncLanguagePackage:config.sync,minimumPackageVersion:min||null}:{reason:'无法定位实际固件'},null,2))+'</pre>'+
+      (payload?.matchedRule?'<h3>本次命中条件</h3><p>'+esc(payload.matchedRule)+'</p>':'')+
       (payload?'<h3>语言包查询响应</h3><pre class="payload">'+esc(JSON.stringify(payload,null,2))+'</pre>':'');
   };
   const button=(id,text)=>'<button class="btn" id="'+id+'">'+text+'</button> ';
@@ -273,7 +282,7 @@ async function recordAction(kind,id){
     }else if(kind==='offline'){
       if(!r.live)throw Error('该包当前未发布。');r.archived=r.live;r.live=null;s.revision++;
     }else if(kind==='remove'){
-      if(!r.draft)throw Error('没有可删除的草稿。');if(r.live||r.archived)r.draft=null;else s.records=s.records.filter(x=>x.id!==id);
+      if(!r.draft||r.live||r.archived)throw Error('仅可删除从未发布的草稿。');s.records=s.records.filter(x=>x.id!==id);
     }
   });
   render();toast({publish:'已发布',offline:'已下线',remove:'草稿已移除'}[kind]);
@@ -291,7 +300,7 @@ document.addEventListener('click',async e=>{
     else if(b.dataset.act==='publish')await recordAction('publish',b.dataset.id);
     else if(b.dataset.act){
       const id=b.dataset.id,kind=b.dataset.act,rec=state.records.find(r=>r.id===id);
-      const label=kind==='offline'?'下线语言包':rec.live||rec.archived?'放弃草稿修改':'删除未发布语言包';
+      const label=kind==='offline'?'下线语言包':'删除未发布语言包';
       pendingAction={id,kind,expected:JSON.stringify(rec)};$('#confirm h3').textContent=label;$('#takeOffline').textContent='确认'+(kind==='offline'?'下线':'移除');$('#confirmText').textContent=label+' '+id+'？';$('#confirm').showModal();
     }else if(b.id==='cancel'){$('#confirm').close();pendingAction=null;}
     else if(b.id==='takeOffline'){const a=pendingAction;$('#confirm').close();pendingAction=null;if(a&&JSON.stringify(state.records.find(r=>r.id===a.id))===a.expected)await recordAction(a.kind,a.id);else toast('记录已变化，请重试');}

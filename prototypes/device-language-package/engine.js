@@ -26,10 +26,17 @@ const Engine = (() => {
     if(axis.lower && axis.upper && compare(axis.lower,axis.upper)>0) throw Error('适配范围的下限高于上限。');
     return axis;
   }
-  function axisMatch(value,conditions){
+  function matchedConditions(value,conditions){
     const {lower,upper,points}=parseAxis(conditions);
-    if(!lower&&!upper&&!points.length) return true;
-    return points.some(v=>compare(v,value)===0) || Boolean((lower||upper)&&(!lower||compare(value,lower)>=0)&&(!upper||compare(value,upper)<=0));
+    if(!lower&&!upper&&!points.length) return ['不限'];
+    const matches=[];
+    if((lower||upper)&&(!lower||compare(value,lower)>=0)&&(!upper||compare(value,upper)<=0)){
+      if(lower&&upper) matches.push('区间 '+lower+' 至 '+upper);
+      else matches.push(lower?'下限 ≥ '+lower:'上限 ≤ '+upper);
+    }
+    const point=points.find(v=>compare(v,value)===0);
+    if(point!==undefined) matches.push('指定版本 '+point);
+    return matches;
   }
   function describe(conditions){
     const {lower,upper,points}=parseAxis(conditions);
@@ -43,11 +50,17 @@ const Engine = (() => {
     if(!known.includes(q.lang)) return fail('目标语言不支持');
     const live=state.records.map(r=>r.live).filter(p=>p&&p.model===q.model&&p.lang===q.lang);
     if(!live.length) return fail(state.history.includes(q.model+'|'+q.lang)?'当前无可用发布包':'当前产品该语言从未发布');
-    const hits=live.filter(p=>axisMatch(q.fw,p.fw)&&axisMatch(q.hw,p.hw)).sort((a,b)=>compare(b.version,a.version));
+    const hits=[];
+    for(const pkg of live){
+      const fw=matchedConditions(q.fw,pkg.fw),hw=matchedConditions(q.hw,pkg.hw);
+      if(fw.length&&hw.length) hits.push({pkg,fw,hw});
+    }
+    hits.sort((a,b)=>compare(b.pkg.version,a.pkg.version));
     if(!hits.length) return fail('已发布包均不适配');
-    const p=hits[0];
+    const {pkg:p,fw,hw}=hits[0];
     if(!p.file?.url||!p.file?.checksum||!p.file?.size) return fail('生效资源异常');
-    return {ok:true,pkg:p,matching:hits.map(p=>p.id),rule:'固件 '+describe(p.fw)+'，硬件 '+describe(p.hw)};
+    const rule='固件 '+q.fw+' 命中'+fw.join('、')+'；硬件 '+q.hw+' 命中'+hw.join('、');
+    return {ok:true,pkg:p,matching:hits.map(hit=>hit.pkg.id),rule};
   }
-  return {version,packageVersion,compare,parseAxis,axisMatch,describe,query};
+  return {version,packageVersion,compare,parseAxis,describe,query};
 })();
