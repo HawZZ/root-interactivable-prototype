@@ -58,3 +58,4 @@ button.v3-card:hover{border-color:#a7b7f7;background:#fcfdff}button.v3-card:focu
 .v3-content:has(#workspace:not([hidden])){padding-top:0}
 .shell.hideNotes :is(.anchor,.pe-note){display:none}
 .shell.hideNotes .lit{outline:0}
+.shell.hideNotes:has(#editorHost:not([hidden])) #toggleNotes{left:12px;right:auto}

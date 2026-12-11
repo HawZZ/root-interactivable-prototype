@@ -116,3 +116,9 @@
   .pe-range-row [data-del-fw] {grid-area:1/3}
   .pe-range-row input[type=text] {padding-inline:4px}
 }
+
+button.fw-step{border:0;background:transparent;padding:0;font:inherit;cursor:pointer}
+.pe-section p,.pe-section code{overflow-wrap:anywhere}
+.drawer-error{color:#ad302b;margin-bottom:8px}
+#queryDialog .payload{overflow-wrap:anywhere;white-space:pre-wrap}
+#result h3{font-size:14px;margin:17px 0 6px}

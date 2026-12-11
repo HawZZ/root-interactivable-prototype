@@ -2,48 +2,142 @@
 const $ = (selector, root=document) => root.querySelector(selector);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const languageList=[['en','英语'],['fr','法语'],['de','德语'],['es','西班牙语'],['it','意大利语'],['pt','葡萄牙语'],['zh-Hans','简体中文'],['zh-Hant','繁体中文'],['ja','日语'],['ar','阿拉伯语'],['id','印尼语'],['th','泰语'],['ms','马来语'],['vi','越南语'],['ru','俄语'],['fil','菲律宾语'],['ko','韩语'],['nl','荷兰语']];
-const labels=Object.fromEntries(languageList), model='V3 Pro', storeKey='iot-language-package-workbench-v1';
-const seedPackage=(id,name,version,type,langs,fw,hw,priority)=>({id,model,name,version,type,langs,fw,hw,priority,file:{name:id+'-'+version+'.bin',size:158720+priority*1500,url:'demo://resources/'+id+'/'+version+'.bin',checksum:('713ce5f0'+id.slice(-2).padStart(2,'0')).repeat(7).slice(0,64)}});
-const range=(lo,hi,incHi=true)=>({kind:'range',lo,hi,incLo:true,incHi});
-function initialState(){
- const packs=[
- seedPackage('LP-01','西欧基础语言包','2.1.0','regional',['fr','de'],[range('1.2','2.0')],null,0),
- seedPackage('LP-02','法语 H2 专用包','1.1.0','single',['fr'],[{kind:'point',value:'1.5'}],['H2'],10),
- seedPackage('LP-03','亚太基础语言包','1.3.0','regional',['ja','zh-Hant','zh-Hans'],[range('1.2','1.5',false),{kind:'point',value:'1.8'}],['H1','H3'],0),
- seedPackage('LP-04','西班牙语资源包','1.0.0','single',['es'],null,null,0),
- seedPackage('LP-05','英语资源包','1.0.0','single',['en'],null,null,0)];
- return {revision:6,history:packs.filter((_,i)=>i!==3).flatMap(p=>p.langs.map(l=>model+'|'+l)),records:packs.map((p,i)=>({id:p.id,live:i<3?p:null,draft:i===3?p:null,archived:i===4?p:null}))};
-}
-function readState(){try{const raw=localStorage.getItem(storeKey);return raw?JSON.parse(raw):initialState()}catch{return initialState()}}
-let state=readState(), view='advanced', language='',statusFilter='',search='', selectedNote='',pendingOff='',currentEdit=null,dirtyQuery=false;
-const copy=x=>JSON.parse(JSON.stringify(x));
-const presentation=r=>r.draft||r.live||r.archived;
-const lives=()=>state.records.filter(r=>r.live).map(r=>r.live);
-let formQuery={model,lang:'fr',fw:'1.5',hw:'H2'}, lastResult=null;
-const fwText=fw=>fw===null?'不限':(fw||[]).map(Engine.formatFirmware).join(' 或 ')||'待配置';
-const fmtSize=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':n>=1024?(n/1024).toFixed(1)+' KB':n+' B';
+const labels=Object.fromEntries(languageList), model='V3 Pro', storeKey='iot-language-package-workbench-r15';
+const seedRecords=[
+  {
+    "id": "LP-01",
+    "live": {
+      "id": "LP-01",
+      "model": "V3 Pro",
+      "name": "西欧语言包",
+      "version": "2.0",
+      "lang": "fr",
+      "langs": [
+        "fr",
+        "de"
+      ],
+      "fw": [],
+      "hw": [],
+      "file": {
+        "url": "data:application/octet-stream;base64,U2FtcGxlIHJlc291cmNlOiBmciAyLjAK",
+        "size": 24,
+        "checksum": "3cb48f3bfd8aa8c8906033f5698fa2c15920963ea4e52f48483b012cd346f029"
+      }
+    }
+  },
+  {
+    "id": "LP-02",
+    "live": {
+      "id": "LP-02",
+      "model": "V3 Pro",
+      "name": "西欧语言包",
+      "version": "2.0",
+      "lang": "de",
+      "langs": [
+        "fr",
+        "de"
+      ],
+      "fw": [],
+      "hw": [],
+      "file": {
+        "url": "data:application/octet-stream;base64,U2FtcGxlIHJlc291cmNlOiBkZSAyLjAK",
+        "size": 24,
+        "checksum": "6ac95d2abaf775a73069e03a979d3011c0448c63d1d7fe7fae9dafa0ff527a4e"
+      }
+    }
+  },
+  {
+    "id": "LP-03",
+    "live": {
+      "id": "LP-03",
+      "model": "V3 Pro",
+      "name": "法语语言包",
+      "version": "2.10",
+      "lang": "fr",
+      "langs": [
+        "fr"
+      ],
+      "fw": [
+        "≥2",
+        "≤4",
+        "=7"
+      ],
+      "hw": [
+        "≥2",
+        "≤4",
+        "=7"
+      ],
+      "file": {
+        "url": "data:application/octet-stream;base64,U2FtcGxlIHJlc291cmNlOiBmciAyLjEwCg==",
+        "size": 25,
+        "checksum": "cfb55e396d1853a2bd0bb3f7522d59ba949967333b83d6666efd19356a0a4360"
+      }
+    }
+  },
+  {
+    "id": "LP-04",
+    "draft": {
+      "id": "LP-04",
+      "model": "V3 Pro",
+      "name": "西语语言包",
+      "version": "1.0",
+      "lang": "es",
+      "langs": [
+        "es"
+      ],
+      "fw": [],
+      "hw": [],
+      "file": {
+        "url": "data:application/octet-stream;base64,U2FtcGxlIHJlc291cmNlOiBlcyAxLjAK",
+        "size": 24,
+        "checksum": "0120bf22a31385c0e1bc9a3a03141bb290dda4892eb4721f3fc14e1813480deb"
+      }
+    }
+  },
+  {
+    "id": "LP-05",
+    "archived": {
+      "id": "LP-05",
+      "model": "V3 Pro",
+      "name": "英语语言包",
+      "version": "1.0",
+      "lang": "en",
+      "langs": [
+        "en"
+      ],
+      "fw": [],
+      "hw": [],
+      "file": {
+        "url": "data:application/octet-stream;base64,U2FtcGxlIHJlc291cmNlOiBlbiAxLjAK",
+        "size": 24,
+        "checksum": "320a2eb66e503cc1d476d61335bfa2e36b01d4733bdc7be2a37fc229f33b0600"
+      }
+    }
+  }
+];
+function initialState(){return {revision:1,nextId:6,history:['V3 Pro|fr','V3 Pro|de','V3 Pro|en'],firmware:{'1.5':{sync:true,min:'2.5'},'2':{sync:true,min:'2.5'}},records:structuredClone(seedRecords)};}
+function readState(){try{return JSON.parse(localStorage.getItem(storeKey))||initialState()}catch{return initialState()}}
+let state=readState(),view='advanced',currentEdit='',language='',search='',statusFilter='',selectedNote='',pendingAction=null;
+let formQuery={model,lang:'fr',fw:'1.5',hw:'2',current:'2.0'},lastResult=null;
+const lives=()=>state.records.flatMap(r=>r.live?[r.live]:[]);
 const lngOptions=()=>languageList.map(([k,v])=>'<option value="'+k+'">'+v+' · '+k+'</option>').join('');
-const anchor=i=>'<button class="anchor" aria-label="查看批注 '+i+'" data-jump="'+i+'">'+String(i).padStart(2,'0')+'</button>';
+const anchor=n=>'<button type="button" class="anchor" data-jump="'+n+'">'+n+'</button>';
 let toastTimer;
-function toast(msg){$('#toast').textContent=msg;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',2600)}
-function commit(next){try{localStorage.setItem(storeKey,JSON.stringify(next))}catch{return '浏览器未能保存这次变更，请检查本地存储。'}state=next;return ''}
-function runQuery(){
- return Engine.query(formQuery,{models:[model,'V3'],langs:languageList.map(l=>l[0]),live:lives(),history:state.history,revision:state.revision});
+function toast(msg){$('#toast').textContent=msg;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',2800)}
+async function change(fn){
+  const run=()=>{const next=readState();fn(next);localStorage.setItem(storeKey,JSON.stringify(next));state=next;lastResult=null;};
+  if(navigator.locks)await navigator.locks.request(storeKey,run);else run();
 }
 const notes={
- list:[['语言包列表','按名称、编号、覆盖语言和状态筛选。覆盖多个语言的同一文件只占一条记录。'],['适配范围','同一包的多个固件条件满足一个即可，硬件条件同时满足才会命中。例如「1.2 ≤ 版本 < 1.5」支持 1.2，不支持 1.5。'],['发布状态与操作','编辑线上包可保存独立草稿。发布或下线会更新配置版本，APP 查询读取最新已发布配置。']],
- query:[['四项请求参数','型号、目标语言、固件和硬件都必填。硬件选“不限”的包也要求设备传入硬件版本。'],['唯一命中结果','模型、语言和两类版本均匹配后，返回优先级数值最高的包。同级冲突在发布时阻止。'],['响应详情','成功时提供包 ID、下载资源、校验值与配置版本。失败返回原因，响应中没有下载地址。']],
- editor:[['包信息与资源','上传演示文件并选择包类型与覆盖语言。单语包仅选一种，大区包至少两种。'],['固件与硬件适配','可添加单个固件版本或版本范围。硬件版本可选「不限」，也可选「指定版本」并逐行添加单个版本。'],['草稿与发布','草稿保存后可继续修改。正式发布时验证文件、版本规则与同级重叠，失败保留编辑内容和当前线上包。']],
- advanced:[['新增入口 · 设备语言包','定位至第 8 张配置卡。前 7 项沿用开发环境 V3 Pro 的顺序和配置状态。点击第 8 张卡右侧箭头，进入语言包配置。']]
+ advanced:[['设备语言包入口','在音源管理下方进入。固件配置步骤可查看固件的同步开关与最低包版本。']],
+ list:[['单语言记录','多语言 ZIP 按语言拆分，可按语言、状态、名称或编号检索。'],['设备版本','固件、硬件同时适配。区间含端点，也可另列指定版本。空条件默认不限。'],['发布与替换','未发布草稿可删除并同版重传。下线后从 APP 查询撤出。']],
+ editor:[['上传解析','语言、包版本和适配条件来自包内配置。演示样包使用 config.json 和各语言的 .bin 资源。'],['适配范围','每个轴支持上下限和离散版本，空条件不限。'],['保存和生效','先按语言创建草稿，再单独发布。查询只读取生效配置。']],
+ firmware:[['固件配置','这两个字段随设备实际运行固件返回。开启同步时最低语言包版本必填。']]
 };
 function showNotes(){
- const ctx=currentEdit?'editor':view;
- const title={list:'新增子页 · 设备语言包',editor:'新增抽屉 · 编辑语言包',advanced:'现状对照 · 高级配置'}[ctx];
- const scope=ctx==='advanced'?'本期在「音源管理」之后追加一张入口卡。其余入口供视觉对照。':'复用高级配置子页的返回路径、表格和右侧抽屉样式。';
- $('#notes').innerHTML='<header><h2>原型批注</h2></header><div class="notes-context">'+title+'</div><p class="review-scope">'+scope+'</p>'+notes[ctx].map(([t,d],i)=>'<button class="note-card" data-pick="'+(i+1)+'"><b><em>'+('0'+(i+1))+'</em>'+t+'</b><small>'+d+'</small></button>').join('')+
- '<div class="review-tools"><strong>接口演示</strong><p>使用当前已发布配置，模拟 APP 的四字段请求。</p><button class="btn" id="openQuery">APP 查询模拟</button></div>'+
- '<details class="note-foot"><summary>现状来源与演示数据</summary><p>2026-12-07 对照 IoT Admin 开发环境 V3 Pro 的高级配置、耗材管理列表及「添加耗材」抽屉。<a href="https://iot-admin-dev.luteos.com/iot-product/detail/2041825749597954050?step=5" target="_blank" rel="noopener">查看现状页</a></p><p>包文件和地址为本地示例。18 种语言中，韩语和荷兰语用于演示补位。固件按点分数字比较。</p></details>';
- selectedNote='';
+ const ctx=currentEdit==='firmware'?'firmware':currentEdit?'editor':view;
+ const title={advanced:'产品详情 · 高级配置',list:'设备语言包',editor:'语言包配置',firmware:'固件配置'}[ctx];
+ $('#notes').innerHTML='<header><h2>原型批注</h2></header><div class="notes-context">'+title+'</div>'+notes[ctx].map(([t,d],i)=>'<button class="note-card" data-pick="'+(i+1)+'"><b><em>0'+(i+1)+'</em>'+t+'</b><small>'+d+'</small></button>').join('')+'<div class="review-tools"><strong>接口演示</strong><p>查询已发布语言包，核对固件同步要求。</p><button class="btn" id="openQuery">APP 查询模拟</button></div><details class="note-foot"><summary>演示说明</summary><p>配置仅保存在本浏览器。ZIP 格式和语言字典为演示样例，正式打包与存储方式由技术侧确认。</p></details>';
 }
 function highlight(num,fromProduct){
  if(fromProduct){$('.shell').classList.remove('hideNotes');$('#toggleNotes').setAttribute('aria-expanded','true')}
@@ -65,91 +159,152 @@ function render(){
  showNotes();
 }
 function listView(){
- $('#content').innerHTML='<section class="panel"><div class="filters" data-note="1"><input aria-label="搜索语言包" placeholder="搜索包名称或编号" id="search"><select aria-label="覆盖语言" id="langFilter"><option value="">全部语言</option>'+lngOptions()+'</select><select aria-label="发布状态" id="statusFilter"><option value="">全部状态</option><option>已发布</option><option>草稿</option><option>已下线</option></select>'+anchor(1)+'<div class="grow"></div><button class="btn primary" id="create">新增语言包</button></div><div class="tablewrap"><table><thead><tr><th>语言包 / 包版本</th><th>包类型</th><th>覆盖语言</th><th data-note="2">固件适配 '+anchor(2)+'</th><th>硬件适配</th><th>优先级</th><th>状态</th><th data-note="3">操作 '+anchor(3)+'</th></tr></thead><tbody id="rows"></tbody></table></div><div class="tablefoot" id="count"></div></section>';
- $('#search').value=search;$('#langFilter').value=language;$('#statusFilter').value=statusFilter;tableRows();
+  $('#content').innerHTML='<section class="panel"><div class="filters" data-note="1"><input id="search" placeholder="搜索包名称或编号" aria-label="搜索语言包"><select id="langFilter" aria-label="语言"><option value="">全部语言</option>'+lngOptions()+'</select><select id="statusFilter" aria-label="状态"><option value="">全部状态</option><option>已发布</option><option>草稿</option><option>已下线</option></select>'+anchor(1)+'<div class="grow"></div><button class="btn primary" id="create">上传语言包</button></div><div class="tablewrap"><table><thead><tr><th>语言包 / 包版本</th><th>语言</th><th data-note="2">固件适配 '+anchor(2)+'</th><th>硬件适配</th><th>状态</th><th data-note="3">操作 '+anchor(3)+'</th></tr></thead><tbody id="rows"></tbody></table></div><div class="tablefoot" id="count"></div></section>';
+  $('#search').value=search;$('#langFilter').value=language;$('#statusFilter').value=statusFilter;tableRows();
 }
+const action=(text,key,id)=>'<button class="linkbtn" data-act="'+key+'" data-id="'+esc(id)+'">'+text+'</button>';
 function tableRows(){
- const sourceByFilter={'已发布':['live'],'草稿':['draft'],'已下线':['archived']};
- const display=state.records.flatMap(r=>{
-   const source=(sourceByFilter[statusFilter]||['live','draft','archived']).find(k=>{
-     const p=r[k];
-     return p && (p.name+' '+p.id).toLowerCase().includes(search.toLowerCase()) && (!language||p.langs.includes(language));
-   });
-   return source?[{r,p:r[source],source}]:[];
- });
- $('#rows').innerHTML=display.map(({r,p,source})=>{const st=source==='live'?(r.draft?'已发布 · 有草稿':'已发布'):source==='draft'?'草稿':'已下线';return '<tr><td><div class="pkg"><span class="pkg-icon '+(p.type==='single'?'single':'')+'">'+(p.type==='single'?'单':'区')+'</span><div><b>'+esc(p.name||'未命名语言包')+'</b><small class="sub mono">'+esc(p.id)+' · v'+esc(p.version||'—')+'</small></div></div></td><td>'+(p.type==='single'?'单语包':'大区包')+'</td><td>'+p.langs.map(l=>'<span class="pill" title="'+esc(l)+'">'+esc(labels[l]||l)+'</span>').join('')+'</td><td class="mono">'+esc(fwText(p.fw))+'</td><td class="mono">'+esc(p.hw===null?'不限':p.hw.map(v=>'= '+v).join(' 或 ')||'待配置')+'</td><td class="mono">'+esc(p.priority)+'</td><td><span class="status '+(source==='live'?'':source==='draft'?'draft':'off')+'"><i></i>'+st+'</span></td><td class="ops"><button class="linkbtn" data-edit="'+esc(r.id)+'">编辑</button> '+(source==='live'?'<button class="linkbtn" data-off="'+esc(r.id)+'">下线</button>':'')+'</td></tr>'}).join('')||'<tr><td colspan="8" class="empty">没有符合筛选条件的语言包</td></tr>';
- $('#count').textContent='共 '+display.length+' 个语言包';
+  const keys={'草稿':['draft'],'已发布':['live'],'已下线':['archived']};
+  const rows=[];
+  for(const r of state.records){
+    const key=(keys[statusFilter]||['live','draft','archived']).find(k=>r[k]&&(!language||r[k].lang===language)&&(r[k].name+' '+r.id).toLowerCase().includes(search.toLowerCase()));
+    if(!key)continue;
+    const p=r[key],status={live:r.draft?'已发布 · 有草稿':'已发布',archived:'已下线',draft:'草稿'}[key];
+    const ops=[action('详情 / 编辑','detail',r.id)];
+    if(r.draft||(!r.live&&r.archived))ops.push(action(r.archived&&!r.draft?'重新发布':'发布草稿','publish',r.id));
+    if(r.draft)ops.push(action(r.live||r.archived?'放弃修改':'删除草稿','remove',r.id));
+    if(r.live)ops.push(action('下线','offline',r.id));
+    rows.push('<tr><td><b>'+esc(p.name)+'</b><small class="sub mono">'+esc(r.id)+' · v'+esc(p.version)+'</small></td><td>'+esc(labels[p.lang])+'</td><td>'+esc(Engine.describe(p.fw))+'</td><td>'+esc(Engine.describe(p.hw))+'</td><td><span class="status '+(key==='live'?'':key==='draft'?'draft':'off')+'"><i></i>'+status+'</span></td><td class="ops">'+ops.join(' ')+'</td></tr>');
+  }
+  $('#rows').innerHTML=rows.join('')||'<tr><td colspan="6" class="empty">没有符合条件的语言包</td></tr>';$('#count').textContent='共 '+rows.length+' 个语言包';
 }
-function queryView(){
- $('#queryBody').innerHTML='<div class="query"><form class="panel" id="queryForm" data-note="1"><h2>请求参数</h2><label>产品型号<input id="qmodel" list="models"></label><datalist id="models"><option>V3 Pro</option><option>V3</option></datalist><label>目标语言<input id="qlang" list="qlangs"></label><datalist id="qlangs">'+lngOptions()+'</datalist><label>当前固件版本<input id="qfw" placeholder="例如 1.5"></label><label>当前硬件版本<input id="qhw" placeholder="例如 H2"></label><button type="submit" class="btn primary">模拟查询</button></form><section class="panel" id="result"></section></div>';
- for(const k of ['model','lang','fw','hw'])$('#q'+k).value=formQuery[k];
- // Numbered specification buttons do not submit the request.
- resultView();
+function drawer(mode,title,body,footer=''){
+  currentEdit=mode;showNotes();const host=$('#editorHost');host.hidden=false;
+  host.innerHTML='<div class="pe-overlay"><section class="pe-panel" role="dialog" aria-label="'+esc(title)+'"><header class="pe-header"><div><h2>'+title+'</h2><p>产品型号 <b>V3 Pro</b></p></div><button class="pe-close" aria-label="关闭抽屉">×</button></header><div class="pe-body">'+body+'</div><footer class="pe-footer"><div class="drawer-error" role="alert"></div><div class="pe-footer-row"><div></div><div class="pe-actions"><button class="pe-close-btn">取消</button>'+footer+'</div></div></footer></section></div>';$('.pe-close').focus({preventScroll:true});return host;
 }
-function resultView(){
- const box=$('#result');if(!box)return;
- const head='<h2 data-note="2">查询结果</h2>';
- if(!lastResult||dirtyQuery){box.innerHTML=head+'<div class="empty-query">点击「模拟查询」，查看当前已发布配置的命中结果。</div><div data-note="3">响应详情</div>';return}
- const r=lastResult,p=r.pkg;
- const row=(k,v)=>'<div class="resultrow"><span>'+k+'</span><span>'+esc(v)+'</span></div>';
- const payload=r.ok?{model:formQuery.model,language:formQuery.lang,packageId:p.id,version:p.version,type:p.type,languages:p.langs,priority:p.priority,matchedRule:r.rule,configVersion:state.revision,downloadUrl:p.file.url,fileSize:p.file.size,checksumAlgorithm:'SHA-256',checksum:p.file.checksum}:{reason:r.reason};
- box.innerHTML=head+'<div class="callout '+(r.ok?'':'failure')+'">'+(r.ok?'✓ 已命中　'+esc(p.name):'未获得可用包　·　'+esc(r.reason))+'</div>'+
- (r.ok?row('选中语言包',p.id+' · v'+p.version)+row('优先级',p.priority)+row('适配包',(r.matching||[p.id]).join('、'))+row('配置版本','r'+state.revision)+row('命中条件',r.rule||fwText(p.fw))+row('文件大小',fmtSize(p.file.size)):'')+
- '<div data-note="3"><details open><summary>模拟接口响应</summary><pre class="payload">'+esc(JSON.stringify(payload,null,2))+'</pre></details></div>';
+function closeEditor(){currentEdit='';$('#editorHost').hidden=true;$('#editorHost').replaceChildren();render();}
+function drawerError(e){const box=$('.drawer-error');if(box)box.textContent=e.message||String(e);else toast(e.message||String(e));}
+function section(title,body,n=1){return '<section class="pe-section" data-note="'+n+'"><h3>'+title+' '+anchor(n)+'</h3>'+body+'</section>';}
+function field(name,control){return '<label class="pe-field">'+name+control+'</label>';}
+function download(url,name){const a=document.createElement('a');a.href=url;a.download=name;a.click();}
+function openUpload(){
+  const host=drawer('upload','上传语言包',section('选择 ZIP 文件','<input type="file" accept=".zip" id="archive"><p>从包内读取语言、版本及适配条件。示例：Language+3.0+20261211.zip</p><button id="useSample">载入演示样包</button> <button id="getSample">下载样包</button>')+section('解析结果','<div id="preview">请选择文件。</div>',2),'<button id="createDraft" class="pe-primary" disabled>创建草稿</button>');
+  const sample=()=>Archive.sample({version:'3.0',languages:['fr','de'],firmware:['≥2','≤4','=7'],hardware:[]});
+  let parsed=[],serial=0;
+  async function select(file){
+    const seq=++serial;parsed=[];$('#createDraft').disabled=true;$('#preview').textContent='正在解析…';$('.drawer-error').textContent='';
+    try{
+      const packs=await Archive.parse(file,Object.keys(labels));if(seq!==serial||!host.contains(preview))return;
+      parsed=packs;preview.innerHTML='<b>'+esc(file.name)+'</b>'+packs.map(p=>'<p>'+esc(labels[p.lang])+' · v'+esc(p.version)+'<br>固件 '+esc(Engine.describe(p.fw))+'　硬件 '+esc(Engine.describe(p.hw))+'<br>纯资源 '+p.file.size+' B</p>').join('');$('#createDraft').disabled=false;
+    }catch(e){if(seq===serial&&host.contains(preview)){preview.textContent='未创建记录';drawerError(e);}}
+  }
+  const preview=$('#preview');$('#archive').onchange=e=>{if(e.target.files[0])select(e.target.files[0]);};
+  $('#useSample').onclick=()=>select(sample());
+  $('#getSample').onclick=()=>{const f=sample(),url=URL.createObjectURL(f);download(url,f.name);setTimeout(()=>URL.revokeObjectURL(url),5000);};
+  $('#createDraft').onclick=async()=>{
+    try{await change(s=>{
+      for(const p of parsed)for(const record of s.records)for(const x of [record.draft,record.live,record.archived]){
+        if(x&&x.model===p.model&&x.lang===p.lang&&!Engine.compare(x.version,p.version))throw Error(labels[p.lang]+' '+p.version+' 已存在。整批未创建。');
+      }
+      for(const p of parsed){const id='LP-'+String(s.nextId++).padStart(2,'0');s.records.push({id,draft:{...p,id}});}
+    });closeEditor();toast('已按语言创建 '+parsed.length+' 个草稿');}catch(e){drawerError(e);}
+  };
 }
-function closeEditor(){currentEdit=null;$('#editorHost').hidden=true;$('#editorHost').replaceChildren();render()}
-function openEditor(id){
- const r=state.records.find(x=>x.id===id);
- const num=Math.max(0,...state.records.map(x=>Number(x.id.slice(3))||0))+1;
- const p=r?copy(presentation(r)):{id:'LP-'+String(num).padStart(2,'0'),name:'',model,version:'',type:'single',langs:language?[language]:[],priority:0,fw:null,hw:null,file:null};
- currentEdit=p.id;showNotes();const host=$('#editorHost');host.hidden=false;
- PackageEditor.open(host,{pkg:p,languages:languageList,requireDraft:!!(r?.live&&!r.draft),onAnchor:n=>highlight(n,true),onClose:closeEditor,onSave:pkg=>save(pkg,false),onPublish:pkg=>save(pkg,true)});
+function openDetail(id){
+  const r=state.records.find(x=>x.id===id),p=r.draft||r.live||r.archived;
+  const input=(key,arr)=>'<input type="text" id="'+key+'" value="'+esc((arr||[]).join('，'))+'" placeholder="留空不限，例如 ≥2，≤4，=7">';
+  drawer('detail','语言包详情',section('包信息','<p>'+esc(p.name)+' · '+esc(p.id)+'</p><p>'+esc(labels[p.lang])+' · v'+esc(p.version)+'</p><p>来源语言：'+esc(p.langs.map(l=>labels[l]).join('、'))+'</p><details><summary>纯资源 · '+p.file.size+' B · SHA-256</summary><code>'+esc(p.file.checksum)+'</code></details>')+section('适配条件',field('固件版本',input('editFw',p.fw))+field('硬件版本',input('editHw',p.hw))+'<p>上下限合为一个范围，另列的等值版本也可命中。</p>',2),'<button id="saveEdit" class="pe-primary">保存草稿</button>');
+  const rules=id=>{const t=$(id).value.trim();const a=t?t.split(/[,，、]/).map(v=>v.trim()):[];Engine.parseAxis(a);return a;};
+  $('#saveEdit').onclick=async()=>{try{const fw=rules('#editFw'),hw=rules('#editHw');await change(s=>{const rec=s.records.find(x=>x.id===id);if(!rec||JSON.stringify(rec)!==JSON.stringify(r))throw Error('记录已变化，请重新打开。');rec.draft={...p,fw,hw};});closeEditor();toast('草稿已保存');}catch(e){drawerError(e);}};
 }
-function save(pkg,publish){
- const next=copy(state);
- let rec=next.records.find(r=>r.id===pkg.id);
- if(!rec){rec={id:pkg.id,live:null,draft:null,archived:null};next.records.push(rec)}
- if(publish){
- const error=Engine.validate(pkg)||Engine.conflict(pkg,lives());if(error)return error;
- if(JSON.stringify(rec.live)!==JSON.stringify(pkg)){next.revision++;rec.live=copy(pkg);next.history=[...new Set([...next.history,...pkg.langs.map(l=>pkg.model+'|'+l)])]}
- rec.draft=null;rec.archived=null;
- }else rec.draft=copy(pkg);
- const err=commit(next);if(err)return err;dirtyQuery=true;closeEditor();toast(publish?'发布成功，查询已使用最新配置':'草稿已保存');return '';
+function openFirmware(){
+  drawer('firmware','固件配置 · 语言包',section('固件语言包配置',field('实际运行固件','<select id="fwRecord"><option>1.5</option><option>2</option><option value="1">1（历史固件）</option></select>')+field('是否同步更新语言包','<select id="fwSync"><option value="1">开启</option><option value="0">关闭</option></select>')+field('固件支持的最低语言包版本','<input type="text" id="fwMin" placeholder="例如 2.5">')),'<button id="saveFw" class="pe-primary">保存</button>');
+  const read=()=>{const c=state.firmware[$('#fwRecord').value];$('#fwSync').value=c?.sync?'1':'0';$('#fwMin').value=c?.min||'';};
+  $('#fwRecord').onchange=read;read();$('#saveFw').onclick=async()=>{try{const key=$('#fwRecord').value,sync=$('#fwSync').value==='1',min=$('#fwMin').value.trim();if((min&&!Engine.packageVersion(min))||(sync&&!min))throw Error('开启同步时须填写合法的最低包版本，每段为 0 到 255。');await change(s=>{s.firmware[key]={sync,min};});closeEditor();toast('已保存固件配置');}catch(e){drawerError(e);}};
 }
-function offline(id){
- const next=copy(state),r=next.records.find(r=>r.id===id);if(!r?.live)return;
- r.archived=r.live;r.live=null;next.revision++;const error=commit(next);
- if(error){toast(error);return}dirtyQuery=true;render();toast('语言包已下线');
+function openQuery(){
+  $('#queryBody').innerHTML='<div class="query"><form class="panel" id="queryForm"><h2>请求参数</h2>'+[['model','产品型号'],['lang','指定语言'],['fw','实际固件版本'],['hw','硬件版本'],['current','当前语言包版本（首次安装留空）']].map(([k,n])=>field(n,'<input id="q'+k+'" value="'+esc(formQuery[k])+'">')).join('')+field('调用场景','<select id="path"><option value="manual">手动选择语言</option><option value="ota">OTA 成功后</option><option value="entry">再次进入设备控制页</option></select>')+'<button class="btn primary">模拟查询</button></form><section class="panel" id="result"><h2>查询结果</h2><p>提交设备信息以查看固件要求和语言包。</p></section></div>';
+  $('#queryDialog').showModal();
+  const form=$('#queryForm');form.oninput=()=>{$('#result').textContent='请求已更改，请重新查询。';};
+  form.onsubmit=e=>{e.preventDefault();for(const k of Object.keys(formQuery))formQuery[k]=$('#q'+k).value.trim();simulate($('#path').value);};
 }
-document.addEventListener('click',e=>{
- const el=e.target.closest('button');if(!el)return;
- if(el.id==='advanced'||el.id==='enter'){
-   if(currentEdit)closeEditor();
-   view=el.id==='enter'?'list':'advanced';render();
-   const scroller=$('#productScroll');
-   if(scroller)scroller.scrollTop=0;
-   return;
- }
- if(el.id==='openQuery'){queryView();$('#queryDialog').showModal();return}
- if(el.id==='closeQuery'){$('#queryDialog').close();return}
- if(el.id==='create'||el.dataset.edit){openEditor(el.dataset.edit);return}
- if(el.dataset.off){const r=state.records.find(x=>x.id===el.dataset.off);pendingOff=r.id;$('#confirmText').textContent='下线「'+r.live.name+'」后，APP 将重新匹配其余已发布语言包。';$('#confirm').showModal();return}
- if(el.id==='takeOffline'||el.id==='cancel'){$('#confirm').close();if(el.id==='takeOffline')offline(pendingOff);pendingOff='';return}
- if(el.dataset.jump){highlight(el.dataset.jump,true);return}
- if(el.dataset.pick){highlight(el.dataset.pick,false);return}
- if(el.id==='toggleNotes'){const hidden=$('.shell').classList.toggle('hideNotes');el.setAttribute('aria-expanded',String(!hidden))}
+function simulate(path,updateRequested=false){
+  const q=formQuery,r=Engine.query(q,state,Object.keys(labels)),box=$('#result');
+  const key=Engine.version(q.fw)&&['1','1.5','2'].find(v=>Engine.compare(v,q.fw)===0);
+  const config=q.model===model&&key?(state.firmware[key]||{sync:false,min:''}):null;
+  const min=config?.min;
+  const currentLow=!!(min&&Engine.packageVersion(q.current)&&Engine.compare(q.current,min)<0);
+  const candidateLow=!!(r.ok&&min&&Engine.compare(r.pkg.version,min)<0);
+  const render=(note,buttons='',payload=null)=>{
+    box.innerHTML='<h2>查询结果</h2><p class="callout">'+esc(note)+'</p>'+buttons+
+      '<h3>固件信息</h3><pre class="payload">'+esc(JSON.stringify(config?{syncLanguagePackage:config.sync,minimumPackageVersion:min||null}:{reason:'无法定位实际固件'},null,2))+'</pre>'+
+      (payload?'<h3>语言包查询响应</h3><pre class="payload">'+esc(JSON.stringify(payload,null,2))+'</pre>':'');
+  };
+  const button=(id,text)=>'<button class="btn" id="'+id+'">'+text+'</button> ';
+  if(!r.ok&&r.reason==='请求参数错误'){render(r.reason,'',{reason:r.reason});return;}
+  if(path!=='manual'&&!updateRequested){
+    if(!config){render('固件信息未取得，暂缓升级。');return;}
+    if(currentLow){
+      render('当前语言包 '+q.current+' 低于固件最低要求 '+min+'。是否立即升级？',button('now','立即升级')+button('later','延后'));
+      $('#now').onclick=()=>simulate(path,true);$('#later').onclick=()=>{render('已延后。下次进入设备控制页将重新校验。',button('again','模拟再次进入'));$('#again').onclick=()=>simulate('entry');};return;
+    }
+    if(path==='entry'||!config.sync||q.current){render(q.current?'当前无需升级提醒。':'当前没有已装版本可作低版本提醒。');return;}
+  }
+  if(!r.ok){render(r.reason,'',{reason:r.reason});return;}
+  const p=r.pkg,payload={model:p.model,language:p.lang,packageId:p.id,version:p.version,type:p.langs.length>1?'多语':'单语',sourceLanguages:p.langs,matchedRule:r.rule,configVersion:state.revision,downloadUrl:p.file.url,fileSize:p.file.size,checksumAlgorithm:'SHA-256',checksum:p.file.checksum};
+  const downloadButton=button('getPure','下载纯语言包');
+  function ready(note){render(note,downloadButton,payload);$('#getPure').onclick=()=>download(p.file.url,p.lang+'-'+p.version+'.bin');}
+  if(!config){render('已找到适配包；实际固件配置未取得，暂缓安装。','',payload);return;}
+  if(path==='manual'&&candidateLow){
+    render('可用'+labels[p.lang]+'包为 '+p.version+'，低于当前固件要求的 '+min+'。是否继续安装？',button('agree','继续安装')+button('skip','取消'),payload);
+    $('#agree').onclick=()=>ready('已确认本次手动选择，可下载该包。');$('#skip').onclick=()=>render('本次安装已取消。','',payload);
+  }else if(candidateLow){render('最高适配包低于固件最低版本，本次升级结束。','',payload);}
+  else ready('已命中 '+p.id+' · '+labels[p.lang]+' '+p.version);
+}
+async function recordAction(kind,id){
+  const before=state.records.find(r=>r.id===id);
+  if(!before)return;
+  await change(s=>{
+    const r=s.records.find(x=>x.id===id);if(!r||JSON.stringify(r)!==JSON.stringify(before))throw Error('记录已变化，请刷新后重试。');
+    if(kind==='publish'){
+      const p=r.draft||r.archived;if(!p)throw Error('没有待发布的版本。');
+      if(JSON.stringify(r.live)!==JSON.stringify(p))s.revision++;
+      r.live=p;r.draft=null;r.archived=null;const key=p.model+'|'+p.lang;if(!s.history.includes(key))s.history.push(key);
+    }else if(kind==='offline'){
+      if(!r.live)throw Error('该包当前未发布。');r.archived=r.live;r.live=null;s.revision++;
+    }else if(kind==='remove'){
+      if(!r.draft)throw Error('没有可删除的草稿。');if(r.live||r.archived)r.draft=null;else s.records=s.records.filter(x=>x.id!==id);
+    }
+  });
+  render();toast({publish:'已发布',offline:'已下线',remove:'草稿已移除'}[kind]);
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  try{
+    if(b.id==='enter'||b.id==='advanced'){view=b.id==='enter'?'list':'advanced';render();$('#productScroll').scrollTop=0;}
+    else if(b.id==='firmwareStep')openFirmware();
+    else if(b.id==='create')openUpload();
+    else if(b.matches('.pe-close,.pe-close-btn'))closeEditor();
+    else if(b.id==='openQuery')openQuery();
+    else if(b.id==='closeQuery')$('#queryDialog').close();
+    else if(b.dataset.act==='detail')openDetail(b.dataset.id);
+    else if(b.dataset.act==='publish')await recordAction('publish',b.dataset.id);
+    else if(b.dataset.act){
+      const id=b.dataset.id,kind=b.dataset.act,rec=state.records.find(r=>r.id===id);
+      const label=kind==='offline'?'下线语言包':rec.live||rec.archived?'放弃草稿修改':'删除未发布语言包';
+      pendingAction={id,kind,expected:JSON.stringify(rec)};$('#confirm h3').textContent=label;$('#takeOffline').textContent='确认'+(kind==='offline'?'下线':'移除');$('#confirmText').textContent=label+' '+id+'？';$('#confirm').showModal();
+    }else if(b.id==='cancel'){$('#confirm').close();pendingAction=null;}
+    else if(b.id==='takeOffline'){const a=pendingAction;$('#confirm').close();pendingAction=null;if(a&&JSON.stringify(state.records.find(r=>r.id===a.id))===a.expected)await recordAction(a.kind,a.id);else toast('记录已变化，请重试');}
+    else if(b.dataset.jump)highlight(b.dataset.jump,true);
+    else if(b.dataset.pick)highlight(b.dataset.pick,false);
+    else if(b.id==='toggleNotes'){const hidden=$('.shell').classList.toggle('hideNotes');b.setAttribute('aria-expanded',String(!hidden));}
+  }catch(err){drawerError(err);}
 });
-document.addEventListener('input',e=>{
- if(e.target.id==='search'){search=e.target.value;tableRows()}
- if(e.target.closest('#queryForm')&&e.target.id.startsWith('q')){formQuery[e.target.id.slice(1)]=e.target.value;dirtyQuery=true;resultView()}
-});
-document.addEventListener('change',e=>{
- if(e.target.id==='langFilter'){language=e.target.value;tableRows()}
- if(e.target.id==='statusFilter'){statusFilter=e.target.value;tableRows()}
-});
-document.addEventListener('submit',e=>{if(e.target.id==='queryForm'){e.preventDefault();lastResult=runQuery();dirtyQuery=false;resultView()}});
-window.addEventListener('storage',e=>{if(e.key===storeKey){state=readState();dirtyQuery=true;if(currentEdit)closeEditor();else render();if($('#queryDialog')?.open)resultView();toast('已同步其他窗口的配置')}});
-new ResizeObserver(()=>{const w=$('#screen').clientWidth;document.documentElement.style.setProperty('--pane',w+'px');document.documentElement.style.setProperty('--scale',Math.min(1,w/1440))}).observe($('#screen'));
-if(innerWidth<=900){$('.shell').classList.add('hideNotes');$('#toggleNotes').setAttribute('aria-expanded','false')}
+document.addEventListener('input',e=>{if(e.target.id==='search'){search=e.target.value;tableRows();}});
+document.addEventListener('change',e=>{if(e.target.id==='langFilter'){language=e.target.value;tableRows();}if(e.target.id==='statusFilter'){statusFilter=e.target.value;tableRows();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&currentEdit&&!document.querySelector('dialog[open]'))closeEditor();});
+window.addEventListener('storage',e=>{if(e.key===storeKey){state=readState();if(currentEdit)closeEditor();else render();if($('#queryDialog').open)$('#result').textContent='配置已更新，请重新查询。';}});
+new ResizeObserver(()=>{const w=$('#screen').clientWidth;document.documentElement.style.setProperty('--pane',w+'px');document.documentElement.style.setProperty('--scale',Math.min(1,w/1440));}).observe($('#screen'));
+if(innerWidth<=900){$('.shell').classList.add('hideNotes');$('#toggleNotes').setAttribute('aria-expanded','false');}
 document.body.insertAdjacentHTML('beforeend','<dialog id="queryDialog" aria-label="APP 查询模拟"><header><div><small>原型工具</small><h2>APP 查询模拟</h2></div><button id="closeQuery" class="btn">关闭</button></header><div id="queryBody"></div></dialog>');
 render();
