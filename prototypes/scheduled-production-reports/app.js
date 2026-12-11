@@ -585,11 +585,15 @@
 
   function render() {
     document.querySelectorAll("[data-page]").forEach((button) => button.setAttribute("aria-current", String(button.dataset.page === state.page)));
-    $("#pageContent").innerHTML = state.page === "tasks" ? renderTasks() : state.page === "logic" ? renderLogic() : state.page === "templates" ? renderTemplates() : renderExceptions();
+    $("#pageContent").innerHTML = state.page === "orderReports" ? window.OrderReports.render() : state.page === "tasks" ? renderTasks() : state.page === "logic" ? renderLogic() : state.page === "templates" ? renderTemplates() : renderExceptions();
     renderDrawer();
     renderModal();
     renderAnnotations();
     renderMessagePreviewSlot();
+    if (state.page === "orderReports") {
+      $("#annotationContext").textContent = "订单与产品报告";
+      $("#annotationList").innerHTML = '<p>订单按判定时已登记的有效批次数量计算。首次达到 90% 即生成并推送一次，后续分母扩大或再次达标均不重推。原型中的「演示数据」按钮用于复验。</p><p>日报和周报只推飞书卡片。自动批次和订单报告同时走飞书与产品负责人邮件。演示数据与收件人只保存在本次页面会话。</p>';
+    }
   }
 
   function showToast(message, error) {

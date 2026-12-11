@@ -33,8 +33,9 @@
                 <button class="nav-item" type="button" data-page="tasks" aria-current="true">
                   <span class="nav-icon">▤</span><span>报告任务</span>
                 </button>
+                <button class="nav-item" type="button" data-page="orderReports" aria-current="false"><span class="nav-icon">▤</span><span>订单与产品报告</span></button>
                 <button class="nav-item" type="button" data-page="templates" aria-current="false">
-                  <span class="nav-icon">▦</span><span>四报告推送样式</span>
+                  <span class="nav-icon">▦</span><span>原报告推送样式</span>
                 </button>
                 <button class="nav-item" type="button" data-page="exceptions" aria-current="false">
                   <span class="nav-icon">↻</span><span>推送任务</span>
@@ -56,7 +57,7 @@
             <h2>原型批注</h2>
             <p id="annotationContext">报告任务 · 默认状态</p>
           </div>
-          <span class="annotation-badge">需求已共识</span>
+          <span class="annotation-badge">需求更新演示</span>
         </div>
         <div class="annotation-notice">黄色编号是批注锚点，不属于真实产测平台页面。所有记录均为虚构演示数据。</div>
         <div style="margin:10px 0"><button class="btn" type="button" data-page="logic" id="demoLogicLink">查看取数逻辑（演示辅助）</button></div>
@@ -95,6 +96,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="logic.js"></script>
+    <script src="order-reports.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
