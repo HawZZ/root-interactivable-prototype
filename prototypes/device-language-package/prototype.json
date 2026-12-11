@@ -2,7 +2,7 @@
   "id": "device-language-package",
   "path": "/prototypes/device-language-package/",
   "title": "设备语言包",
-  "summary": "在产品高级配置中管理设备语言包，配置适用的固件和硬件版本，验证发布、下线与设备命中结果。",
+  "summary": "上传 ZIP 后按语言拆包，管理版本与适配范围，模拟 APP 选包和固件升级提醒。",
   "productLine": "IoT Admin",
   "businessArea": "AIoT Platform",
   "surface": "web",
@@ -18,7 +18,7 @@
     "语言包发布",
     "设备命中"
   ],
-  "updatedAt": "2026-12-07T04:16:42Z",
+  "updatedAt": "2026-12-11T10:27:28+08:00",
   "lastPublisher": "HawZZ",
   "preview": {
     "mode": "auto"
