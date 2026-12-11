@@ -59,3 +59,12 @@ button.v3-card:hover{border-color:#a7b7f7;background:#fcfdff}button.v3-card:focu
 .shell.hideNotes :is(.anchor,.pe-note){display:none}
 .shell.hideNotes .lit{outline:0}
 .shell.hideNotes:has(#editorHost:not([hidden])) #toggleNotes{left:12px;right:auto}
+
+#notes .exception-notes{margin:18px 0 14px;border-top:1px solid var(--line)}
+.exception-notes h3{font-size:14px;margin:14px 0 6px}
+.exception-notes details{border-bottom:1px solid var(--line);padding:8px 0}
+.exception-notes summary{cursor:pointer;font-size:13px;font-weight:600}
+.exception-notes dl{margin:8px 0}
+.exception-notes dt{margin:12px 0 3px;font-size:13px;font-weight:600}
+.exception-notes dd{margin:0;color:#606266;font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+@media(max-width:900px){.shell:not(.hideNotes):has(#editorHost:not([hidden])) #notes{z-index:10}}

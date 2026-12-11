@@ -141,10 +141,47 @@ const notes={
  editor:[['上传解析','语言、包版本和适配条件来自包内配置。演示样包使用 config.json 和各语言的 .bin 资源。'],['适配范围','固件和硬件条件来自上传文件，详情只读。空条件默认不限。'],['保存和生效','先按语言创建草稿，再单独发布。查询只读取生效配置。']],
  firmware:[['固件配置','这两个字段随设备实际运行固件返回。开启同步时最低语言包版本必填。']]
 };
+const exceptionNotes = {
+  upload: ['上传与解析', [
+    ['文件名或压缩包有误', '按 Language_3.0_20261211.zip 命名。文件名不合规、ZIP 损坏、缺少 config.json 或配置无法解析时，显示错误及「未创建记录」，不能创建草稿。损坏或语法错误可能显示解析器原始报错。'],
+    ['版本或适配条件无效', '文件名与配置的包版本须数值等价，每段为 0 到 255。固件或硬件范围倒序、只有比较符或含非法版本时，整批不创建。适配条件留空表示不限。'],
+    ['声明语言与文件对不上', '语言清单缺失、重复或含未知语言，均阻止整批创建。声明法语却缺少 fr.bin，或 fr.bin 是空文件，会提示「缺少语言资源：fr.bin」。修正 ZIP 后重新上传。'],
+    ['文件存在，但语种内容装错', '例如 fr.bin 实际装的是德语。当前原型校验文件存在且非空，无法识别资源内的真实语种，这种情况不会触发上传提示。'],
+    ['浏览器演示大小限制', '压缩文件或解压后资源超过 2 MB 时，解析中止。此限制用于浏览器样包演示。']
+  ]],
+  create: ['创建与替换', [
+    ['同语言版本已占用', '点击「创建草稿」时检查。若本产品已有法语 2.0，再上传含法语和德语的 2.0.0，提示法语版本已存在，德语也不会被创建。适配范围不同仍会冲突。'],
+    ['发现包内资源或适配范围有误', '从未发布的草稿可删除后同版重传。已发布过的包下线后仍占用原版本号，修正时上传更高版本。']
+  ]],
+  query: ['APP 查询与安装', [
+    ['请求字段有误', '缺少型号、指定语言、固件或硬件版本，或版本格式非法，返回「请求参数错误」。首次安装可留空当前语言包版本。型号不可用、目标语言不支持各有对应原因。'],
+    ['该语言没有生效包', '从未发布与全部下线分别返回「当前产品该语言从未发布」和「当前无可用发布包」。两种结果均无下载地址。'],
+    ['设备版本不适配', '有效 ZIP 可以上传。查询时按该设备的固件和硬件筛选其他已发布包；全部不匹配才返回「已发布包均不适配」，无下载地址。'],
+    ['已选资源异常', '最高适配包缺少下载地址、大小或校验值时，返回「生效资源异常」，无下载地址。'],
+    ['候选低于固件最低版本', '例如最高法语包为 2.0、固件最低要求 2.5。查询仍返回 2.0；OTA 升级路径不安装，手动选择法语时须确认提示才可继续，取消则结束。']
+  ]],
+  firmware: ['固件同步配置', [
+    ['最低包版本缺失或非法', '开启同步时最低包版本必填，填写的版本每段须为 0 到 255。校验失败时抽屉显示提示，本次配置不会保存。'],
+    ['无法定位运行固件', '模拟器显示「无法定位实际固件」，暂缓安装。手动查询仍可查看已匹配的候选包。']
+  ]]
+};
+function renderExceptionNotes(context) {
+  const groups = context === 'firmware' ? ['firmware','query']
+    : context === 'detail' || context === 'list' ? ['create','upload','query']
+    : ['upload','create','query'];
+  const firstOpen = ['upload','detail','firmware'].includes(context);
+  return '<section class="exception-notes" aria-label="异常场景"><h3>异常场景</h3>' +
+    groups.map((key,i) => {
+      const [title,items] = exceptionNotes[key];
+      const rows = items.map(([label,body]) =>
+        '<dt>'+esc(label)+'</dt><dd>'+esc(body)+'</dd>').join('');
+      return '<details'+(i===0 && firstOpen ? ' open' : '')+'><summary>'+esc(title)+'</summary><dl>'+rows+'</dl></details>';
+    }).join('') + '</section>';
+}
 function showNotes(){
  const ctx=currentEdit==='firmware'?'firmware':currentEdit?'editor':view;
  const title={advanced:'产品详情 · 高级配置',list:'设备语言包',editor:'语言包配置',firmware:'固件配置'}[ctx];
- $('#notes').innerHTML='<header><h2>原型批注</h2></header><div class="notes-context">'+title+'</div>'+notes[ctx].map(([t,d],i)=>'<button class="note-card" data-pick="'+(i+1)+'"><b><em>0'+(i+1)+'</em>'+t+'</b><small>'+d+'</small></button>').join('')+'<div class="review-tools"><strong>接口演示</strong><p>查询已发布语言包，核对固件同步要求。</p><button class="btn" id="openQuery">APP 查询模拟</button></div><details class="note-foot"><summary>演示说明</summary><p>配置仅保存在本浏览器。ZIP 格式和语言字典为演示样例，正式打包与存储方式由技术侧确认。</p></details>';
+ $('#notes').innerHTML='<header><h2>原型批注</h2></header><div class="notes-context">'+title+'</div>'+notes[ctx].map(([t,d],i)=>'<button class="note-card" data-pick="'+(i+1)+'"><b><em>0'+(i+1)+'</em>'+t+'</b><small>'+d+'</small></button>').join('')+renderExceptionNotes(currentEdit||view)+'<div class="review-tools"><strong>接口演示</strong><p>查询已发布语言包，核对固件同步要求。</p><button class="btn" id="openQuery">APP 查询模拟</button></div><details class="note-foot"><summary>演示说明</summary><p>配置仅保存在本浏览器。ZIP 格式和语言字典为演示样例，正式打包与存储方式由技术侧确认。</p></details>';
 }
 function highlight(num,fromProduct){
  if(fromProduct){$('.shell').classList.remove('hideNotes');$('#toggleNotes').setAttribute('aria-expanded','true')}
