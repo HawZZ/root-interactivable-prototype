@@ -308,3 +308,12 @@ tbody tr:last-child td { border-bottom: 0; }
 .preview-legend li.hl { border-left-color: var(--annotation); background: var(--annotation-soft); color: #5d4100; font-weight: 600; }
 .preview-legend li.hl::before { background: var(--annotation); }
 @media (max-width: 700px) { .preview-card-wrap { grid-template-columns: 1fr; } .preview-legend li::before { display: none; } }
+
+.manual-mode {
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.manual-mode label + label { margin-inline-start: 16px; }
+.task-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }

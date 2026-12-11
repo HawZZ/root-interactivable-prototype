@@ -6,6 +6,7 @@
     DAILY: "日报",
     WEEKLY: "周报",
     BATCH: "批次整体报告",
+    ORDER: "订单整体报告",
   };
   const REPORT_TEMPLATES = {
     DAILY: { title: "产测日报", section: "4.1", trigger: "每个自然日结束、到点即发；无记录且策略 SKIP 不推", required: "当日校验日志（九枚举/SN/MAC/时间）、当日上位机不通过上报、当日签发事件", attachments: "三张分类明细＋UNCLASSIFIED＋其他校验结果＋统一设备视图（含人工核对清单）" },
@@ -57,7 +58,7 @@
     scenarioId: "standard",
     scenario: L.createScenario("standard"),
     drawerOpen: false,
-    drawerTab: "message",
+    drawerTab: "summary",
     pushScenario: "success",
     pushStatus: "SUCCEEDED",
     pushAttempts: [],
@@ -67,7 +68,11 @@
     manualReports: [],
     manualModalOpen: false,
     showMessagePreview: false,
-    manualBatch: "BN20230501",
+    manualType: "BATCH",
+    manualSelection: null,
+    manualQuery: "",
+    previewType: "DAILY",
+    orderThreshold: 90,
     resolvedSources: new Set(),
     activeNote: null,
   };
@@ -94,12 +99,12 @@
     ],
     tasks: [
       { title: "演示数据边界", location: "报告任务 > 报告表格", lines: ["本页所有报告、SN、MAC、sign、接收群均为虚构演示数据，不读取生产接口。", "推送、修订、下载只更新本地状态，不发送网络请求。"] },
-      { title: "菜单与布局还原", location: "产品导航", lines: ["生产管理（生产凭证/生产记录）为既有菜单，仅还原布局不可点击。", "产测报告（报告任务/四报告推送样式/推送任务）为本需求新增交互区。", "布局沿用产测平台既有深色侧栏+顶栏+内容区结构，未改动平台既有页面。"], assumption: true },
-      { title: "演示边界与评审状态", location: "报告任务 > 页面标题", lines: ["说明：用于确认报告内容、取数和推送反馈，不是生产页面截图。", "状态：需求共识已达成（MAGI R18/REQ-V8 三角色 PASS）；技术契约与交付取证另行。", "原型备注：所有 SN、MAC、sign 和报告均为虚构数据。"], assumption: true },
+      { title: "菜单与布局还原", location: "产品导航", lines: ["生产管理（生产凭证/生产记录）为既有菜单，仅还原布局不可点击。", "产品导航中的产测报告仅保留报告任务。飞书卡片示例在原型批注区。", "布局沿用产测平台既有深色侧栏+顶栏+内容区结构，未改动平台既有页面。"], assumption: true },
+      { title: "演示边界与评审状态", location: "报告任务 > 页面标题", lines: ["说明：用于确认报告内容、取数和推送反馈，不是生产页面截图。", "本版应用用户反馈。示例数据、消息及渠道均用于原型验证。", "原型备注：所有 SN、MAC、sign 和报告均为虚构数据。"], assumption: true },
       { title: "报告概览", location: "报告任务 > 汇总卡片", lines: ["内容：已推送、待推送、异常告警和晚到待处理分别计数。", "交互：模拟推送或人工修订后，相关计数随状态更新。"] },
       { title: "筛选与刷新", location: "报告任务 > 筛选区", lines: ["字段：报告 ID/批次、报告类型、推送状态。", "交互：查询应用条件；重置恢复全部；刷新展示加载反馈。", "空态：无命中时显示暂无匹配报告，不伪造记录。"] },
       { title: "报告列表", location: "报告任务 > 报告表格", lines: ["内容：报告身份、周期/批次、校验与失败数、成员完成度、版本和推送状态。", "规则：请求次数不等于设备数；成员指标不与事件数混用。"] },
-      { title: "报告预览入口", location: "报告任务 > 操作列 > 预览", lines: ["点击后：打开报告抽屉，可切换飞书消息、汇总、CSV 和取数链路。", "后续：模拟推送只更新本地状态，不发送网络请求。"] },
+      { title: "报告预览入口", location: "报告任务 > 操作列 > 预览", lines: ["点击后：打开报告抽屉，查看汇总与失败明细。", "后续：模拟推送只更新本地状态，不发送网络请求。"] },
     ],
     logic: [
       { title: "演示辅助页（非产品页面）", location: "批注栏 > 查看取数逻辑", lines: ["取数逻辑是供评审核对计算的演示辅助页，不是产测平台产品页面。", "产品内取数过程在报告抽屉 > 取数链路。", "入口已从产品导航撤下，仅在批注栏进入。"], assumption: true },
@@ -176,43 +181,32 @@
 
   function renderMessagePreviewSlot() {
     const slot = $("#messagePreviewSlot");
-    if (!slot) return;
-    if (!state.showMessagePreview) { slot.innerHTML = ""; return; }
-    // 卡片干净；高亮框+连接线指示各内容区（说明用，非真实推送）
-    slot.innerHTML = `<div class="panel" style="border-color:#f1d57c"><div class="panel-header"><h2 class="panel-title">飞书推送内容预览</h2><div class="panel-subtitle">纯示例模板（虚构内容，不关联真实报告数据）；示意推送样式。高亮框＋连接线标注各内容区。</div></div>
-    <div class="panel-body"><div class="preview-card-wrap">
-      <div class="preview-card">
-        <div class="feishu-card" style="box-shadow:none;border:1px solid var(--border)">
-          <div class="feishu-card-head"><span class="bot-avatar">产</span><div><div class="feishu-card-title">产测日报｜2026-11-30</div><div class="feishu-card-time">产测报告机器人</div></div></div>
+    if (!state.showMessagePreview) {
+      slot.innerHTML = "";
+      return;
+    }
+    const type = state.previewType;
+    const periodic = type === "DAILY" || type === "WEEKLY";
+    const subject = {DAILY: "2026-11-30", WEEKLY: "2026W49", BATCH: "BN20230501", ORDER: "PO-0180"}[type];
+    const threshold = type === "BATCH" ? state.batchThreshold : state.orderThreshold;
+    const sampleTotal = type === "BATCH" ? 80 : 180;
+    const quantities = `${Math.ceil(sampleTotal * threshold / 100)} / ${sampleTotal}`;
+    const names = ["Air 1", "Flow 2"];
+    slot.innerHTML = `<section class="panel">
+      <div class="panel-header"><div><h2 class="panel-title">飞书推送效果</h2><div class="panel-subtitle">虚构示例</div></div></div>
+      <div class="panel-body">
+        <div class="field"><label for="previewType">报告类型</label><select class="select" id="previewType">${options(Object.entries(TYPE_LABELS), type)}</select></div>
+        ${periodic ? "" : `<div class="field"><label for="previewThreshold">触发阈值配置（%）</label><input class="input" id="previewThreshold" type="number" min="1" max="100" value="${threshold}"></div>`}
+        <div class="feishu-window"><article class="feishu-card">
+          <div class="feishu-card-head"><span class="bot-avatar">产</span><div><div class="feishu-card-title">产测${TYPE_LABELS[type]}｜${subject}</div><div class="feishu-card-time">产测报告机器人</div></div></div>
           <div class="feishu-card-body">
-            <div class="msg-block" data-part="scope">统计范围：2026-11-30 · Asia/Shanghai</div>
-            <div class="msg-block" data-part="metrics">校验请求 / 失败　10 / 2</div>
-            <div class="msg-block" data-part="anomalies">产测异常：固件校验 2；三元组写入/回读 0；SN 回读 0<br>未分类：记录 0；总体去重设备 0 台</div>
-            <div class="msg-block" data-part="issue">签发事件：成功 5，失败 0</div>
-            <div class="msg-block" data-part="alert">异常提示：无</div>
-            <div class="msg-block" data-part="version">生成版本 v1（快照固定）</div>
-            <div class="msg-block" data-part="link">查看本次报告 →</div>
-            <div class="msg-block" data-part="time">生成时间：2026-12-01 08:10:00</div>
+            ${periodic ? `<p>关联产品：${names.length} 个</p><ul>${names.map((name) => `<li>${esc(name)}</li>`).join("")}</ul>` :
+              `<div class="message-metrics"><div class="message-metric"><span>有效校验</span><strong>${quantities}</strong></div><div class="message-metric"><span>触发阈值</span><strong>${threshold}%</strong></div></div>`}
+            <div class="message-alert">校验失败 2 条 · 签发失败 1 条</div>
+            <span class="report-link">查看本次报告 →</span>
           </div>
-        </div>
-      </div>
-      <ul class="preview-legend">
-        <li data-part="scope">统计范围</li>
-        <li data-part="metrics">校验汇总</li>
-        <li data-part="anomalies">三类异常＋未分类＋去重</li>
-        <li data-part="issue">签发结果</li>
-        <li data-part="alert">异常提示</li>
-        <li data-part="version">生成版本</li>
-        <li data-part="link">受控明细入口</li>
-        <li data-part="time">生成时间</li>
-      </ul>
-    </div></div></div>`;
-    // 高亮框＋连接线：点击/悬停图例项高亮对应卡片区域
-    slot.querySelectorAll(".preview-legend li").forEach((li) => {
-      li.addEventListener("mouseenter", () => setPreviewHighlight(li.dataset.part, true));
-      li.addEventListener("mouseleave", () => setPreviewHighlight(li.dataset.part, false));
-      li.addEventListener("click", () => setPreviewHighlight(li.dataset.part, true));
-    });
+        </article></div>
+      </div></section>`;
   }
 
   function setPreviewHighlight(part, on) {
@@ -258,12 +252,11 @@
     const pushed = reports.filter((report) => report.pushStatus === "SUCCEEDED").length;
     const pending = reports.filter((report) => ["PENDING", "RETRY_WAIT", "UNKNOWN"].includes(report.pushStatus)).length;
     const failed = reports.filter((report) => ["FAILED", "FAILED_FINAL"].includes(report.pushStatus)).length;
-    return `<div class="stat-grid note-host" data-anchor-target="task-stats">
+    return `<div class="stat-grid task-stats note-host" data-anchor-target="task-stats">
       ${anchor(2, "task-stats")}
       <section class="stat-card"><div class="stat-label">已推送报告</div><div class="stat-value success">${pushed}</div></section>
       <section class="stat-card"><div class="stat-label">待处理推送</div><div class="stat-value warning">${pending}</div><div class="stat-foot">待推送 / 待重试 / 未知</div></section>
       <section class="stat-card"><div class="stat-label">异常告警</div><div class="stat-value danger">${failed}</div><div class="stat-foot">含终态签发失败</div></section>
-      <section class="stat-card"><div class="stat-label">报告快照</div><div class="stat-value">固定</div><div class="stat-foot">更新靠手动生成新报告</div></section>
     </div>`;
   }
 
@@ -281,8 +274,8 @@
     const rows = filteredReports();
     return `<div class="page-title-row note-host" data-anchor-target="task-intro">
       ${anchor(1, "task-intro")}
-      <div><h1 class="page-title">产测定时报告</h1><p class="page-description">统一查看日/周/批次报告、受控明细和飞书推送状态。</p></div>
-      <div class="page-actions"><button class="btn" type="button" data-action="refresh" ${state.loading ? "disabled" : ""}>${state.loading ? "刷新中…" : "刷新"}</button><button class="btn" type="button" data-action="manual-generate">手动生成批次报告</button><button class="btn primary" type="button" data-action="preview" data-id="RPT-DAILY-20261130">预览今日报告</button></div>
+      <div><h1 class="page-title">产测定时报告</h1><p class="page-description">查看日报、周报、批次和订单报告及受控明细。</p></div>
+      <div class="page-actions"><button class="btn" type="button" data-action="refresh" ${state.loading ? "disabled" : ""}>${state.loading ? "刷新中…" : "刷新"}</button><button class="btn" type="button" data-action="manual-generate">手动生成报告</button></div>
     </div>
     ${state.loading ? '<div class="loading-bar"></div>' : ""}
     ${renderStats()}
@@ -290,7 +283,7 @@
       ${anchor(3, "task-filters")}
       <div class="panel-body">
         <div class="filter-grid">
-          <div class="field"><label for="filterQuery">报告 ID / 批次</label><input class="input" id="filterQuery" value="${esc(state.filters.query)}" placeholder="输入报告 ID 或批次号" /></div>
+          <div class="field"><label for="filterQuery">报告 ID / 批次号 / 订单号</label><input class="input" id="filterQuery" value="${esc(state.filters.query)}" placeholder="输入报告 ID、批次号或订单号" /></div>
           <div class="field"><label for="filterType">报告类型</label><select class="select" id="filterType"><option value="ALL">全部类型</option>${options(Object.entries(TYPE_LABELS), state.filters.type)}</select></div>
           <div class="field"><label for="filterStatus">推送状态</label><select class="select" id="filterStatus"><option value="ALL">全部状态</option>${options([...new Set(reports.map((report) => report.pushStatus))].map((value) => [value, STATUS_LABELS[value] || value]), state.filters.status)}</select></div>
           <div class="filter-actions"><button class="btn primary" type="button" data-action="query">查询</button><button class="btn" type="button" data-action="reset">重置</button></div>
@@ -301,9 +294,9 @@
       ${anchor(4, "task-table")}
       <div class="panel-header"><div><h2 class="panel-title">报告任务</h2><div class="panel-subtitle">共 ${rows.length} 条当前筛选结果</div></div></div>
       <div class="table-wrap">
-        ${rows.length ? `<table><thead><tr><th>报告 ID</th><th>类型</th><th>周期 / 批次</th><th class="numeric">校验请求</th><th class="numeric">校验失败</th><th>成员完成</th><th>生成版本</th><th>推送状态</th><th>操作</th></tr></thead><tbody>${rows.map((report) => `<tr>
+        ${rows.length ? `<table><thead><tr><th>报告 ID</th><th>类型</th><th>周期 / 批次 / 订单</th><th class="numeric">校验请求</th><th class="numeric">校验失败</th><th>成员完成</th><th>生成版本</th><th>推送状态</th><th>操作</th></tr></thead><tbody>${rows.map((report) => `<tr>
           <td><span class="cell-main mono">${esc(report.id)}</span><div class="cell-sub">${esc(report.updated)}</div></td>
-          <td>${esc(TYPE_LABELS[report.type])}</td><td>${esc(report.period)}</td><td class="numeric">${report.requestCount}</td><td class="numeric">${report.failureCount}</td><td>${esc(report.memberText)}</td><td>v${report.dataVersion}</td><td>${statusTag(report.pushStatus)}</td>
+          <td>${esc(TYPE_LABELS[report.type])}</td><td>${esc(report.period)}</td><td class="numeric">${report.requestCount}</td><td class="numeric">${report.failureCount}</td><td>${esc(report.memberText)}</td><td>v${report.dataVersion}</td><td>${report.manual ? "仅平台查看" : statusTag(report.pushStatus)}</td>
           <td><button class="btn text note-host" type="button" data-action="preview" data-id="${esc(report.id)}" data-anchor-target="task-preview">预览${anchor(5, "task-preview")}</button></td>
         </tr>`).join("")}</tbody></table>` : `<div class="empty-state"><div class="empty-icon">∅</div><div class="cell-main">暂无匹配报告</div><div>请调整筛选条件，或点击重置恢复。</div></div>`}
       </div>
@@ -397,7 +390,7 @@
   function renderPushTasks() {
     return `<section class="panel note-host" data-anchor-target="push-tasks">${anchor(1, "push-tasks")}<div class="panel-header"><div><h2 class="panel-title">推送任务</h2></div></div><div class="table-wrap"><table><thead><tr><th>报告</th><th>类型</th><th>接收群</th><th>状态</th><th class="numeric">Attempt</th><th>配置版本</th><th>操作</th></tr></thead><tbody>${reports.map((report) => {
       const attempts = report.id === state.activeReportId ? state.pushAttempts.length : 0;
-      return `<tr><td class="mono">${esc(report.id)}</td><td>${esc(TYPE_LABELS[report.type])}</td><td>品质产测通报群 <span class="tag info">虚拟</span></td><td>${statusTag(report.pushStatus)}</td><td class="numeric">${attempts}</td><td class="mono">cfg-demo-01</td><td><button class="btn text" type="button" data-action="open-push" data-id="${esc(report.id)}">打开推送</button></td></tr>`;
+      return `<tr><td class="mono">${esc(report.id)}</td><td>${esc(TYPE_LABELS[report.type])}</td><td>品质产测通报群 <span class="tag info">虚拟</span></td><td>${report.manual ? "仅平台查看" : statusTag(report.pushStatus)}</td><td class="numeric">${attempts}</td><td class="mono">cfg-demo-01</td><td><button class="btn text" type="button" data-action="open-push" data-id="${esc(report.id)}">打开推送</button></td></tr>`;
     }).join("")}</tbody></table></div></section>`;
   }
 
@@ -553,10 +546,30 @@
     if (!state.drawerOpen) return;
     const report = currentReport();
     const data = currentData();
+    if (report.orderSnapshot) {
+      data.verification.requestCountTotal = report.requestCount;
+      data.verification.failureRequestCount = report.failureCount;
+    }
     $("#drawerTitle").textContent = `${TYPE_LABELS[state.reportType]}预览`;
     $("#drawerSubtitle").textContent = `${report.id} · v${report.dataVersion} · ${state.scenario.label}`;
-    $("#drawerContent").innerHTML = `<nav class="drawer-tabs" aria-label="报告预览分页">${[["message", "飞书消息"], ["summary", "汇总数据"], ["csv", "失败明细"]].map(([id, label]) => `<button class="drawer-tab" type="button" data-action="drawer-tab" data-tab="${id}" aria-current="${state.drawerTab === id}">${label}</button>`).join("")}</nav>
-    ${state.drawerTab === "message" ? renderMessageTab(data) : state.drawerTab === "summary" ? renderSummaryTab(data) : state.drawerTab === "csv" ? renderCsvTab(data) : renderSummaryTab(data)}`;
+    const orderProgress = report.orderSnapshot ? `<div class="panel-body">订单 ${esc(report.period)} · 登记批次 ${report.orderSnapshot.batches.length} 个 · 有效校验 ${report.orderSnapshot.completed}/${report.orderSnapshot.total}</div>` : "";
+    $("#drawerContent").innerHTML = `${orderProgress}<nav class="drawer-tabs" aria-label="报告预览分页">${[["summary", "汇总数据"], ["csv", "失败明细"]].map(([id, label]) => `<button class="drawer-tab" type="button" data-action="drawer-tab" data-tab="${id}" aria-current="${state.drawerTab === id}">${label}</button>`).join("")}</nav>
+    ${state.drawerTab === "csv" ? renderCsvTab(data) : renderSummaryTab(data)}`;
+  }
+
+  const MANUAL_TARGETS = {
+    BATCH: ["BN20230501", "BN20230502", "BN20230503", "BN20230504", "BN20230505", "BN20230601", "BN20230701"],
+    ORDER: ["PO-0180"],
+  };
+
+  function renderManualResults() {
+    const label = state.manualType === "BATCH" ? "批次号" : "订单号";
+    const query = state.manualQuery.trim().toLowerCase();
+    const hits = query ? MANUAL_TARGETS[state.manualType].filter((id) => id.toLowerCase().includes(query)) : [];
+    if (!query) return `<div class="empty-state">输入${label}关键字进行查询。</div>`;
+    if (!hits.length) return `<div class="empty-state">无匹配${label}。</div>`;
+    return `<div class="table-wrap"><table><thead><tr><th>${label}</th><th>操作</th></tr></thead><tbody>${hits.map((id) =>
+      `<tr><td class="mono">${esc(id)}</td><td><button class="btn text" type="button" data-action="select-manual-target" data-target-id="${esc(id)}">选择</button></td></tr>`).join("")}</tbody></table></div>`;
   }
 
   function renderModal() {
@@ -565,35 +578,27 @@
     modal.classList.toggle("open", open);
     modal.setAttribute("aria-hidden", String(!open));
     if (!open) return;
-    // 批次搜索选择：先输入关键字查询，再从结果中选择（避免下拉过长/选到不存在）
-    const known = ["BN20230501", "BN20230502", "BN20230503", "BN20230504", "BN20230505", "BN20230601", "BN20230701"];
-    const q = (state.batchQuery || "").trim().toLowerCase();
-    const hits = q ? known.filter((b) => b.toLowerCase().includes(q)) : [];
-    const resultHtml = q === ""
-      ? '<div class="empty-state">输入批次号关键字进行查询。</div>'
-      : hits.length
-        ? `<div class="table-wrap"><table><thead><tr><th>批次号</th><th>操作</th></tr></thead><tbody>${hits.map((b) => `<tr><td class="mono">${esc(b)}</td><td><button class="btn text" type="button" data-action="select-batch" data-batch="${esc(b)}">选择</button></td></tr>`).join("")}</tbody></table></div>`
-        : '<div class="empty-state">无匹配批次，请检查批次号。</div>';
+    const label = state.manualType === "BATCH" ? "批次号" : "订单号";
     $("#modalContent").innerHTML = `<div class="note-host" data-anchor-target="manual-select">
-      <p>输入批次号关键字查询，再从结果中选择。每次生成一条新的报告记录，不覆盖历史。</p>
-      <div class="field"><label for="batchQuery">批次号查询</label><input class="input" id="batchQuery" value="${esc(state.batchQuery || "")}" placeholder="输入批次号关键字" autocomplete="off" /></div>
-      ${resultHtml}
-      ${state.manualBatch ? `<div class="confirm-box" style="margin-top:14px">已选批次：<strong>${esc(state.manualBatch)}</strong>。将生成该批签发＋校验整体报告（含签发/校验成功失败数、失败原因分布、按 MAC 去重的失败明细）。</div>` : '<div class="mini-note" style="margin-top:14px">请先从查询结果中选择一个批次。</div>'}
-      <div class="modal-actions"><button class="btn" type="button" data-action="close-modal">取消</button><button class="btn primary" type="button" data-action="confirm-manual-generate" ${state.manualBatch ? "" : "disabled"}>生成报告</button></div>
+      <fieldset class="manual-mode"><legend>生成依据</legend>
+        <label><input type="radio" name="manualType" value="BATCH" ${state.manualType === "BATCH" ? "checked" : ""}> 批次号</label>
+        <label><input type="radio" name="manualType" value="ORDER" ${state.manualType === "ORDER" ? "checked" : ""}> 订单号</label>
+      </fieldset>
+      <div class="field"><label for="manualQuery">${label}查询</label><input class="input" id="manualQuery" value="${esc(state.manualQuery)}" placeholder="输入${label}关键字" autocomplete="off"></div>
+      <div id="manualResults">${renderManualResults()}</div>
+      <p id="manualSelection" aria-live="polite">${state.manualSelection ? `已选${label}：${esc(state.manualSelection)}` : "请从查询结果中选择一项。"}</p>
+      <div class="modal-actions"><button class="btn" type="button" data-action="close-modal">取消</button><button class="btn primary" type="button" data-action="confirm-manual-generate" ${state.manualSelection ? "" : "disabled"}>生成报告</button></div>
     </div>`;
   }
 
   function render() {
     document.querySelectorAll("[data-page]").forEach((button) => button.setAttribute("aria-current", String(button.dataset.page === state.page)));
-    $("#pageContent").innerHTML = state.page === "orderReports" ? window.OrderReports.render() : state.page === "tasks" ? renderTasks() : state.page === "logic" ? renderLogic() : state.page === "templates" ? renderTemplates() : renderExceptions();
+    $("#pageContent").innerHTML = state.page === "tasks" ? renderTasks() : state.page === "logic" ? renderLogic() : state.page === "templates" ? renderTemplates() : renderExceptions();
     renderDrawer();
     renderModal();
     renderAnnotations();
     renderMessagePreviewSlot();
-    if (state.page === "orderReports") {
-      $("#annotationContext").textContent = "订单与产品报告";
-      $("#annotationList").innerHTML = '<p>订单按判定时已登记的有效批次数量计算。首次达到 90% 即生成并推送一次，后续分母扩大或再次达标均不重推。原型中的「演示数据」按钮用于复验。</p><p>日报和周报只推飞书卡片。自动批次和订单报告同时走飞书与产品负责人邮件。演示数据与收件人只保存在本次页面会话。</p>';
-    }
+
   }
 
   function showToast(message, error) {
@@ -614,7 +619,7 @@
     state.scenario = L.createScenario(report.scenario);
     // 手动生成的报告用所选批次号
     if (report.period && report.type === "BATCH") state.scenario.batchNumber = report.period;
-    state.drawerTab = "message";
+    state.drawerTab = "summary";
     state.pushStatus = report.pushStatus;
     state.pushAttempts = [];
     state.pushScenario = "success";
@@ -766,25 +771,29 @@
       state.showMessagePreview = !state.showMessagePreview;
       render();
     } else if (action === "manual-generate") {
-      // 打开批次选择弹窗（先选批次再生成）
       state.manualModalOpen = true;
-      state.manualBatch = null;
-      state.batchQuery = "";
+      state.manualType = "BATCH";
+      state.manualSelection = null;
+      state.manualQuery = "";
       render();
-    } else if (action === "select-batch") {
-      state.manualBatch = button.dataset.batch;
-      render();
+    } else if (action === "select-manual-target") {
+      state.manualSelection = button.dataset.targetId;
+      renderModal();
     } else if (action === "confirm-manual-generate") {
-      const batch = state.manualBatch;
+      const period = state.manualSelection;
+      const type = state.manualType;
+      if (!MANUAL_TARGETS[type].includes(period)) return;
       const n = state.manualReports.length + 1;
-      const id = `RPT-BATCH-MANUAL-${String(n).padStart(3, "0")}`;
-      const rec = { id, type: "BATCH", scenario: "standard", period: batch, status: "SUCCEEDED", dataVersion: 1, requestCount: 10, failureCount: 2, memberText: "手动", updated: new Date().toLocaleString("zh-CN", { hour12: false }) };
-      reports.push(rec);
+      const id = `RPT-${type}-MANUAL-${String(n).padStart(3, "0")}`;
+      const orderSnapshot = type === "ORDER" ? { batches: ["BN20230501", "BN20230502"], total: 180, completed: 162 } : null;
+      const record = { id, type, scenario: "standard", period, status: "SKIPPED", pushStatus: "SKIPPED", manual: true, dataVersion: 1,
+        requestCount: orderSnapshot ? 164 : 10, failureCount: 2, memberText: orderSnapshot ? "162/180" : "手动", orderSnapshot,
+        updated: new Date().toLocaleString("zh-CN", { hour12: false }) };
+      reports.unshift(record);
       state.manualReports.push(id);
       state.manualModalOpen = false;
-      render();
-      showToast(`已生成 ${batch} 的新报告记录 ${id}（不覆盖历史）`);
       openReport(id);
+      showToast(`已生成${TYPE_LABELS[type]}：${period}`);
     } else if (action === "close-modal") {
       state.manualModalOpen = false;
       render();
@@ -830,36 +839,31 @@
 
   document.addEventListener("input", (event) => {
     if (event.target.id === "filterQuery") state.filters.query = event.target.value;
-    if (event.target.id === "batchQuery") {
-      state.batchQuery = event.target.value;
-      // 查询变化时清除已选，需重新从结果选择
-      state.manualBatch = null;
-      // 仅更新结果区，避免整页刷新打断输入
-      const open = state.manualModalOpen;
-      if (open) {
-        const modal = $("#modalContent");
-        const q = state.batchQuery.trim().toLowerCase();
-        const known = ["BN20230501", "BN20230502", "BN20230503", "BN20230504", "BN20230505", "BN20230601", "BN20230701"];
-        const hits = q ? known.filter((b) => b.toLowerCase().includes(q)) : [];
-        const table = modal.querySelector(".table-wrap, .empty-state");
-        const resultHtml = q === ""
-          ? '<div class="empty-state">输入批次号关键字进行查询。</div>'
-          : hits.length
-            ? `<div class="table-wrap"><table><thead><tr><th>批次号</th><th>操作</th></tr></thead><tbody>${hits.map((b) => `<tr><td class="mono">${esc(b)}</td><td><button class="btn text" type="button" data-action="select-batch" data-batch="${esc(b)}">选择</button></td></tr>`).join("")}</tbody></table></div>`
-            : '<div class="empty-state">无匹配批次，请检查批次号。</div>';
-        if (table) table.outerHTML = resultHtml;
-        // 更新确认区与按钮
-        const confirmBox = modal.querySelector(".confirm-box, .mini-note");
-        if (confirmBox) confirmBox.outerHTML = '<div class="mini-note" style="margin-top:14px">请先从查询结果中选择一个批次。</div>';
-        const btn = modal.querySelector('[data-action="confirm-manual-generate"]');
-        if (btn) btn.disabled = true;
-      }
+    if (event.target.id === "manualQuery") {
+      state.manualQuery = event.target.value;
+      state.manualSelection = null;
+      $("#manualResults").innerHTML = renderManualResults();
+      $("#manualSelection").textContent = "请从查询结果中选择一项。";
+      $('[data-action="confirm-manual-generate"]').disabled = true;
     }
+
   });
 
   document.addEventListener("change", (event) => {
     const target = event.target;
-    if (target.id === "filterType") {
+    if (target.name === "manualType") {
+      state.manualType = target.value;
+      state.manualSelection = null;
+      state.manualQuery = "";
+      renderModal();
+    } else if (target.id === "previewType") {
+      state.previewType = target.value;
+      renderMessagePreviewSlot();
+    } else if (target.id === "previewThreshold") {
+      const key = state.previewType === "BATCH" ? "batchThreshold" : "orderThreshold";
+      state[key] = Math.min(100, Math.max(1, Math.round(Number(target.value) || 90)));
+      renderMessagePreviewSlot();
+    } else if (target.id === "filterType") {
       state.filters.type = target.value;
     } else if (target.id === "filterStatus") {
       state.filters.status = target.value;
@@ -876,9 +880,6 @@
       state.pushAttempts = [];
       state.pushStatus = "PENDING";
       currentReport().pushStatus = "PENDING";
-      render();
-    } else if (target.id === "manualBatch") {
-      state.manualBatch = target.value;
       render();
     } else if (target.id === "batchThreshold") {
       const val = Math.min(100, Math.max(1, Number(target.value) || 90));

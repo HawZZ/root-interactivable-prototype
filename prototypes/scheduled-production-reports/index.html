@@ -33,13 +33,6 @@
                 <button class="nav-item" type="button" data-page="tasks" aria-current="true">
                   <span class="nav-icon">▤</span><span>报告任务</span>
                 </button>
-                <button class="nav-item" type="button" data-page="orderReports" aria-current="false"><span class="nav-icon">▤</span><span>订单与产品报告</span></button>
-                <button class="nav-item" type="button" data-page="templates" aria-current="false">
-                  <span class="nav-icon">▦</span><span>原报告推送样式</span>
-                </button>
-                <button class="nav-item" type="button" data-page="exceptions" aria-current="false">
-                  <span class="nav-icon">↻</span><span>推送任务</span>
-                </button>
                 <div class="nav-note">黄色编号仅用于原型批注。</div>
               </aside>
               <section class="admin-main">
@@ -68,7 +61,7 @@
     </div>
 
     <div class="drawer-scrim" id="drawerScrim" aria-hidden="true"></div>
-    <aside class="drawer" id="reportDrawer" aria-hidden="true" aria-label="报告预览与模拟推送">
+    <aside class="drawer" id="reportDrawer" aria-hidden="true" aria-label="报告详情">
       <header class="drawer-header">
         <div>
           <div class="drawer-eyebrow">REPORT PREVIEW</div>
@@ -85,7 +78,7 @@
         <header class="modal-header">
           <div>
             <div class="drawer-eyebrow">MANUAL GENERATE</div>
-            <h2 id="revisionTitle">手动生成批次报告</h2>
+            <h2 id="revisionTitle">手动生成报告</h2>
           </div>
           <button class="icon-button" type="button" data-action="close-modal" aria-label="关闭">×</button>
         </header>
@@ -96,7 +89,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="logic.js"></script>
-    <script src="order-reports.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
