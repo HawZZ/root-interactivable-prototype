@@ -179,6 +179,56 @@
   }
 
 
+  function previewCardData(type) {
+    const products = ["样例吸奶器 A", "样例洗奶瓶机 B"];
+    const periodic = {
+      DAILY: {range: "2026-12-10", requests: 1824, failed: 11, issued: 1760, issueErrors: 3, triplet: 4, sn: 2, devices: 15},
+      WEEKLY: {range: "2026-11-30 ～ 2026-12-06", requests: 10348, failed: 64, issued: 9840, issueErrors: 16, triplet: 28, sn: 9, devices: 89},
+    }[type];
+    if (periodic) {
+      return {
+        subject: periodic.range,
+        context: `统计范围：${periodic.range} · Asia/Shanghai`,
+        groups: [
+          [["关联产品", `${products.length} 个 · ${products.join("、")}`],
+           ["校验请求", `${periodic.requests} 次 · 失败 ${periodic.failed} 次`],
+           ["签发事件", `成功 ${periodic.issued} 次 · 失败 ${periodic.issueErrors} 次`]],
+          [["产测异常", `固件校验 ${periodic.failed} · 三元组写入/回读 ${periodic.triplet} · SN 回读 ${periodic.sn}`],
+           ["未分类", "0 条 · 0 台"], ["总体去重异常设备", `${periodic.devices} 台`],
+           ["异常提示", `签发失败事件 ${periodic.issueErrors} 次`]],
+        ],
+      };
+    }
+
+    const order = type === "ORDER";
+    const threshold = order ? state.orderThreshold : state.batchThreshold;
+    const first = {id: "DEMO-BATCH-1210-A", product: products[0], total: 1000, baseline: 912};
+    const second = {id: "DEMO-BATCH-1210-B", product: products[1], total: 500, baseline: 449};
+    const batches = order ? [first, second] : [first];
+    const total = order ? 1500 : 1000;
+    const baseline = order ? 1361 : 912;
+    const completed = threshold === 90 ? baseline : Math.ceil(total * threshold / 100);
+    const firstChecked = Math.max(completed - second.total, Math.min(first.total, Math.round(completed * first.baseline / baseline)));
+    const progress = order ? [firstChecked, completed - firstChecked] : [completed];
+    const issueErrors = order ? 5 : 3;
+    const mismatch = order ? 7 : 4;
+    const notFound = order ? 3 : 2;
+    const failed = mismatch + notFound;
+    return {
+      subject: order ? "DEMO-PO-1210-01" : first.id,
+      context: `关联产品：${batches.map(({product}) => product).join("、")}`,
+      groups: [
+        [["有效校验进度", `${completed} / ${total}（${(completed * 100 / total).toFixed(1)}%）`],
+         [order ? "订单阈值" : "批次阈值", `${threshold}%`],
+         ["签发", `成功 ${total - issueErrors} · 失败 ${issueErrors}`],
+         ["校验", `成功 ${Math.max(0, completed - failed)} 次 · 失败 ${failed} 次`]],
+        [["签发失败原因", `签发服务超时 ${issueErrors}`],
+         ["校验失败原因", `三元组不匹配 ${mismatch} · 未找到记录 ${notFound}`],
+         ...batches.map((batch, index) => ["申请批次", `${batch.id} · ${progress[index]} / ${batch.total}`])],
+      ],
+    };
+  }
+
   function renderMessagePreviewSlot() {
     const slot = $("#messagePreviewSlot");
     if (!state.showMessagePreview) {
@@ -187,22 +237,19 @@
     }
     const type = state.previewType;
     const periodic = type === "DAILY" || type === "WEEKLY";
-    const subject = {DAILY: "2026-11-30", WEEKLY: "2026W49", BATCH: "BN20230501", ORDER: "PO-0180"}[type];
     const threshold = type === "BATCH" ? state.batchThreshold : state.orderThreshold;
-    const sampleTotal = type === "BATCH" ? 80 : 180;
-    const quantities = `${Math.ceil(sampleTotal * threshold / 100)} / ${sampleTotal}`;
-    const names = ["Air 1", "Flow 2"];
+    const card = previewCardData(type);
     slot.innerHTML = `<section class="panel">
       <div class="panel-header"><div><h2 class="panel-title">飞书推送效果</h2><div class="panel-subtitle">虚构示例</div></div></div>
       <div class="panel-body">
         <div class="field"><label for="previewType">报告类型</label><select class="select" id="previewType">${options(Object.entries(TYPE_LABELS), type)}</select></div>
         ${periodic ? "" : `<div class="field"><label for="previewThreshold">触发阈值配置（%）</label><input class="input" id="previewThreshold" type="number" min="1" max="100" value="${threshold}"></div>`}
-        <div class="feishu-window"><article class="feishu-card">
-          <div class="feishu-card-head"><span class="bot-avatar">产</span><div><div class="feishu-card-title">产测${TYPE_LABELS[type]}｜${subject}</div><div class="feishu-card-time">产测报告机器人</div></div></div>
+        <div class="feishu-window"><article class="feishu-card notification-card">
+          <h3 class="notification-title">产测${TYPE_LABELS[type]}｜${esc(card.subject)}</h3>
           <div class="feishu-card-body">
-            ${periodic ? `<p>关联产品：${names.length} 个</p><ul>${names.map((name) => `<li>${esc(name)}</li>`).join("")}</ul>` :
-              `<div class="message-metrics"><div class="message-metric"><span>有效校验</span><strong>${quantities}</strong></div><div class="message-metric"><span>触发阈值</span><strong>${threshold}%</strong></div></div>`}
-            <div class="message-alert">校验失败 2 条 · 签发失败 1 条</div>
+            <p class="notification-context">${esc(card.context)}</p>
+            ${card.groups.map((group) => `<dl class="notification-group">${group.map(([label, value]) =>
+              `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`).join("")}
             <span class="report-link">查看本次报告 →</span>
           </div>
         </article></div>

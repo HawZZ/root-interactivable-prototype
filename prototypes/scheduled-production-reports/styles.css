@@ -317,3 +317,18 @@ tbody tr:last-child td { border-bottom: 0; }
 }
 .manual-mode label + label { margin-inline-start: 16px; }
 .task-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.notification-card .notification-title {
+  margin: 0;
+  padding: 13px 16px;
+  background: #eaf2ff;
+  color: #163d87;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.notification-context { margin: 0; color: var(--regular); }
+.notification-group { margin: 12px 0; padding: 10px 0 0; border-top: 1px solid var(--border); }
+.notification-group > div { display: grid; grid-template-columns: minmax(5.5em, 0.85fr) minmax(0, 1.65fr); gap: 8px; padding: 4px 0; }
+.notification-group dt { font-weight: 650; }
+.notification-group dd { margin: 0; overflow-wrap: anywhere; }
