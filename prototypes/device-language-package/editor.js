@@ -11,11 +11,11 @@ const Archive = (() => {
   function sample(config){
     const entries={'config.json':bytes(JSON.stringify(config,null,2))};
     for(const lang of config.languages) entries[lang+'.bin']=bytes('Sample language resource: '+lang+' '+config.version+'\n');
-    return new File([fflate.zipSync(entries)],'Language+'+config.version+'+20261211.zip',{type:'application/zip'});
+    return new File([fflate.zipSync(entries)],'Language_'+config.version+'_20261211.zip',{type:'application/zip'});
   }
   async function parse(file,known){
-    const m=/^([^+]+)\+([^+]+)\+(\d{8})\.zip$/i.exec(file.name);
-    if(!m||!Engine.packageVersion(m[2])) throw Error('演示文件名格式为 语言包名+包版本+YYYYMMDD.zip。');
+    const m=/^([^+]+)_(\d+(?:\.\d+)*)_(\d{8})\.zip$/i.exec(file.name);
+    if(!m||!Engine.packageVersion(m[2])) throw Error('演示文件名格式为 语言包名_包版本_YYYYMMDD.zip。');
     if(file.size>2*1024*1024) throw Error('浏览器演示支持 2 MB 内的小样包。');
     let total=0;
     const entries=fflate.unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:f=>{

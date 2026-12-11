@@ -188,7 +188,7 @@ function section(title,body,n=1){return '<section class="pe-section" data-note="
 function field(name,control){return '<label class="pe-field">'+name+control+'</label>';}
 function download(url,name){const a=document.createElement('a');a.href=url;a.download=name;a.click();}
 function openUpload(){
-  const host=drawer('upload','上传语言包',section('选择 ZIP 文件','<input type="file" accept=".zip" id="archive"><p>从包内读取语言、版本及适配条件。示例：Language+3.0+20261211.zip</p><button id="useSample">载入演示样包</button> <button id="getSample">下载样包</button>')+section('解析结果','<div id="preview">请选择文件。</div>',2),'<button id="createDraft" class="pe-primary" disabled>创建草稿</button>');
+  const host=drawer('upload','上传语言包',section('选择 ZIP 文件','<input type="file" accept=".zip" id="archive"><p>从包内读取语言、版本及适配条件。示例：Language_3.0_20261211.zip</p><button id="useSample">载入演示样包</button> <button id="getSample">下载样包</button>')+section('解析结果','<div id="preview">请选择文件。</div>',2),'<button id="createDraft" class="pe-primary" disabled>创建草稿</button>');
   const sample=()=>Archive.sample({version:'3.0',languages:['fr','de'],firmware:['≥2','≤4','=7'],hardware:[]});
   let parsed=[],serial=0;
   async function select(file){
