@@ -415,7 +415,7 @@ function matchAct(v,j){
   if(v!=='demo'&&!!b.named===(v==='named'))return
   clearBatchPreview();resetMatch(b);b.named=v!=='shared';b.from='ref';b.file=b.filename=''
   if(v==='demo'){
-   b.src='en';b.ls=Object.keys(sampleTexts)
+   b.src = 'en';b.ls=Object.keys(sampleTexts)
    for(let l of b.ls)for(let p of (single()?[0]:[0,1]))b.files.push({name:picStem(l,p+'.img')+'.png',src:imageDemo(l,p)})
    b.feedback='演示图片已载入，请核对图片文字与各语言位置。'
   }
@@ -583,7 +583,7 @@ function bulkAction(a,v,j){
  }else if(v==='download'){
   downloadCsv(asCsv([csvHeader,...templates(b.src,b.ls,b.optional).map(f=>f.cells)]),'BW04OK-'+scope()+'-'+variant()+'-'+b.src);return
  }else if(v==='demo'){
-  clearBatchPreview();b.src='en';b.ls=Object.keys(sampleTexts);b.raw=sampleCsv();b.check=checkCsv(b.raw);b.csvName='模拟回传 · 越南语、印尼语、泰语.csv';b.optional=false
+  clearBatchPreview();b.src = 'en';b.ls=Object.keys(sampleTexts);b.raw=sampleCsv();b.check=checkCsv(b.raw);b.csvName='模拟回传 · 越南语、印尼语、泰语.csv';b.optional=false
  }else if(v==='file'){return $('bCSV').click()}
  else if(v==='local'){return $('bImg').click()}
  else if(v==='ref'){clearBatchPreview();b.from='ref'}
