@@ -341,3 +341,76 @@ tbody tr:last-child td { border-bottom: 0; }
 .delivery-report { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
 .delivery-address { overflow-wrap: anywhere; }
 .task-product-summary { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+
+/* Report tasks and review controls */
+.admin-canvas { width: 100%; min-width: 0; }
+.annotation-panel { grid-template-rows: auto minmax(0, 1fr); }
+.annotation-content { overflow: auto; min-width: 0; padding-bottom: 4px; }
+.annotation-list { overflow: visible; }
+.notes-copy { display: block; margin-top: 3px; color: var(--regular); font-size: 12px; }
+.report-filter-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 12px; }
+.report-filter-grid.panel-body { padding-right: 40px; }
+.report-task-table { min-width: 720px; }
+.report-task-table .btn, .failure-table td:first-child { white-space: nowrap; }
+.report-task-table td:nth-child(3) { min-width: 110px; }
+.panel.note-host > .panel-header { padding-right: 40px; }
+.drawer-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 12px; margin-bottom: 14px; background: var(--page); border-radius: var(--radius); }
+.detail-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; padding-right: 32px; }
+.detail-tools .note-anchor { right: 0; top: 50%; transform: translateY(-50%); }
+.detail-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.detail-metrics .stat-card { min-height: 72px; padding: 10px 12px; background: var(--page); }
+.detail-metrics .stat-value { font-size: 22px; line-height: 28px; }
+.related-reports { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+.related-reports > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.failure-table { min-width: 690px; }
+.review-block { margin: 0 12px 12px; border-color: #eedfae; }
+.review-block .panel-body, .review-block .panel-header { padding-inline: 12px; }
+.preview-space { margin-top: 12px; }
+.preview-space .notification-group { margin-bottom: 6px; }
+.simulation { display: grid; gap: 10px; }
+.simulation p, .simulation h4 { margin: 0; }
+.simulation p:empty { display: none; }
+.simulation-metrics { color: var(--regular); font-size: 12px; }
+.simulation-metrics .tag { margin-left: 4px; }
+.simulation-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.alert-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.alert-list li { display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; padding: 8px; background: var(--page); border-radius: 4px; font-size: 12px; }
+.alert-list li > small, .alert-list li > div { grid-column: 1 / -1; }
+
+@media (max-width: 1250px) {
+  .admin-layout { grid-template-columns: 144px minmax(0, 1fr); }
+  .report-filter-grid.panel-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-filter-grid.panel-body .btn { justify-self: start; }
+}
+
+@media (max-width: 900px) {
+  .annotation-content { overflow: visible; }
+}
+
+@media (max-width: 600px) {
+  .topbar, .admin-main { padding-inline: 12px; }
+  .admin-layout { grid-template-columns: 1fr; }
+  .admin-nav { display: flex; align-items: center; padding: 6px 12px; }
+  .admin-nav .nav-section, .admin-nav .nav-static { display: none; }
+  .admin-nav .nav-item { width: fit-content; min-height: 36px; }
+  .topbar-right .avatar { display: none; }
+  .drawer-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detail-tools { flex-wrap: wrap; }
+}
+.report-task-table th:last-child, .report-task-table td:last-child { position: sticky; right: 0; box-shadow: -1px 0 var(--border-lighter); }
+.report-task-table td:last-child { background: #fff; }
+.report-task-table tr:hover td:last-child { background: #fbfdff; }
+.report-task-table .date-part { white-space: nowrap; }
+.report-task-table td, .report-task-table th { padding-inline: 9px; }
+.report-task-table td { padding-block: 10px; }
+.report-task-table td:first-child { white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .product-frame { height: auto; }
+  .admin-canvas, .admin-layout { min-height: 0; }
+}
+.table-scroll-hint { display: none; margin: 0; padding: 7px 9px; color: var(--regular); font-size: 12px; border-bottom: 1px solid var(--border-lighter); }
+.table-wrap:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+@media (max-width: 1240px) {
+  .table-scroll-hint { display: block; }
+}

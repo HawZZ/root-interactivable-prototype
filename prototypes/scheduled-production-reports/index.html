@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="产测定时报告、受控导出、取数逻辑与飞书模拟推送的交互原型" />
+    <meta name="description" content="产测报告、XLSX 下载与飞书失败率告警的交互原型" />
     <title>产测定时报告 · 交互原型</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
@@ -33,7 +33,6 @@
                 <button class="nav-item" type="button" data-page="tasks" aria-current="true">
                   <span class="nav-icon">▤</span><span>报告任务</span>
                 </button>
-                <div class="nav-note">黄色编号仅用于原型批注。</div>
               </aside>
               <section class="admin-main">
                 <div class="breadcrumb">生产管理 <span>/</span> 产测定时报告</div>
@@ -45,20 +44,12 @@
       </main>
 
       <aside class="annotation-panel" aria-label="原型批注">
-        <div class="annotation-head">
-          <div>
-            <h2>原型批注</h2>
-            <p id="annotationContext">报告任务 · 默认状态</p>
-          </div>
-          <span class="annotation-badge">需求更新演示</span>
+        <div class="annotation-head"><div><h2>原型批注</h2><p id="annotationContext">报告任务</p></div></div>
+        <div class="annotation-content">
+          <div class="annotation-notice">示例数据与发送结果均为模拟。</div>
+          <div class="annotation-list" id="annotationList"></div>
+          <div id="reviewControls"></div>
         </div>
-        <div class="annotation-notice">黄色编号是批注锚点，不属于真实产测平台页面。所有记录均为虚构演示数据。</div>
-        <div style="margin:10px 0"><button class="btn" type="button" data-page="logic" id="demoLogicLink">查看取数逻辑（演示辅助）</button></div>
-        <div style="margin:10px 0"><button class="btn" type="button" data-action="show-message-preview">推送消息预览（内容说明）</button></div>
-        <div id="messagePreviewSlot"></div>
-        <div class="annotation-control"><button class="btn" id="deliveryDemoToggle" type="button" aria-expanded="false" aria-controls="deliveryDemoSlot">首达及发送演示</button></div>
-        <div id="deliveryDemoSlot"></div>
-        <div class="annotation-list" id="annotationList"></div>
       </aside>
     </div>
 
@@ -66,42 +57,18 @@
     <aside class="drawer" id="reportDrawer" aria-hidden="true" aria-label="报告详情">
       <header class="drawer-header">
         <div>
-          <div class="drawer-eyebrow">REPORT PREVIEW</div>
-          <h2 id="drawerTitle">报告预览</h2>
+          <h2 id="drawerTitle">报告详情</h2>
           <p id="drawerSubtitle"></p>
         </div>
-        <button class="icon-button" type="button" data-action="close-drawer" aria-label="关闭报告预览">×</button>
+        <button class="icon-button" type="button" data-action="close-drawer" aria-label="关闭报告详情">×</button>
       </header>
       <div class="drawer-body" id="drawerContent"></div>
     </aside>
 
-    <div class="modal-scrim" id="revisionModal" aria-hidden="true">
-      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="revisionTitle">
-        <header class="modal-header">
-          <div>
-            <div class="drawer-eyebrow">MANUAL GENERATE</div>
-            <h2 id="revisionTitle">手动生成报告</h2>
-          </div>
-          <button class="icon-button" type="button" data-action="close-modal" aria-label="关闭">×</button>
-        </header>
-        <div class="modal-body" id="modalContent"></div>
-      </section>
-    </div>
-
-    <dialog class="product-config-dialog" id="productConfig" aria-labelledby="productConfigTitle">
-      <div class="modal-header"><h2 id="productConfigTitle">产品配置 · 负责人邮箱</h2>
-        <button id="closeProductConfig" class="icon-button" type="button" aria-label="关闭产品配置">×</button></div>
-      <form id="productConfigForm" class="modal-body">
-        <div class="field"><label for="ownerProduct">产品</label><select id="ownerProduct" class="select"></select></div>
-        <div class="field"><label for="ownerEmails">负责人邮箱（每行一个）</label><textarea id="ownerEmails" class="input" rows="4" autocomplete="off"></textarea></div>
-        <div class="modal-actions"><span id="ownerStatus" role="status"></span><button class="btn primary" type="submit">保存</button></div>
-      </form>
-    </dialog>
-
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="logic.js"></script>
-    <script src="order-reports.js"></script>
+    <script src="report-model.js"></script>
+    <script src="xlsx-download.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

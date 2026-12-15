@@ -2,7 +2,7 @@
   "id": "scheduled-production-reports",
   "path": "/prototypes/scheduled-production-reports/",
   "title": "产测定时报告推送",
-  "summary": "按日/周/申请批次聚合产测异常、受控导出与飞书推送的交互原型，覆盖 MAC 去重、未分类单列、四态接入、人工核对与晚到修订。",
+  "summary": "按 MAC 终态查看日报、周报及批次和订单整体报告，支持筛选、失败明细、XLSX 下载与 5% 失败率飞书告警演示。",
   "productLine": "IoT Admin",
   "businessArea": "IoT Admin",
   "surface": "web",
@@ -14,12 +14,12 @@
   "status": "active",
   "tags": [
     "产测报告",
-    "飞书推送",
-    "设备去重",
-    "人工核对",
-    "晚到修订"
+    "MAC 去重",
+    "批次与订单",
+    "飞书告警",
+    "XLSX 下载"
   ],
-  "updatedAt": "2026-12-11T09:35:51Z",
+  "updatedAt": "2026-12-15T08:35:47Z",
   "lastPublisher": "HawZZ",
   "preview": {
     "mode": "auto"
