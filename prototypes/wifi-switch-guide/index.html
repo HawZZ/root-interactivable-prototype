@@ -1,0 +1,904 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>配网引导 · 产品详情 | AIoT Platform</title>
+<style>
+:root{--blue:#506ff0;--pale:#eef3ff;--ink:#30343c;--gray:#767e8c;--line:#e5e8ee;--bg:#f6f8fb;--green:#49a55e;--red:#d94b47;--gold:#f6c545;--rail:208px;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;color:var(--ink)}
+*{box-sizing:border-box}body,h1,h2,h3,h4,p{margin:0}body{overflow:hidden}button,select,input,textarea{color:inherit;font:inherit}button,select{cursor:pointer}button{border:1px solid #dce0e7;background:white;border-radius:4px;min-height:32px;padding:4px 13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;transition:background .12s,color .12s,border-color .12s}button:hover:not(:disabled){border-color:#a6b6ff;background:var(--pale);color:var(--blue)}button:disabled{opacity:.47;cursor:not-allowed}button:focus-visible,input:focus,select:focus,textarea:focus,[contenteditable]:focus{outline:2px solid #a7b9ff;outline-offset:1px}.primary,.primary:disabled{background:var(--blue);border-color:var(--blue);color:white}.primary:hover:not(:disabled){background:#405ed6;color:white}.plain{background:var(--pale);color:#365de2;border-color:#cdd9fc}.link,.iconbtn{border:0;background:none;color:var(--blue);padding:3px;min-height:22px}.danger{color:var(--red)}.iconbtn{color:var(--gray)}svg{vertical-align:middle;flex-shrink:0}b,strong,h3,h4{font-weight:600}h3{font-size:16px}h4{font-size:14px}.sm,small{font-size:12px}.gray,small{color:var(--gray)}.row,.between,.gap,.bar,.line{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.gap{gap:6px}.line{flex-wrap:wrap}.bar{justify-content:flex-end;flex-wrap:wrap}.fill{flex:1;min-width:0}.wrap{flex-wrap:wrap}.stack{display:grid;gap:12px}.space{height:14px}
+input:not([type=checkbox],[type=radio]),textarea,select{background:white;padding:5px 10px;border:1px solid #d7dce5;border-radius:4px;width:100%;min-width:0;min-height:32px}input[type=radio],input[type=checkbox]{margin:0;accent-color:var(--blue);cursor:pointer}input::placeholder,textarea::placeholder{color:#a2a9b4}textarea{resize:vertical}label{cursor:pointer}*{scrollbar-width:thin;scrollbar-color:#d6dbe6 transparent}
+.shell{display:grid;grid-template-columns:minmax(0,1fr) 330px;height:100vh;height:100dvh}.review-hidden{grid-template-columns:1fr}.review-hidden .right,.review-hidden .pin,.review-hidden .highlight:after,.review-toggle{display:none}.review-hidden + .review-toggle{display:flex;position:fixed;right:0;top:41%;writing-mode:vertical-rl;letter-spacing:2px;background:#ffe6a0;color:#664808;border-color:#f6ce75;padding:10px 4px;z-index:40}
+.right{background:#fffdf6;border-left:1px solid #eed99e;display:flex;flex-direction:column;min-width:0;color:#604713;overflow:hidden;z-index:50;box-shadow:-3px 0 10px #3331}.pane-header{padding:16px;border-bottom:1px solid #f0dfb7}.pane-header small{color:#8e733d}.right .link{color:#846111}.right button:hover:not(:disabled){color:#644600;border-color:#e4bf65;background:#fff8e1}.doc{overflow:auto;padding:12px;flex:1}.note{display:block;text-align:left;white-space:normal;width:100%;padding:12px 12px 11px;border-radius:8px;margin-bottom:10px;border-color:#efdeb5}.note .where{font-size:12px;color:#978052;margin:6px 0}.note p{color:#655d4f;font-size:13px;line-height:1.65;margin-top:4px}.note.on{background:#fff6d7;border-color:#e6b538}.num,.pin{background:#ffcf4a;color:#634300;font:600 12px/1 Arial;border:1px solid #eeb830;display:inline-grid;place-items:center;width:20px;height:20px;min-height:0;border-radius:50%;padding:0;flex:none}.pin{width:18px;height:18px;font-size:11px;align-self:center;box-shadow:0 0 0 2px white}.highlight{outline:2px solid #efb729!important;outline-offset:-2px}.sim{border:1px solid #ebd59c;border-radius:7px;padding:10px;margin-top:10px;background:#fff8df;font-size:12px}.sim summary{cursor:pointer;font-weight:600;font-size:13px}.sim select{margin:3px 0 6px}.sim button{font-size:12px;min-height:26px;padding:3px 7px}.sim label{display:block;margin-top:6px}
+.prototype{min-width:0;position:relative;overflow:hidden;container-type:inline-size}.screen{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);height:100%;background:#f8f9fa}.nav{display:flex;flex-direction:column;background:#061729;color:#b2bcc8;overflow:hidden}.brand{font:16px Arial;color:white;text-align:center;height:66px;line-height:66px;white-space:nowrap}.brand b{color:#adce61;font-size:14px;margin-right:4px}.navlist{overflow:auto;scrollbar-width:none;flex:1}.nitem{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;white-space:nowrap}.nitem.sub{padding-left:40px;background:#04101d}.nitem.active{background:var(--blue);border-radius:4px;margin:4px 8px;height:40px;padding-left:32px;color:#fff}.nitem.parent{color:#fff}.nav .collapse{height:44px;justify-content:flex-start;padding-left:16px;color:white;border-top:1px solid #fff1}.frame{min-width:0;display:flex;flex-direction:column;height:100%;overflow:hidden}.top{background:white;min-height:54px;padding:0 22px;border-bottom:1px solid #eee}.crumb{font-size:12px;color:#95999f}.avatar{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#eaf1ff;color:#6083ba;font-size:12px}.tabs{height:37px;border-bottom:1px solid #e1e3e6;padding:4px 8px 0}.tabs span{display:inline-block;font-size:12px;padding:6px 12px;border:1px solid #e4e7ed;background:white;color:var(--blue);border-bottom:none;border-radius:7px 7px 0 0}
+.content{flex:1;min-height:0;overflow:auto;margin:12px 12px 0;padding:12px;background:#fff}.summary{display:flex;gap:12px;align-items:flex-start;position:relative;min-height:60px}.summary h2{font-size:20px;color:#50545a;font-weight:550}.meta{font-size:12px;line-height:21px;display:flex;flex-wrap:wrap;gap:0 12px;color:#858b96;border-bottom:1px dashed var(--line);padding:4px 0}.tag{font-size:12px;display:inline-flex;gap:4px;align-items:center;background:#edf4ff;color:#5079bf;border:1px solid #dce9ff;border-radius:3px;line-height:22px;padding:0 8px}.tag.amber{color:#af7827;background:#fdf6ec;border-color:#f8ead5}.tag.green,.greenbtn{background:#f1f9ed;color:#699e3d;border-color:#cce5b5}.actions{position:absolute;right:12px;top:0}
+.steps{margin:22px 0 18px;min-height:46px;display:flex;align-items:center;justify-content:space-around;background:#f5f7fa;border-radius:4px;color:#80b44e;padding:0 6%;font-size:16px;white-space:nowrap}.steps span{display:flex;align-items:center;gap:7px}.steps i{display:inline-block;width:15px;height:15px;border-top:1px solid #acb1ba;border-right:1px solid #acb1ba;transform:rotate(45deg)}.steps .now{font-weight:600;position:relative}.now:after{content:"";position:absolute;bottom:-11px;left:50%;border:7px solid transparent;border-bottom-color:#86b94e}
+.scenes{border-bottom:1px solid var(--line);display:flex;gap:24px;align-items:center}.scenes button:not(.pin){border:0;border-radius:0;background:none;font-size:15px;line-height:32px;padding:3px 1px 7px;border-bottom:3px solid transparent;color:#525967}.scenes button.sel:not(.pin){border-bottom-color:var(--blue);font-weight:600;color:var(--blue)}.settings{margin:14px 0 12px;border:1px solid #ebedf0;border-radius:7px;padding:12px 18px 15px;background:#fafafa}.settings .line{padding:8px 0 0}.method{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px;gap:18px}.method label{display:inline-flex;align-items:center;gap:6px;font-size:13px}.method label:has(:checked){color:var(--blue)}.mainfoot{padding:0 24px;background:white;box-shadow:0 -3px 10px #1b2d4510;min-height:72px;border-radius:14px 14px 0 0;margin-bottom:12px}.work{border:1px solid var(--line);border-radius:6px;display:grid;grid-template-columns:224px minmax(0,1fr);overflow:hidden;margin-bottom:12px;min-height:445px}
+.lang{border-right:1px solid var(--line);min-width:0;background:white;display:flex;flex-direction:column;min-height:0}.work .lang{max-height:520px}.langtop{padding:14px 12px 9px;border-bottom:1px solid #eceef2}.progress{background:#e9edf4;height:5px;border-radius:4px;overflow:hidden;margin:8px 0 12px}.progress div{height:100%;background:var(--blue);border-radius:4px}.search{position:relative}.search svg{position:absolute;left:9px;top:9px;color:#959eab}.search input[type=search]{padding:4px 6px 4px 29px;font-size:13px}.filters{display:flex;padding-top:9px;gap:4px}.filters button{padding:2px 8px;font-size:12px;min-height:25px;color:#606979;background:#f4f5f8;border-color:transparent;flex:1}.filters .sel{background:#e9efff;color:#395fdf}.langs{overflow:auto;flex:1;min-height:125px;padding:5px 0}.locale{width:100%;display:flex;min-height:39px;justify-content:flex-start;padding:6px 12px;gap:6px;border-radius:0;border:none;border-left:3px solid transparent;font-size:13px}.locale.sel{background:#edf2ff;color:#4064df;border-left-color:var(--blue);font-weight:600}.locale .code{font-size:11px;color:#929aa6}.status{display:inline-flex;align-items:center;gap:4px;font-weight:400;font-size:12px;color:#8a93a2;white-space:nowrap}.status:before,.dot{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}.status.good{color:#35995c}.status.half{color:#bc7918}.dot{color:#f19b25;width:7px;height:7px}.status.fail,.error{color:var(--red)}.push{margin-left:auto}.sectionHead{padding:14px 18px;border-bottom:1px solid var(--line);min-height:62px}.read{padding:18px 20px;min-width:0}.readrow{display:grid;grid-template-columns:88px minmax(0,1fr);margin:12px 0;gap:16px;align-items:start}.readrow>span{color:var(--gray);text-align:right}.readrow .art{width:150px;height:100px}.readstep{padding-bottom:14px;margin-bottom:12px;border-bottom:1px dashed var(--line)}.ord{display:inline-grid;place-items:center;width:23px;height:23px;border:1px solid #b9c0ca;border-radius:3px;font:600 13px Arial}.empty{padding:45px 12px;text-align:center;color:var(--gray)}.empty svg{color:#bbc6da;display:block;margin:0 auto 12px}.empty h4{color:#5c6678;margin:6px 0}.art{display:block;object-fit:contain;background:#f3f6fc;border-radius:5px;width:100%;height:auto}.device{width:54px;height:54px;border-radius:6px;overflow:hidden;background:#f4f5f7}.rich,.rich *,.read,.helptext{overflow-wrap:anywhere}.rich ul,.rich ol{padding-inline-start:22px;margin:5px 0}
+
+
+.scrim,.modalwrap{position:absolute;inset:0;display:flex;background:#0007;justify-content:flex-end;z-index:10}.drawer{height:100%;width:min(1184px,100%);display:flex;flex-direction:column;background:white;box-shadow:-6px 0 24px #0002}.drawerhead,.drawerfoot,.modalhead{padding:12px 22px;border-bottom:1px solid var(--line);min-height:56px}.drawerhead h3{font-weight:500}.drawerfoot{border-top:1px solid var(--line);border-bottom:0;min-height:64px;flex-wrap:wrap}.editor{flex:1;display:grid;min-height:0;grid-template-columns:218px minmax(0,1fr) 338px}.editbody,.preview{overflow:auto;padding:18px;min-width:0}.editbody{scroll-padding:12px}.edittitle{margin-bottom:14px;min-height:34px}.preview{border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:white}.preview>.between{width:100%;max-width:310px}.step,.helpbox{border:1px solid #dce0e6;border-radius:5px;overflow:hidden}.step+.step{margin-top:16px}.step.current{border-color:#b9c8fa}.stephead{padding:10px 13px;background:#fafbfc;border-bottom:1px solid var(--line)}.pad{padding:14px}.field{display:grid;grid-template-columns:95px minmax(0,1fr);gap:10px;align-items:start;margin-bottom:17px}.field:last-child{margin-bottom:0}.field>label:first-child{white-space:nowrap;text-align:right;padding-top:5px;color:#57606b;font-size:13px}.req:before{content:"*";color:var(--red);margin-right:4px}.upload{display:flex;align-items:center;border:1px dashed #c8cfdb;border-radius:6px;min-height:92px;padding:3px;width:106px;flex:none;overflow:hidden;color:#848b97;position:relative}.upload .art{width:96px;height:84px}.upload span{position:absolute;bottom:0;background:#2f3548a8;color:white;width:100%;font-size:11px;padding:2px}.upload:hover{border-color:var(--blue)}.editorbox{border:1px solid #d9dfe8;border-radius:5px;overflow:hidden}.tools{background:#f6f8fb;display:flex;align-items:center;padding:4px;gap:3px;border-bottom:1px solid #eef1f5}.tools button{border:none;background:none;min-height:26px;padding:3px 8px;font-size:15px}.tools .chosen{color:var(--blue);background:#e4ebff}.textbox{padding:10px;min-height:84px;max-height:230px;overflow:auto}.textbox:empty:before{content:attr(data-placeholder);color:#aeb5bf}.count{display:block;margin-top:2px;text-align:right;font-size:11px;color:#88919e}.counter{position:relative}.counter input:not([type=radio]){padding-right:56px}.counter .count{position:absolute;right:9px;top:6px}.invalid{border-color:#ec665c!important;background:#fffafa!important}.switch{width:36px;min-height:20px;padding:0;height:20px;border:none;border-radius:14px;background:#d5dae2;position:relative}.switch:before{content:"";position:absolute;background:white;height:16px;width:16px;border-radius:50%;top:2px;left:2px;transition:left .12s}.switch.yes,.switch.yes:hover:not(:disabled){background:var(--blue)}.switch.yes:before{left:18px}.switch:not(.yes):hover:not(:disabled){background:#bcc6dc}.helpbox{padding:11px;margin-top:10px;background:#fbfcfe}.subform{border-top:1px dashed #d9dfe7;margin-top:8px;padding-top:10px}.subform .field{grid-template-columns:63px minmax(0,1fr);margin:8px 0}.wide{width:100%}.addstep{border:1px dashed #b7c6f5;color:#4365e3;margin:14px 0;padding:8px}.msg{padding:10px 12px;background:#f1f6ff;color:#3759aa;border-radius:5px;margin:0 0 12px;line-height:1.65;font-size:13px}.msg.bad{background:#fff1ef;color:#b23b2d}.msg.warn{background:#fff7e6;color:#9b650e}.msg button{font-size:13px}.previewlink,.smallpin{display:none}
+.phone{width:100%;max-width:310px;height:min(556px,calc(100dvh - 224px));min-height:280px;border:1px solid #dde2e9;box-shadow:0 2px 12px #1324441a;border-radius:16px;background:#f7f9fc;display:flex;flex-direction:column;overflow:hidden}.phonebar{padding:5px 12px;font-size:12px;color:var(--gray);border-bottom:1px solid var(--line);background:#fcfdff;min-height:33px}.phonebar button{min-height:24px;padding:2px 5px}.phonebody{min-height:0;overflow:auto;flex:1;overflow-wrap:anywhere}.phonebody .art{max-width:100%;border-radius:0;height:194px;object-fit:contain}.phonebody .rich{font-size:15px;line-height:1.6}.phone .primary{border-radius:25px;white-space:normal;width:100%;overflow-wrap:anywhere}.phone .link{white-space:normal;text-align:start;overflow-wrap:anywhere}.phone .helptext{white-space:pre-wrap}.phonefoot{padding:10px 14px 14px;overflow:auto;max-height:40%;flex-shrink:0}.phonefoot label{margin-bottom:10px;overflow-wrap:anywhere}.phonefoot .gap{align-items:baseline}.phone .loading{display:grid;place-items:center;height:140px;color:#919aaa}
+.modalwrap{z-index:20;align-items:center;justify-content:center;padding:14px;background:#14203166}.modal{width:460px;background:white;box-shadow:0 8px 36px #1112;border-radius:8px;max-height:96%;max-width:100%;display:flex;flex-direction:column;overflow:hidden}.modalmain{padding:18px 22px;overflow:auto;overflow-wrap:anywhere}.modalmain p{margin:0 0 10px}.modal .bar{padding:14px 18px;border-top:1px solid var(--line)}.modal .preview{border:0;padding:0;overflow:visible}.modal .phone{height:min(515px,calc(100dvh - 290px))}.modal .bar button{font-size:13px;padding:4px 10px}.modalmain label{display:block;margin:7px 0}.modalmain .phonefoot label{display:flex}.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.thumbs button{padding:4px;display:grid;font-size:12px}.toast{position:absolute;left:50%;top:15px;transform:translateX(-50%);box-shadow:0 3px 16px #0122;background:#eff9ee;color:#287946;border:1px solid #c9e7cd;padding:10px 18px;max-width:92%;width:max-content;border-radius:6px;z-index:35;pointer-events:none}.toast.err{background:#fff5f0;color:#bc442a;border-color:#ffd4c1}.toast:empty{display:none}.spinner{display:inline-block;width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.busy{pointer-events:none;opacity:.69}.compact .navlist,.compact .brand{display:none}.compact .nav{justify-content:flex-end}.compact{--rail:48px}
+@container(max-width:1220px){.screen{--rail:172px}.brand{font-size:14px}.brand b{font-size:12px}.steps{font-size:14px;padding:0 2%}.editor{grid-template-columns:207px minmax(0,1fr) 286px}.preview,.editbody{padding:14px}.actions{right:0}.field{grid-template-columns:94px minmax(0,1fr);gap:7px}.work{grid-template-columns:204px minmax(0,1fr)}.compact{--rail:48px}}
+@container(max-width:1050px){.screen:not(.fullnav){--rail:52px}.screen:not(.fullnav) .brand{font-size:0}.screen:not(.fullnav) .brand b{font-size:0}.screen:not(.fullnav) .brand:after{content:"IoT";font:bold 18px Arial;color:#aece64}.screen:not(.fullnav) .nitem{font-size:0;gap:0}.screen:not(.fullnav) .nitem.sub,.screen:not(.fullnav) .nitem .push{display:none}.field{display:block}.field>label:first-child{display:block;text-align:left;margin:0 0 5px;padding-top:0}.preview{padding:12px}.editor{grid-template-columns:200px minmax(0,1fr) 255px}.content{margin:6px 6px 0}.drawerfoot,.drawerhead{padding:10px 14px}.mainfoot{min-height:56px;margin-bottom:0}.drawerfoot{gap:5px}.meta{font-size:11px}.steps{margin:15px 0 10px}.read{padding:14px}.readrow{grid-template-columns:72px 1fr;gap:9px}.readrow>span{font-size:13px}.actions{display:none}}
+@container(max-width:870px){.editor{grid-template-columns:203px minmax(0,1fr)}.editor>.preview{display:none}.previewlink,.smallpin{display:inline-flex}.steps{font-size:13px}.steps span{gap:2px}.steps span svg{display:none}.steps i{height:10px;width:10px}.method{gap:10px}.method label{font-size:12px}.readrow{display:block}.readrow>span{display:block;text-align:left;margin-bottom:5px}.scenes .gray,.headhint{display:none}.drawerfoot{justify-content:flex-end}.drawerhead h3{font-size:15px}.sectionHead{padding:11px}.sectionHead button{padding:4px 8px}.drawerfoot button{font-size:13px;padding:4px 9px}}
+@media(max-width:1010px){.shell{grid-template-columns:1fr}.right{position:fixed;right:0;top:0;height:100dvh;width:min(350px,96vw);box-shadow:-8px 0 28px #19253730}.review-hidden + .review-toggle{top:8px;right:46px;writing-mode:horizontal-tb;letter-spacing:0;padding:3px 7px;min-height:23px;font-size:12px}.drawerhead{padding-right:10px}.drawerhead .sm{display:none}.top .avatar:not(:last-child){visibility:hidden}.review-hidden.mobilepins .pin{display:inline-grid}}
+@container(max-width:670px){.nav,.actions,.crumb,.tabs,.steps i,.top .avatar:not(:last-child),.scenes .gray,.summary .tag.amber,.method .gray{display:none}.screen{display:block}.top{min-height:39px;padding:0 12px}.summary h2{font-size:16px}.meta{max-height:41px;overflow:hidden}.summary{gap:8px}.content{padding:10px;margin:0}.device{width:43px;height:43px}.steps{overflow:auto;justify-content:flex-start;gap:15px;margin:8px 0;padding:0 12px;min-height:36px}.steps .now:after{bottom:-8px}.scenes{gap:14px}.scenes button:not(.pin){font-size:14px}.settings{padding:7px 10px;margin:9px 0}.settings .line{padding-top:3px;font-size:13px}.method{gap:9px;margin-bottom:9px;padding-bottom:9px}.method button{padding:2px 6px;font-size:12px;min-height:27px}.work,.editor{display:flex;flex-direction:column;overflow:visible}.work .lang,.editor .lang{max-height:none;flex:none;border:0;border-bottom:1px solid var(--line)}.langtop{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:8px}.langtop>.between{width:100%;font-size:13px}.langtop .progress{display:none}.langtop .search{flex:1;min-width:110px}.langtop .filters{padding:0}.filters button{padding:3px 5px}.langs{display:flex;overflow:auto;min-height:42px;padding:3px 0;gap:4px}.locale{width:auto;flex-shrink:0;min-height:36px;padding:4px 8px;border-left:none;border-bottom:2px solid transparent}.locale.sel{border-bottom-color:var(--blue)}.locale .code{display:none}.locale .status{font-size:11px}.mainfoot{display:none}.drawerhead{min-height:48px;padding:7px 10px}.drawerhead .sm,.drawerhead .tag{display:none}.drawerfoot{padding:7px 9px;min-height:56px}.drawerfoot>.row{width:100%;justify-content:flex-start;font-size:12px}.drawerfoot>.bar{gap:5px}.drawerfoot button{font-size:12px;padding:4px 7px}.editbody{padding:10px;flex:auto}.pad{padding:11px}.edittitle{font-size:12px;gap:5px;flex-wrap:wrap}.edittitle h3{font-size:14px}.stephead{padding:8px;gap:3px}.stephead button{font-size:12px}.review-hidden + .review-toggle{font-size:11px;padding:3px 6px}.sectionHead h3{font-size:14px}.sectionHead{gap:5px;flex-wrap:wrap}.sectionHead .bar{gap:5px}.sectionHead button{font-size:12px}.modalmain{padding:14px}.modalhead{padding:10px 14px;min-height:48px}.modal .bar{gap:6px;padding:10px}.modal .bar button{font-size:12px;padding:4px 6px}.helpbox{padding:9px}.previewlink,.smallpin{display:inline-flex}.upload{width:90px}.upload .art{width:84px}.lang .empty{padding:6px}.top h3{font-size:14px}}
+.pane-header{max-height:64dvh;overflow:auto;flex-shrink:0}.quick{margin-top:9px;font-size:12px;border-color:#e5c26d;background:#fff5d3;color:#755717}.quick+small{display:block;margin:5px 0}.scenes .pin{align-self:center}.locale{gap:5px}.locale.sel{font-weight:500}.edited{font-size:12px;color:#b97919}.mutedform{opacity:.62;pointer-events:none}.where{overflow-wrap:anywhere}.smcode{font-size:10px}.locale .status{font-size:12px}.notice{font-size:12px}.lang .locale:focus-visible{outline-offset:-2px}.lang .locale:has(.dot) .code{display:none}.field .req{font-size:13px}.editbody{scrollbar-gutter:stable}.review-hidden .highlight{outline:none!important}.review-hidden .pin{display:none}.sectionHead .bar{gap:6px}.stephead .link{font-size:13px}.tag{white-space:nowrap}.modalhead h3{font-size:15px}.sim summary{padding:2px}
+@container(max-width:1219px){.field .req{font-size:12px}.lang .locale{padding-left:9px;padding-right:9px}.field>label:first-child{font-size:12px}}@container(max-width:670px){.drawerhead .row{gap:3px}.drawerhead h3{max-width:calc(100vw - 150px);text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.lang .locale{min-height:35px}.editor .lang .filters button{padding:2px 4px}.edittitle,.edittitle .gap{gap:3px}.read .art{object-fit:contain}.sectionHead .bar{flex-wrap:wrap}.readstep{margin:0 0 9px}.stephead .link{font-size:12px}.stephead .ord{width:20px;height:20px}}
+.quickLinks button.link{padding:2px 0;font-size:12px;color:#86621d}.btools{padding:1px 0 12px;gap:8px}.btools button,.batch button:not(.pin,.iconbtn){font-size:13px}.drawer>.btools{padding:8px 20px;border-bottom:1px solid var(--line)}.btools .bar{gap:8px}.modal.batch{width:890px;max-height:100%;height:min(806px,100%)}.btop{padding:6px 22px 0;border-bottom:1px solid var(--line)}.btop .scenes{border:0}.btop .between{gap:6px}.btop .gap{white-space:nowrap}.btop select{width:135px;max-width:150px;margin-bottom:4px}.bbody{min-height:0;overflow:auto;padding:16px 22px;flex:1;overflow-wrap:anywhere}.bscope{margin-bottom:12px}.batch small,.gapLine small{font-weight:400;font-size:12px;color:#788292}.gfilters{gap:8px}.bbody .gfilters+p{margin:9px 0 12px}.batch .scenes button:disabled{color:#afb4be}.batch .msg.bad div{padding-top:5px}.batch .fileName{color:#35529b}.batch .choices label:has(:checked){color:#3759ca}.gapsTable,.csvtable{border:1px solid var(--line);border-radius:5px;overflow:hidden}.gapLine,.gapDetail{display:grid;grid-template-columns:1.15fr .9fr 2fr 100px;align-items:center;padding:7px 14px;min-height:43px;font-size:13px;gap:6px}.gapDetail{grid-template-columns:1fr auto;background:#f7faff;padding:4px 16px 4px 28px}.gapLine>*:last-child{text-align:right;justify-self:end}.gapRow{border-top:1px solid var(--line)}.gapsTable>.gapLine,.csvtable th{background:#f7f8fa;color:#646d7c;font-weight:500}.choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 4px;padding-top:7px}.batch label{cursor:pointer;display:flex;align-items:center;gap:5px;font-size:13px}.batch input[type=checkbox]{margin:0;width:15px;height:15px}.choices .dim{cursor:default;color:#98a1b1}.targetBox{border:1px solid var(--line);border-radius:6px;padding:6px 15px 15px;margin-bottom:14px}.csvactions{display:grid;grid-template-columns:repeat(3,1fr);border-radius:5px;margin-bottom:14px;background:#f6f8fc;padding:12px 0}.csvactions>div{padding:0 16px;border-left:1px solid #e2e7ef}.csvactions>div:first-child{border:0}.csvactions label,.csvactions p{margin:8px 0}.csvactions button{height:30px}.fileName{margin:6px 0}.csvtable{margin-top:8px;overflow:auto;max-height:225px}.csvtable table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left;font-size:12px}.csvtable th,.csvtable td{padding:7px 10px;white-space:pre-wrap;vertical-align:top}.csvtable th{position:sticky;top:0}.csvtable th:first-child{width:15%}.csvtable th:nth-child(2){width:26%}.csvtable td{border-top:1px solid var(--line)}.picGrid{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;margin-bottom:12px}.picGrid select{display:block;width:100%;margin:8px 0 12px}.picGrid p{margin:9px 0}.sample{display:grid;place-items:center;background:#f6f8fc;border-radius:6px;padding:12px;min-width:0}.sample .art{width:100%;height:175px;object-fit:contain}.picConfirm{padding:12px;background:#f2f6ff;color:#24458e;border-radius:5px}.batch .bar .pin{padding:0}.batch .bar{flex-shrink:0}
+@container(max-width:670px){.btools .bar{gap:5px}.btools .bar button,.batch button:not(.pin,.iconbtn){font-size:12px;padding:5px 7px}.drawer>.btools{padding:5px 10px}.drawer>.btools>.gap,.batch .modalhead .gray,.batch .bar>.fill{display:none}.batch .modalhead,.batch .bbody,.batch .btop{padding:8px 10px}.batch .modalhead{min-height:44px}.batch .btop{padding:0 10px}.btop .scenes{gap:7px}.choices{grid-template-columns:repeat(2,1fr)}.targetBox{padding:6px}.gapLine{grid-template-columns:1.1fr 1fr 1.2fr auto;gap:3px;padding:6px;font-size:12px}.gapLine small{display:none}.gapDetail{padding:3px 6px;font-size:12px}.csvactions,.picGrid{grid-template-columns:1fr;gap:12px}.csvtable table{min-width:500px}.batch .bar{padding:8px;gap:4px}.batch .bar button:not(.pin){padding:4px 6px}.gfilters{gap:3px}.sample .art{height:115px}}
+.batch{position:relative}.mxSwitch,.mxPick,.mxSummary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.mxSwitch{margin:0 0 12px}.mxSwitch .line{gap:0}.mxSwitch button:first-child{border-radius:5px 0 0 5px}.mxSwitch button:last-child{border-radius:0 5px 5px 0}.mxSwitch .plain{font-weight:600}.mxSetup{padding:10px 14px;background:#f5f7fc;border-radius:6px}.batch .mxSetup p,.mxRows+p{margin:7px 0;line-height:1.7}.mxSetup code,.mxMissing code{font-size:12px;background:#fff;padding:2px 4px;border-radius:3px;color:#365aa3;user-select:all}.mxRule,.mxMissing{font-size:12px;line-height:1.85}.mxRule summary,.mxMissing summary{cursor:pointer;color:#4261cf}.mxPick{padding:14px 0}.mxPick small,.mxName small{display:block;margin-top:3px}.mxSummary{padding:6px 12px;background:#f5f7fa;font-size:13px;min-height:38px}.mxMissing{background:#fffaee;padding:6px 12px;color:#855922}.mxMissing summary{color:#935b16}.mxGood{color:#15845a}.mxRows{border:1px solid var(--line);border-radius:4px;margin:8px 0}.mxRow{display:grid;grid-template-columns:78px minmax(0,1fr) 178px auto;align-items:center;gap:10px;padding:7px 12px;font-size:13px}.mxRow+.mxRow{border-top:1px solid var(--line)}.batch .mxRow .mxThumb{height:51px;width:72px;padding:0;overflow:hidden;display:grid;place-items:center;background:#f6f8fb;border-radius:4px;font-size:11px;cursor:zoom-in}.mxThumb img{width:70px;height:49px;object-fit:contain}.mxZoom{position:absolute;inset:0;background:white;padding:20px;display:flex;flex-direction:column;z-index:4}.mxZoom b{overflow-wrap:anywhere}.mxZoom>img{min-height:0;height:100%;width:100%;object-fit:contain}.mxName{overflow-wrap:anywhere}.batch .mxPick+.mxSummary{scroll-margin-top:10px}@container(max-width:670px){.mxRow{grid-template-columns:62px minmax(0,1fr) auto;padding:6px;gap:3px 8px}.mxRow .mxThumb{grid-row:1/3;max-width:60px}.mxRow .mxThumb img{max-width:58px}.mxRow>span:not(.mxThumb){grid-column:2}.mxRow>button:last-child{grid-column:3;grid-row:1/3}.mxSetup .line{gap:4px}.mxSetup{padding:9px}.batch .mxSwitch .line{gap:0}}.mxZoom .between{flex-wrap:wrap;gap:8px}.mxZoom .line{flex-shrink:0}.mxZoom{overflow:auto}.mxZoom>img{margin-top:10px}.batch:has(.mxZoom) .bbody{overflow:hidden}.mxSetup code,.mxMissing code{overflow-wrap:anywhere}.mxSetup code{display:inline-block;max-width:100%}
+</style></head><body>
+<div class="shell" id="shell"><main class="prototype" aria-label="产品详情"><section class="screen" id="screen"></section><div id="overlay"></div><div id="dialog"></div><div id="toast" class="toast" role="status"></div></main><aside class="right" id="annotations" aria-label="原型批注"><div class="pane-header" id="head"></div><article class="doc" id="doc"></article></aside></div>
+<button class="review-toggle" data-act="toggle" aria-controls="annotations">原型批注</button>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), Q=(sel,el=document)=>el.querySelector(sel), QA=(sel,el=document)=>[...el.querySelectorAll(sel)],clone=structuredClone;
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const icons={box:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',monitor:'M2 4h20v13H2zM12 17v4M7 21h10',phone:'M6 2h12v20H6zM11 19h2',chart:'M3 18a10 10 0 1 1 18 0ZM12 14l5-5M5 13h1M12 6v1',back:'M20 12H3m7-7-7 7 7 7',up:'M5 15l7-7 7 7',down:'M5 9l7 7 7-7',check:'M8 12l3 3 5-6M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2',edit:'M14 4H4v16h16V10M9 15l1-4L19 2l3 3-9 9Z',close:'M5 5l14 14M5 19 19 5',search:'M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16M16 16l6 6',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',menu:'M3 5h18M10 12h11M3 19h18M6 9l-3 3 3 3',eye:'M2 12Q12-4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',file:'M6 2h8l5 5v15H5V2ZM14 2v6h5M8 13h8M8 17h5',plus:'M12 4v16M4 12h16',fold:'M4 5h16M4 12h16M4 19h16'}
+function ic(k,w=16){return `<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>`}
+const btn=(name,a,cl='',disabled=false,attr='')=>`<button type="button" class="${cl}" data-act="${a}" ${disabled?'disabled':''} ${attr}>${name}</button>`,pin=n=>btn(n,'pin:'+n,'pin',false,`aria-label="批注 ${n}"`),closeBtn=a=>btn(ic('close',19),a,'iconbtn',false,'aria-label="关闭"')
+
+
+const names={'en':'英文','fr':'法语','de':'德语','es':'西班牙语','it':'意大利语','ar':'阿拉伯语','pt':'葡萄牙语','zh-Hans':'中文','zh-Hant':'繁体中文','vi':'越南语','id':'印尼语','th':'泰语','ms':'马来语','ja':'日语','ru':'俄语','fil':'菲律宾语'},codes=Object.keys(names)
+const label=l=>names[l]+(l==='en'?'（默认）':'')
+const captions={
+en:['Connect the device to power.','Keep your phone close to the device and turn on Bluetooth.','Keep the device powered on.','Make sure your phone is connected to the new Wi-Fi network.','Where is the Wi-Fi indicator?','Wi-Fi indicator','Look for the Wi-Fi symbol on the control panel.','Next','Continue','Done'],
+fr:['Branchez l’appareil.','Activez le Bluetooth et restez près de l’appareil.','Laissez l’appareil allumé.','Connectez votre téléphone au nouveau réseau Wi-Fi.','Où se trouve le voyant Wi-Fi ?','Voyant Wi-Fi','Repérez le symbole Wi-Fi sur le panneau.','Suivant','Continuer','Terminé'],
+de:['Schließen Sie das Gerät an.','Aktivieren Sie Bluetooth in der Nähe des Geräts.','Lassen Sie das Gerät eingeschaltet.','Verbinden Sie Ihr Telefon mit dem neuen WLAN.','Wo ist die WLAN-Anzeige?','WLAN-Anzeige','Suchen Sie das WLAN-Symbol am Gerät.','Weiter','Fortfahren','Fertig'],
+es:['Enchufa el dispositivo.','Activa Bluetooth cerca del dispositivo.','Mantén el dispositivo encendido.','Conecta el teléfono a la nueva red Wi-Fi.','¿Dónde está el indicador Wi-Fi?','Indicador Wi-Fi','Busca el símbolo Wi-Fi en el panel.','Siguiente','Continuar','Listo'],
+it:['Collega il dispositivo.','Attiva il Bluetooth vicino al dispositivo.','Lascia il dispositivo acceso.','Connetti il telefono alla nuova rete Wi-Fi.','Dov’è la spia Wi-Fi?','Spia Wi-Fi','Cerca il simbolo Wi-Fi sul pannello.','Avanti','Continua','Fine'],
+ar:['وصّل الجهاز بالكهرباء.','شغّل البلوتوث بالقرب من الجهاز.','اترك الجهاز قيد التشغيل.','وصّل هاتفك بشبكة واي فاي الجديدة.','أين يوجد مؤشر واي فاي؟','مؤشر واي فاي','ابحث عن رمز واي فاي على لوحة التحكم.','التالي','متابعة','تم'],
+'zh-Hans':['请连接电源，启动设备。','将手机靠近设备，并打开手机蓝牙。','请保持设备通电。','请将手机连接到新的 Wi-Fi 网络。','找不到 Wi-Fi 指示灯？','查看指示灯','在设备控制面板上找到 Wi-Fi 图标。','下一步','继续切换 Wi-Fi','完成'],
+'zh-Hant':['請連接電源，啟動裝置。','將手機靠近裝置，並開啟藍牙。','請保持裝置通電。','請將手機連接到新的 Wi-Fi 網路。','找不到 Wi-Fi 指示燈？','查看指示燈','在控制面板上找到 Wi-Fi 圖示。','下一步','繼續切換 Wi-Fi','完成'],
+ja:['電源を接続してください。','端末の近くで Bluetooth をオンにします。','電源を入れたままにしてください。','スマートフォンを新しい Wi-Fi に接続します。','Wi-Fi ランプはどこですか？','Wi-Fi ランプ','操作パネルの Wi-Fi マークを確認します。','次へ','続ける','完了']}
+;['pt|Avançar|Continuar|Concluir','vi|Tiếp theo|Tiếp tục|Xong','id|Berikutnya|Lanjutkan|Selesai','th|ถัดไป|ดำเนินการต่อ|เสร็จสิ้น','ms|Seterusnya|Teruskan|Selesai','ru|Далее|Продолжить|Готово','fil|Susunod|Magpatuloy|Tapos'].forEach(a=>{let [l,...b]=a.split('|');captions[l]=[...Array(7),...b]})
+function art(src,alt='引导图'){
+ if(!src)return '<div class="loading">暂无引导图</div>'
+ if(src.startsWith('data:image/'))return `<img class="art" alt="${alt}" src="${esc(src)}">`
+ let device=`<ellipse cx="82" cy="146" rx="67" ry="7" fill="#dae1ef"/><path d="M24 38L48 24h90q9 0 9 10v95l-19 15Z" fill="#bfc9da"/><rect x="18" y="32" width="112" height="113" rx="14" fill="#fdfefe" stroke="#9baac3" stroke-width="1.6"/><rect x="26" y="40" width="96" height="83" rx="10" fill="#313f56"/><rect x="43" y="48" width="71" height="65" rx="6" fill="#51647b"/><path d="M45 94h66m-66 8h66M53 87V64q0-5 5-5v-5h7v5q5 0 5 5v23zm30 0V64q0-5 5-5v-5h7v5q5 0 5 5v23z" stroke="#cbdae6" stroke-width="2" fill="none"/><path d="M55 64h13l-1 21H55ZM85 64h13v21H85Z" fill="#849db6"/><circle cx="34" cy="56" r="3" fill="#8edfca"/><path d="M34 69v12" stroke="#93a3ba" stroke-width="4" stroke-linecap="round"/><path d="M62 133h24" stroke="#b3bfd0" stroke-width="3" stroke-linecap="round"/>`
+ let wifi=`<g fill="none" stroke="#5879f1" stroke-width="5" stroke-linecap="round"><path d="M-27 0Q0-21 27 0M-17 10Q0-3 17 10M-8 20Q0 14 8 20"/></g><circle cy="29" r="3.7" fill="#5879f1"/>`
+ return `<svg class="art" role="img" aria-label="${alt}" viewBox="${src==='logo'?'6 12 154 145':'0 0 320 186'}">${src==='logo'?device:`<rect width="320" height="186" fill="#f2f6fc"/><circle cx="152" cy="94" r="84" fill="#e4ecfc"/><g transform="translate(21,8)">${device}</g><path d="M175 93h33" stroke="#859ce2" stroke-dasharray="4 4" stroke-width="2"/>${src==='power'?'<path d="M179 136h32q27 0 27-25V96M238 55V37m18 18V37" fill="none" stroke="#516987" stroke-width="6" stroke-linecap="round"/><path d="M225 55h43v17a21.5 21.5 0 0 1-43 0Z" fill="#6083f4"/><path d="M239 96h15" stroke="#516987" stroke-width="5" />':src==='indicator'?`<circle cx="233" cy="87" r="47" fill="white" stroke="#91a8ec" stroke-width="2"/><g transform="translate(233 77)">${wifi}</g><circle cx="55" cy="64" r="10" fill="none" stroke="#6eb8fc" stroke-width="2"/>`:`<rect x="210" y="35" height="116" width="62" rx="11" fill="#fbfcff" stroke="#435871" stroke-width="4"/><path d="M233 42h16M234 144h14" stroke="#435871" stroke-width="3" stroke-linecap="round"/><g transform="translate(241 84) scale(.8)">${src==='wifi'?wifi:'<path d="M-14-9 12 17 0 29v-50L12-9-14 17" stroke="#5070ef" fill="none" stroke-linejoin="round" stroke-width="5"/>'}</g>`}`}</svg>`}
+const sub=()=>({title:'',body:'',img:''}),help=()=>({name:'',subs:[sub()]}),blank=()=>({img:'',body:'',assist:'',check:false,button:'',enabled:false,helps:[help()]})
+function seed(){
+ let db={single:{},multi:{},wifi:{}}
+ Object.keys(db).forEach((k,i)=>{
+ let ls=[['en','fr','de','es','it','ar','zh-Hans','zh-Hant','ja'],['en','de','fr','zh-Hans','ja'],['en','fr','es','ar','zh-Hans','ja']][i]
+ ls.forEach(l=>{let t=captions[l],w=k==='wifi',p=[{...blank(),img:w?'bluetooth':'power',body:'<strong>'+t[w?2:0]+'</strong>'},{...blank(),img:k==='single'?'':w?'wifi':'bluetooth',body:t[w?3:1]}]
+ if(k!=='single'){p[0].enabled=true;p[0].helps=[{name:t[4],subs:[{title:t[5],body:t[6],img:'indicator'}]}]}
+ db[k][l]=p})
+ db[k][['pt','es','de'][i]]=[{...blank(),img:'wifi'}]
+ })
+ return db
+}
+let db=seed(),mode='single',last='single',lang='en',draft={},active={},dirty=[],err={},pending=[],edit=false,busy=false,modal='',detail='',q='',filter=0,selected=0,modalOk=null,dialogData={},showHelp=-1,confirmed={},at=0,previewLang='',compact=false,load='',access='normal',failure='',openSim=false,flash,activeNote=0,filterBackup,extra={},drawpos={},nextAct='',recovered={},unknown={},conflicts={},out={},simLang='fr',result='',retrying=false
+const mobile=()=>matchMedia('(max-width:1010px)').matches
+if(mobile())$('shell').classList.add('review-hidden','mobilepins')
+const wifi=()=>mode==='wifi',single=()=>mode==='single',title=()=>wifi()?'Wi-Fi 切换引导':'配网引导',scope=()=>wifi()?'切换 Wi-Fi':'添加设备',variant=()=>wifi()?'多页面引导':single()?'单页面配网':'多页面配网',allowed=()=>!['ble','lost','restored'].includes(access),visible=()=>!['ble','lost'].includes(access),readonly=()=>['view','lost','ble'].includes(access)
+const textOf=s=>{let t=document.createElement('div');t.innerHTML=s.replace(/<br\s*\/?>/gi,'\n');return t.textContent.replace(/[\u200B\uFEFF]/g,'').trim()}
+function clean(html){
+ let d=document.createElement('div');d.innerHTML=html
+ const build=node=>{if(node.nodeType===3)return esc(node.data);let t=node.localName,x=[...node.childNodes].map(build).join('');return t==='br'?'<br>':['b','i','strong','em','ol','ul','li','p','div'].includes(t)?'<'+t+'>'+x+'</'+t+'>':x}
+ return build(d).slice(5,-6)
+}
+const len=s=>[...s].length
+function problem(pages,k=mode){
+ if(!pages?.length)return ['0.img','请先配置引导']
+ for(let [i,p] of pages.entries()){
+ let loc=k==='single'?'步骤 '+(i+1):'第 '+(i+1)+' 页',bad=(f,msg)=>[i+'.'+f,loc+' · '+msg]
+ if((!i||k!=='single')&&!p.img)return bad('img','请上传引导图')
+ if(!textOf(p.body)||len(textOf(p.body))>500)return bad('body','主文案须为 1～500 字')
+ if(k==='single')continue
+ if(p.check&&!p.assist.trim()||len(p.assist)>300)return bad('assist','请填写 300 字以内的辅助文案')
+ if(len(p.button)>30)return bad('button','按钮文案最多 30 字')
+ if(p.enabled)for(let [j,h] of p.helps.entries()){
+ let root='helps.'+j+'.',n='入口 '+(j+1)+' · '
+ if(!h.name.trim()||len(h.name)>60)return bad(root+'name',n+'引导文案须为 1～60 字')
+ for(let [b,r] of h.subs.entries())for(let [key,label,max] of [['title','标题',60],['body','正文',200]])if(!r[key].trim()||len(r[key])>max)return bad(root+'subs.'+b+'.'+key,n+'子步骤 '+(b+1)+' · '+label+'须为 1～'+max+' 字')
+ }}
+}
+const saved=(l,k=mode)=>db[k][l],valid=(l,k=mode)=>!!saved(l,k)&&!problem(saved(l,k),k)&&!(k==='wifi'&&(!visible()||access==='restored'&&!recovered[l])),done=()=>codes.filter(l=>valid(l)).length
+const state=l=>load?'未知':valid(l)?'已完成':saved(l)?'待补齐':'未配置',badge=l=>`<span class="status ${state(l)==='已完成'?'good':state(l)==='待补齐'?'half':''}">${state(l)}</span>`
+const pages=()=>edit?(draft[lang]??=clone(saved(lang)||[blank()])):saved(lang)||[],index=()=>active[lang]||0
+function setPath(key,v){let a=key.split('.'),last=a.pop();a.reduce((o,x)=>o[x],pages())[last]=v}
+function mark(){let changed=JSON.stringify(pages())!==JSON.stringify(saved(lang)||[blank()])||access==='restored'&&wifi()&&!recovered[lang]&&!!saved(lang);if(changed&&!dirty.includes(lang))dirty.push(lang);if(!changed)dirty=dirty.filter(l=>l!==lang);delete err[lang];if(!dirty.includes(lang))pending=pending.filter(l=>l!==lang);result=''}
+function toast(v,bad=false){clearTimeout(flash);$('toast').className='toast'+(bad?' err':'');$('toast').textContent=v;flash=setTimeout(()=>$('toast').textContent='',2800)}
+function rows(){
+ const ls=codes.filter(l=>(names[l]+l+label(l)).toLowerCase().includes(q.toLowerCase().trim())&&(!filter||(filter===1?!valid(l):dirty.includes(l))))
+ return ls.map(l=>btn(`<span>${names[l]}${l==='en'?'（默认）':''}</span>${l!=='en'?`<span class="code">${l}</span>`:''}<span class="push"></span>${dirty.includes(l)?'<i title="有未保存修改" class="dot"></i>':''}${unknown[l]?'<span class="status fail">待核对</span>':conflicts[l]?'<span class="status fail">有冲突</span>':err[l]?'<span class="status fail">需修正</span>':pending.includes(l)?'<span class="status fail">保存失败</span>':badge(l)}`,'lang:'+l,'locale '+(lang===l?'sel':''),!!load,`aria-pressed="${lang===l}" data-lang="${l}"`)).join('')||'<div class="empty sm">没有匹配的语言</div>'
+}
+function languages(){let n=edit?1:2;return `<section class="lang" data-note="${n}"><div class="langtop"><div class="between"><b class="gap">${pin(n)}语言配置</b><span class="sm gray">已完成 <b id="total" style="color:var(--blue)">${load?'—':done()}/16</b></span></div><div class="progress"><div style="width:${load?0:done()/16*100}%"></div></div><div class="search">${ic('search',15)}<input id="search" type="search" placeholder="搜索语言或代码" aria-label="搜索语言或代码" value="${esc(q)}"></div><div class="filters">${['全部','待补齐',...(edit?['有修改']:[])].map((v,i)=>btn(v,'filter:'+i,i===filter?'sel':'',!!load)).join('')}</div></div><div class="langs" id="langs">${rows()}</div></section>`}
+function readout(){
+ let p=pages()
+ if(load)return `<div class="empty">${load==='wait'?'<span class="spinner"></span> 正在加载引导…':ic('file',38)+'<h4>引导加载失败</h4><p>无法确认已保存的内容，请重试。</p><br>'+btn('重新加载','reload','plain')}</div>`
+ return `<section style="min-width:0" data-note="3"><div class="sectionHead between wrap"><div class="gap">${pin(3)}<h3>${label(lang)}</h3>${badge(lang)}</div><div class="bar" data-note="4">${pin(4)}${valid(lang)?btn(ic('phone',14)+'App 端预览','preview',''):''}${readonly()?'':btn(ic('edit',15)+'编辑'+title(),'edit','plain')}</div></div>${!p.length?`<div class="empty">${ic('file',42)}<h4>${names[lang]}尚未配置</h4><p class="sm">${readonly()?'当前为只读状态':`点击「编辑${title()}」添加内容，可复用其他语言的结构和图片。`}</p></div>`:`<div class="read">${!valid(lang)?'<div class="msg warn">'+(access==='restored'&&wifi()&&!recovered[lang]?'请核对留存内容并重新保存。':'已保存的内容不完整，请补齐必填项。')+'</div>':''}${single()?`<div class="readrow"><span>配网引导图</span>${art(p[0].img)}</div>`:''}${p.map((x,i)=>`<div class="readstep"><div class="row"><span class="ord">${i+1}</span><b>步骤 ${i+1}</b></div>${single()?'':`<div class="readrow"><span>引导图</span>${art(x.img)}</div>`}<div class="readrow"><span>${wifi()?'引导':'配网'}文案</span><div dir="${lang==='ar'?'rtl':'ltr'}" class="rich">${x.body||'—'}</div></div>${x.assist?`<div class="readrow"><span>辅助文案</span><div>${esc(x.assist)} ${x.check?'（需确认）':''}</div></div>`:''}${x.button?`<div class="readrow"><span>按钮文案</span><div>${esc(x.button)}</div></div>`:''}${x.enabled?x.helps.map(h=>`<div class="readrow"><span>子入口</span><div>${esc(h.name)} <small> · ${h.subs.length} 个子步骤</small></div></div>`).join(''):''}</div>`).join('')}</div>`}</section>`
+}
+
+
+function entry(){
+ $('screen').className='screen '+(compact?'compact':'')+(extra.nav?' fullnav':'')
+ $('screen').innerHTML=`<nav class="nav"><div class="brand"><b>路特创新</b> <strong>AIoT</strong> Platform</div><div class="navlist">${['概览','智能产品','产品列表','消息推送','设备管理','设备列表','固件管理','OTA','虚拟版本配置','App','App列表','App升级','扩展程序管理','白名单管理','白名单标签组管理','日志文件','产测管理'].map((v,i)=>{let k={0:'chart',1:'box',4:'monitor',9:'phone',16:'box'}[i];return `<div class="nitem ${k?'':'sub'} ${i===2?'active':''} ${i===1?'parent':''}">${k?ic(k):''}${v}${i&&k?'<span class="push">'+ic('up',13)+'</span>':''}</div>`}).join('')}</div>${btn(ic('menu'),'nav','iconbtn collapse',false,'aria-label="收起或展开菜单"')}</nav>
+ <section class="frame"><header class="top row">${ic('back',19)}<div><h3>智能产品</h3><div class="crumb">查看产品详情　/　产品列表　/　智能产品</div></div><div class="push gap"><span class="avatar">${ic('monitor',13)}</span><span class="avatar">R</span><span class="avatar" style="background:#46536b;color:white">Z</span></div></header><div class="tabs"><span>产品详情</span></div>
+ <div class="content"><div class="summary"><div class="device">${art('logo')}</div><div class="fill"><div class="row"><h2>BW04OK清洗机</h2><span class="tag">ROOT云</span><span class="tag amber">开发中</span>${readonly()?'<span class="tag">只读</span>':''}</div><div class="meta">${['产品分类：智能清洗机','产品型号：BW04OK','产品代码：--','产品ID：2131228604734078978','产品模板ID：2001544755423059970','上架范围：北美, 欧洲, 亚太'].map(x=>'<span>'+x+'</span>').join('')}</div></div><div class="actions row">${btn(ic('edit')+'编辑上架范围','outside')+btn(ic('check')+'上架产品','outside','greenbtn')}</div></div>
+ <div class="steps">${['基础信息','功能设计','扩展程序','固件配置','设备调试','配网引导','高级配置'].map((v,i)=>`<span class="${i===5?'now':''}">${ic('check',18)}${v}</span>`).join('<i></i>')}</div>
+ <section data-note="1"><div class="scenes">${pin(1)}${btn('添加设备','scene:add',wifi()?'':'sel')}${visible()?btn('切换 Wi-Fi','scene:wifi',wifi()?'sel':''):''}<span class="sm gray">${wifi()?'为已添加的设备更换 Wi-Fi 时展示':'首次添加设备时展示'}</span></div>
+ ${wifi()?`<div class="between" style="padding:15px 0"><h4>Wi-Fi 切换引导</h4><span class="gray sm">多页面引导</span></div>`:`<div class="settings"><div class="between"><h4>产品配网设置</h4>${readonly()?'':btn(ic('edit',14)+'编辑','priority','link')}</div><div class="line"><span class="gray">优先使用配网：</span>${extra.prio||'多页面配网'}</div></div><div class="method line">${btn('蓝牙配网','method','primary')}<span class="gray sm">预览形态：</span>${['单页面配网','多页面配网'].map((x,i)=>`<label><input type="radio" name="variant" value="${i?'multi':'single'}" ${i!==+single()?'checked':''}>${x}</label>`).join('')}</div>`}</section>
+ ${batchBtns()}<div class="work">${languages()}${readout()}</div></div><footer class="mainfoot bar">${btn('上一步','outside')+btn('下一步','outside')}</footer></section>`
+ if(Q('.steps').scrollWidth>Q('.steps').clientWidth)Q('.steps').scrollLeft=999
+}
+function upload(k,v){return `<div class="row"><button class="upload" data-act="upload:${k}" data-key="${k}">${v?art(v)+'<span>更换图片</span>':'<div>'+ic('plus',22)+'<br>上传图片</div>'}</button><div class="fill"><small>建议尺寸 800 × 600，大小不超过 3 MB<br>支持 PNG、JPG、JPEG、GIF</small>${v?'<br>'+btn('移除','remove:'+k,'link danger sm'):''}</div></div>`}
+function field(label,body,req=false){return `<div class="field"><label class="${req?'req':''}">${label}：</label><div class="fill">${body}</div></div>`}
+function input(k,v,label,max,area=false){let attrs=`aria-label="${label}" data-key="${k}" data-max="${max}" placeholder="请输入${label}" dir="${lang==='ar'?'rtl':'ltr'}"`;return `<div class="${area?'':'counter'}">${area?`<textarea rows="3" ${attrs}>${esc(v)}</textarea>`:`<input ${attrs} value="${esc(v)}">`}<span class="count">${len(v)} / ${max}</span></div>`}
+function toggle(k,on,name){return `<div class="row" style="min-height:32px">${btn('','switch:'+k,'switch '+(on?'yes':''),false,`role="switch" aria-label="${name}" aria-checked="${on}"`)}<small>${on?'已启用':'未启用'}</small></div>`}
+function editStep(p,i){
+ let m=i+'.',rich=`<div class="editorbox"><div class="tools">${[['bold','<b>B</b>','加粗'],['italic','<i>I</i>','斜体'],['insertUnorderedList','☷','无序列表'],['insertOrderedList','1.','有序列表'],['removeFormat','T̸','清除格式']].map(([k,n,v])=>btn(n,'format:'+k+':'+i,'',false,'title="'+v+'" aria-label="'+v+'"')).join('')}</div><div class="textbox rich" role="textbox" contenteditable="true" data-placeholder="请输入${wifi()?'引导':'配网'}文案" aria-label="主文案" data-key="${m}body" data-max="500" dir="${lang==='ar'?'rtl':'ltr'}">${p.body}</div></div><span class="count">${len(textOf(p.body))} / 500</span>`
+ return `<section class="step ${i===index()?'current':''}" id="step${i}"><div class="stephead between"><b class="gap"><span class="ord">${i+1}</span>步骤 ${i+1}</b><div class="gap">${!single()?btn('预览步骤 '+(i+1),'jump:'+i,'link sm'):''}${btn('删除步骤','del:'+i,'danger link sm',pages().length===1)}</div></div><div class="pad">
+ ${!single()?field(wifi()?'引导图':'配网引导图',upload(m+'img',p.img),true):''}${field(wifi()?'引导文案':'配网文案',rich,true)}
+ ${single()?'':field('辅助文案',input(m+'assist',p.assist,'辅助文案',300),p.check)+field('勾选确认',toggle(m+'check',p.check,'需要用户勾选确认'))+field('按钮文案',input(m+'button',p.button,'按钮文案',30))+`<div ${i===0?'data-note="4"':''}>${field('引导子入口',`<div class="gap">${toggle(m+'enabled',p.enabled,'引导文案启用')}${i===0?pin(4):''}</div>`)}${p.enabled?`<small>${p.helps.length} / 3 条引导文案，每条关联 1～5 个子步骤</small>${p.helps.map((h,j)=>{
+ let path=m+'helps.'+j
+ return `<div class="helpbox"><div class="between"><b>引导文案 ${j+1}</b>${btn('删除入口','del:'+path,'link sm danger',p.helps.length===1)}</div>${input(path+'.name',h.name,'入口文案',60)}${h.subs.map((r,b)=>{
+ let root=path+'.subs.'+b
+ return `<div class="subform"><div class="between"><b class="sm">子步骤 ${b+1}</b>${btn('删除子步骤','del:'+root,'link danger sm',h.subs.length===1)}</div>${field('图片',upload(root+'.img',r.img))}${field('标题',input(root+'.title',r.title,'标题',60),true)}${field('正文',input(root+'.body',r.body,'正文',200,true),true)}</div>`}).join('')}${btn('＋ 添加子步骤','sub:'+path,'link sm',h.subs.length>=5)}</div>`}).join('')}${btn('＋ 新增引导文案','help:'+i,'link',p.helps.length>=3)}`:''}</div>`}
+ </div></section>`
+}
+function notice(){
+ if(access==='lost'||access==='view')return '<div class="msg bad">编辑资格已变化，无法提交。已保留本次输入，请核对权限或通讯方式。</div>'
+ if(unknown[lang])return `<div class="msg warn">保存结果待核对，请先回查当前语言。 ${btn('回查结果','verify','link')}</div>`
+ if(conflicts[lang])return `<div class="msg warn">其他人已修改${names[lang]}，本地内容尚未覆盖新版本。 ${btn('查看差异','diff','link')}</div>`
+ if(err[lang])return `<div class="msg bad">${names[lang]} · ${err[lang][1]} ${btn('定位','locate','link')}</div>`
+ if(pending.length)return `<div class="msg bad">${result} ${pending.map(l=>names[l]).join('、')}保存失败。 ${btn('重试失败项','retry','link')}</div>`
+ if(!saved(lang)&&!dirty.includes(lang))return '<div class="msg">此语言尚未配置。可复用已完成语言的图片和结构，再填写译文。</div>'
+ if(wifi()&&access==='restored'&&!recovered[lang])return '<div class="msg warn">请核对当前内容并保存后恢复使用。</div>'
+ return ''
+}
+function savebar(){
+ let lock=busy||readonly(),waiting=!!unknown[lang]||!!conflicts[lang]
+ return `<div class="row gray sm"><span>已完成 ${done()}/16</span>${dirty.length?'<span class="gap"><i class="dot"></i>'+dirty.length+' 种语言未保存</span>':'<span>无未保存修改</span>'}</div><div class="bar">${pin(single()?5:6)}${btn('取消','exit','',busy)}${btn('保存当前语言','save','plain',lock||waiting||!dirty.includes(lang))}${btn(busy?'<i class="spinner"></i>保存中…':'保存全部修改（'+dirty.length+'）','all','primary',lock||!dirty.length)}</div>`}
+function drawer(){
+ let ps=pages(),reuse=readonly()||saved(lang)||dirty.includes(lang)||!codes.some(l=>valid(l))
+ $('overlay').innerHTML=`<div class="scrim"><section class="drawer" role="dialog" aria-label="编辑${title()}"><header class="drawerhead between"><div class="row"><h3>编辑${title()}</h3><span class="tag">${scope()}</span><span class="gray sm">BW04OK清洗机　/　${variant()}</span></div>${closeBtn('exit')}</header>${batchBtns()}<div class="editor ${busy?'busy':''}">${languages()}<div class="editbody"><div class="edittitle between" data-note="2"><div class="gap">${pin(2)}<h3>${label(lang)}</h3><span id="localState">${dirty.includes(lang)?'<span class="edited">未保存</span>':badge(lang)}</span></div><div class="gap">${btn('复用结构和图片','copy','link sm',!!reuse,'id="reuse"')}<span class="smallpin">${pin(single()?4:5)}</span>${btn('查看预览','preview','plain previewlink sm')}</div></div><div id="notice">${notice()}</div><div data-note="3" ${readonly()||unknown[lang]||conflicts[lang]?'class="mutedform" inert':''}><div class="row" style="margin-bottom:10px">${pin(3)}<b>${single()?'配网指引':'引导步骤'}</b><small>共 ${ps.length} ${single()?'步':'页'}</small></div>${single()?field('配网引导图',upload('0.img',ps[0].img),true):''}${ps.map(editStep).join('')}${btn('＋ 新增步骤','add','addstep',single()&&ps.length>=3)}</div></div><div class="preview" data-note="${single()?4:5}" id="preview"></div></div><footer class="drawerfoot between" data-note="${single()?5:6}" id="savebar">${savebar()}</footer></section></div>`
+ renderPhone()
+ if(err[lang])Q('[data-key="'+err[lang][0]+'"]')?.classList.add('invalid')
+}
+function phone(ps,l=lang){
+ let i=Math.min(at,ps.length-1),p=ps[i],t=captions[l],many=!single(),h=showHelp>=0?p?.helps[showHelp]:null,lastPage=single()||i===ps.length-1,dir=l==='ar'?'rtl':'ltr'
+ if(!p)return ''
+ return `<div class="between"><b class="gap">${!modal?pin(single()?4:5):''}${ic('phone')} App 端预览</b><small>${names[l]}</small></div><div class="phone"><div class="phonebar between">${h?btn(ic('prev',14)+'返回主步骤','backHelp','link sm'):`<span>${single()?1:i+1} / ${single()?1:ps.length}</span><div class="gap">${many?btn(ic('prev',14),'page:-1','',i===0,'aria-label="上一页"')+btn(ic('next',14),'page:1','',lastPage||p.check&&!confirmed[i],'aria-label="下一页"'):''}</div>`}</div><div class="phonebody" dir="${dir}">${h?`<div class="pad"><b>${esc(h.name)||'引导详情'}</b>${h.subs.map((x,j)=>`<div class="space"></div>${x.img?art(x.img):''}<p><b>${j+1}. ${esc(x.title)||'暂无标题'}</b></p><div class="helptext">${esc(x.body)||'暂无正文'}</div>`).join('')}</div>`:art(single()?ps[0].img:p.img)+`<div class="pad stack">${(single()?ps:[p]).map((x,j)=>`<div class="rich">${single()?(j+1)+'. ':''}${x.body||'暂无文案'}</div>`).join('')}${many&&p.enabled?p.helps.map((x,j)=>btn(esc(x.name)||'引导文案 '+(j+1),'showhelp:'+j,'link')).join(''):''}</div>`}</div>
+ <div class="phonefoot" dir="${dir}">${h?btn(t[9],'backHelp','primary'):`${many&&(p.assist||p.check)?`<label class="gap sm">${p.check?`<input type="checkbox" id="confirmRead" ${confirmed[i]?'checked':''}>`:''}${esc(p.assist)||'请确认'}</label>`:''}${btn(esc(p.button||t[lastPage?wifi()?8:9:7]),lastPage?'finish':'page:1','primary',p.check&&!confirmed[i])}`}</div></div>`
+}
+function renderPhone(){if(!edit&&!modal)return;let el=$('preview');if(!el)return;let y=Q('.phonebody',el)?.scrollTop||0;el.innerHTML=phone(pages());if(Q('.phonebody',el))Q('.phonebody',el).scrollTop=y}
+
+
+const options=(ls,cur,fn=label)=>ls.map(l=>`<option value="${l}" ${l===cur?'selected':''}>${fn(l)}</option>`).join('')
+const menu=(items,cur)=>options(Object.keys(items),cur,k=>items[k])
+// 多语种工作台：已保存内容、本次输入与按参考结构预估的空项分别计算。
+let batch=null
+const unseen=l=>unknown[l]||extra.check?.[mode]?.[l],locked=l=>!!(unseen(l)||conflicts[l]||(wifi()&&access==='restored'&&saved(l)&&!recovered[l]))
+const sourceList=()=>codes.filter(l=>valid(l)&&!dirty.includes(l)&&!locked(l))
+const currentData=l=>dirty.includes(l)?draft[l]:saved(l)
+function emptyFrom(src){
+ return src.map(p=>({...blank(),check:!!p.check,enabled:!!p.enabled,helps:p.enabled?p.helps.map(h=>({name:'',subs:h.subs.map(()=>sub())})):[help()]}))
+}
+function plan(l,src){return currentData(l)||(src?emptyFrom(saved(src)):[])}
+function flat(ps){
+ const rows=[]
+ ps.forEach((p,i)=>{
+  let section=single()?'步骤 '+(i+1):'第 '+(i+1)+' 页'
+  const push=(key,name,max,required=true,loc=section)=>{
+   let value=key.split('.').reduce((r,s)=>r[s],p),v=key==='body'?textOf(value):value
+   rows.push({key:i+'.'+key,name,max,required,loc,v,kind:max?'text':'img',issue:!v.trim()&&required?'缺失':max&&len(v)>max?'超出 '+max+' 字':''})
+  }
+  if(!single()||!i)push('img','主图',0,true,single()?'整页':section)
+  push('body','主文案',500)
+  if(single())return
+  push('assist','辅助文案',300,p.check);push('button','按钮文案',30,false)
+  if(p.enabled)p.helps.forEach((h,j)=>{
+   let k='helps.'+j+'.',pos=section+' / 入口 '+(j+1)
+   push(k+'name','入口文案',60,true,pos)
+   h.subs.forEach((r,b)=>{
+    let subKey=k+'subs.'+b+'.',subPos=pos+' / 子步骤 '+(b+1)
+    push(subKey+'img','子图',0,false,subPos);push(subKey+'title','标题',60,true,subPos);push(subKey+'body','正文',200,true,subPos)
+   })
+  })
+ })
+ return rows
+}
+function gaps(l,src){
+ let ps=plan(l,src),all=flat(ps).filter(x=>x.issue)
+ if(!ps.length)all.push({key:'',name:'未建结构',loc:'请先手动配置',kind:'other',issue:'未配置'})
+ if(locked(l))all.unshift({key:'',name:unseen(l)?'待回查':conflicts[l]?'版本冲突':'待确认',loc:'核对当前语言',kind:'other',issue:'待处理'})
+ return all
+}
+function positions(ps){return flat(ps).map(f=>f.key+(f.required?'!':'')).join('/')}
+function fingerprint(ps){
+ const s=JSON.stringify(ps.map(p=>[p.body,p.check,p.assist,p.button,p.enabled,p.enabled&&p.helps.map(h=>[h.name,h.subs.map(r=>[r.title,r.body])])]))
+ let a=2166136261,b=5381;for(let i=0;i<s.length;i++){a=Math.imul(a^s.charCodeAt(i),16777619);b=Math.imul(b,33)^s.charCodeAt(i)}
+ return (a>>>0).toString(36)+'-'+(b>>>0).toString(36)
+}
+const csvHeader=['目标语言','位置','字段','要求','参考原文','译文','定位码（请勿修改）']
+const safeCell=v=>/^[\s]*[=+@-]/.test(v)?"'"+v:v
+const asCsv=rows=>'\uFEFF'+rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n'
+function templates(src,targets,include){
+ if(!src)return []
+ let base=saved(src),map=flat(base),hash=fingerprint(base),shape=positions(base),out=[]
+ for(let l of targets){
+  if(locked(l)||l===src)continue
+  let ps=plan(l,src),stamp=['W3','2131228604734078978',mode,src,hash,l,fingerprint(ps)].join(':'),match=positions(ps)===shape
+  for(let f of flat(ps)){
+   if(f.kind!=='text'||f.v.trim()||(!f.required&&!include))continue
+   let origin=match?map.find(a=>a.key===f.key)?.v||'':'〔结构不同，请核对〕'
+   let cells=[label(l)+' ('+l+')',f.loc,f.name,(f.required?'必填':'选填')+' ≤'+f.max,safeCell(origin),'',stamp+':'+f.key]
+   out.push({...f,cells,l})
+  }
+ }
+ return out
+}
+function parseCsv(raw){
+ let s=raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n'),rows=[],r=[],v='',quoted=false,closed=false
+ const error=()=>{throw Error('第 '+(rows.length+1)+' 条记录的引号不匹配，请检查 CSV 格式。')}
+ for(let i=0;i<s.length;i++){
+  let c=s[i]
+  if(quoted){if(c==='"'){if(s[i+1]==='"'){i++;v+='"'}else{quoted=false;closed=true}}else v+=c;continue}
+  if(c===','||c==='\n'){r.push(v);v='';closed=false;if(c==='\n'){rows.push(r);r=[]}}
+  else if(c==='"'){if(v||closed)error();quoted=true}
+  else if(closed)error();else v+=c
+ }
+ if(quoted)error()
+ if(r.length||v||closed)rows.push([...r,v])
+ return rows
+}
+function explainMismatch(id,b){
+ let [rev,product,scene,src,ref,target]=String(id||'').split(':')
+ if(rev!=='W3'||!target)return '定位码无效，请使用原模板。'
+ if(product!=='2131228604734078978')return '产品不匹配，请切回导出时的产品。'
+ if(scene!==mode)return '引导场景或配网形态不匹配，请检查模板来源。'
+ if(src!==b.src)return '参考语言不匹配，请选择导出时的参考语言。'
+ if(!codes.includes(target))return '语言不在 16 种支持范围内。'
+ if(!b.ls.includes(target))return '请先选中目标语言，并确认它可以编辑。'
+ if(ref!==fingerprint(saved(src)))return '参考文案或结构已改变，请重新导出。'
+ return '目标文案或结构已改变、该项已有内容或定位码已修改，请重新导出。'
+}
+function checkCsv(raw){
+ let b=batch,issues=[],ok=[],skips=0,rows=[]
+ try{rows=parseCsv(raw)}catch(e){issues.push(e.message)}
+ if(!issues.length&&JSON.stringify(rows.shift())!==JSON.stringify(csvHeader))issues.push('表头与模板不一致，请使用下载的 UTF-8 CSV。')
+ if(issues.length)return {issues,ok,skips}
+ let index=new Map(templates(b.src,b.ls,true).map(f=>[f.cells[6],f])),seen=new Set()
+ rows.forEach((r,i)=>{
+  let id=r[6],field=index.get(id),where='记录 '+(i+2)+' · '+r.slice(0,3).map(t=>t.slice(0,60)).join(' / ')+' · '
+  if(r.length!==7)issues.push(where+'应为 7 列')
+  else if(seen.has(id))issues.push(where+'定位码重复')
+  else if(!field)issues.push(where+explainMismatch(id,b))
+  else if(field.cells.some((v,j)=>j!==5&&v.replace(/\r\n?/g,'\n')!==r[j]))issues.push(where+'仅可修改译文列')
+  else if(!r[5].trim())skips++
+  else if(len(r[5])>field.max)issues.push(where+'译文 '+len(r[5])+' 字，最多 '+field.max+' 字')
+  else ok.push({...field,translation:r[5]})
+  seen.add(id)
+ })
+ if(!rows.length)issues.push('文件只有表头，请先填写译文。')
+ return {issues,ok,skips}
+}
+const bTabs={gaps:'检查缺口',csv:'CSV 批量导入',images:'批量配图'}
+function batchBtns(){
+ let src=sourceList()[0],ls=codes.map(l=>gaps(l,src)).filter(r=>r.length)
+ return `<div class="btools between wrap"><div class="gap"><b>多语言配置</b><span class="gray sm" id="gapCount">${load?'加载异常':!src?'请先保存一种完整语言':ls.length?ls.length+' 种语言待处理':'全部已补齐'}</span></div><div class="bar">${Object.keys(bTabs).filter(t=>!readonly()||t==='gaps').map(t=>btn(bTabs[t],'bulk:'+t,t==='csv'?'plain':'',!!load||busy||t!=='gaps'&&!src)).join('')}</div></div>`
+}
+function startBatch(tab){
+ let src=sourceList()[0]||'',ls=codes.filter(l=>l!==src&&!locked(l)&&gaps(l,src).length)
+ if(batch?.mode===mode&&batch.src===src&&batch.ls.length)ls=batch.ls.filter(l=>!locked(l)&&l!==src)
+ batch={mode,tab,src,ls,type:'todo',expanded:'',optional:false,slot:'',from:'ref',file:'',filename:'',applied:0}
+ if(src&&tab==='images')batch.slot=nextImage()
+ openModal('batch')
+}
+function batchLangs(){
+ let b=batch,targets=codes.filter(l=>l!==b.src&&!locked(l))
+ return `<div class="targetBox"><div class="between wrap"><b>目标语言 · 已选 ${b.ls.length} 种</b><div class="gap">${btn('选中有缺口的语言','bx:todo','link sm')}${btn('全选','bx:all','link sm')}${btn('清空','bx:none','link sm')}</div></div><div class="choices">${codes.map(l=>`<label class="${!targets.includes(l)?'dim':''}" title="${l===b.src?'参考语言':locked(l)?'请先完成核对':l}"><input type="checkbox" data-b-lang="${l}" ${b.ls.includes(l)?'checked':''} ${targets.includes(l)?'':'disabled'}> ${names[l]}${l===b.src?'（源）':locked(l)?' · 锁定':''}</label>`).join('')}</div></div>`
+}
+function batchGaps(){
+ let b=batch,all=codes.map(l=>[l,gaps(l,b.src)]),count=all.filter(a=>a[1].length).length,
+ total=k=>all.flatMap(a=>a[1]).filter(f=>f.kind===k).length
+ const filters={todo:'有缺口 '+count,...(dirty.length?{edits:'本次修改 '+dirty.length}:{}),text:'文案 '+total('text'),img:'图片 '+total('img'),other:'待核对 '+total('other'),all:'全部 16'}
+ let rows=all.map(([l,fields])=>{
+ let issues=['all','todo','edits'].includes(b.type)?fields:fields.filter(f=>f.kind===b.type)
+ if(b.type==='edits'?!dirty.includes(l):b.type!=='all'&&!issues.length)return ''
+ let pre=!currentData(l)&&b.src,open=l===b.expanded
+ return `<div class="gapRow"><div class="gapLine"><b>${names[l]} <small>${l}</small></b><span>${badge(l)}</span><div>${dirty.includes(l)?'<span class="edited">未保存 · </span>':pre?'<span class="gray">预估 · </span>':''}${fields.length?['text','img','other'].map((k,i)=>{let n=fields.filter(f=>f.kind===k).length;return n?[n+' 条文案',n+' 张图',n+' 项待核对'][i]:''}).filter(Boolean).join('、'):'无缺口'}</div>${issues.length?btn((open?'收起':'查看 '+issues.length+' 项')+ic(open?'up':'down',12),'bx:expand:'+l,'link sm'):'<span></span>'}</div>${open?issues.map(f=>`<div class="gapDetail"><div class="fill"><span class="gray">${f.loc}</span> · ${f.name} <span class="error sm">${f.issue}</span></div>${!readonly()?btn(pre?'按参考创建并定位':'去处理','jumpGap:'+l+':'+f.key,'link sm'):''}</div>`).join(''):''}</div>`
+ }).join('')
+ return `<div class="line gfilters">${Object.keys(filters).map(k=>btn(filters[k],'bx:filter:'+k,b.type===k?'plain':'')).join('')}</div><p class="sm gray">${b.type==='edits'?'下表仅显示本次修改的语言。上方文案、图片和待核对数包含全部 16 种语言。':b.src?'空语言按参考结构预估，已有语言按自身结构检查。计入未保存输入，已保存完成度另计。':'没有可用的参考语言，空语言暂无法预估。请先手动完成并保存一种语言。'}</p><div class="gapsTable"><div class="gapLine gray sm"><span>语言</span><span>已保存状态</span><span>当前需处理</span><span>明细</span></div>${rows||'<div class="empty">没有匹配的缺口</div>'}</div>`
+}
+function csvPanel(){
+ const b=batch,rows=templates(b.src,b.ls,b.optional),c=b.check
+ const preview=c&&!c.issues.length?c.ok:rows
+ return `<div class="csvactions"><div><div class="gap"><b>1　导出缺失文案</b><small>${rows.length} 行</small></div><label><input type="checkbox" id="bOptional" ${b.optional?'checked':''}> 包含空白选填项</label>${btn('下载 CSV 模板','bx:download','plain',!rows.length)}</div><div><b>2　填写「译文」列</b><p class="gray sm">其他列保持原样。空白跳过，允许删行和调整行序。纯文本导入，保留换行。图片请用「批量配图」。</p></div><div><b>3　上传并预检</b><p class="sm gray">UTF-8 编码，不会直接保存</p>${btn('选择 CSV 文件','bx:file','plain',!b.ls.length)}<input hidden type="file" id="bCSV" accept=".csv,text/csv"></div></div>
+ ${b.csvName?`<div class="sm gray fileName">${esc(b.csvName)}</div>`:''}
+ ${b.reading?'<div class="msg">正在读取文件…</div>':''}
+ ${c?.issues.length?`<div class="msg bad"><b>预检未通过 · ${c.issues.length} 项错误，本次没有写入</b>${c.issues.map(z=>'<div>'+esc(z)+'</div>').join('')}</div>`:
+ `<div class="between wrap"><b>${c?'预检通过 · 可填入 '+c.ok.length+' 条，跳过 '+c.skips+' 条空白':'模板预览'}</b><small>${c?'下一步仅选中有译文的语言':'仅导出空位，修改文案或结构后需重新导出'}</small></div>
+ ${!preview.length?'<div class="msg">没有可填入的行，请调整目标语言、检查译文列或勾选选填项。</div>':`<div class="csvtable"><table><thead><tr><th>语言</th><th>位置 / 字段</th><th>参考原文</th><th>译文</th></tr></thead><tbody>${preview.map(f=>`<tr><td>${names[f.l]}</td><td>${f.loc} · ${f.name}<br><small>${f.cells[3]}</small></td><td>${esc(f.cells[4])||'—'}</td><td dir="auto">${esc(f.translation)||'<small>待填写</small>'}</td></tr>`).join('')}</tbody></table></div>`}`}`
+}
+function slots(){
+ let b=batch,m=new Map()
+ for(let l of [b.src,...b.ls])for(let f of flat(plan(l,b.src)))if(f.kind==='img')m.set(f.key,f.loc+' · '+f.name+(f.required?'（必填）':'（选填）'))
+ return m
+}
+function imgInfo(){
+ let b=batch,locations=slots();if(!locations.has(b.slot))b.slot=locations.keys().next().value
+ let available=[],filled=[],absent=[]
+ for(let l of b.ls){
+ let f=flat(plan(l,b.src)).find(f=>f.key===b.slot)
+ if(!f)absent.push(l);else if(f.v)filled.push(l);else available.push(l)
+ }
+ let ref=flat(saved(b.src)).find(f=>f.key===b.slot)?.v
+ return {locations,ref,available,filled,absent,src:b.from==='ref'?ref:b.file}
+}
+
+const picProduct='2131228604734078978'
+const picScope=()=>wifi()?'wifi':single()?'ble-single':'ble-multi'
+function picStem(l,k){
+ let s=k.split('.'),suffix=s.length===2?'':'_e'+(+s[2]+1)+'_s'+(+s[4]+1)
+ return picScope()+'_'+l+'_p'+(+s[0]+1)+suffix+'_'+picProduct
+}
+function imagePlan(){
+ let b=batch,slots=[],keys=new Map(),source=saved(b.src)||[]
+ for(let l of b.ls){
+  const ps=plan(l,b.src)
+  for(let f of flat(ps).filter(f=>f.kind==='img')){
+   let slot={...f,l,stem:picStem(l,f.key),pos:f.loc+' · '+f.name}
+   slots.push(slot);keys.set(slot.stem.toLowerCase(),slot)
+  }
+ }
+ let rows=(b.files||[]).map(({name,error,src},i)=>{
+  let stem=name.replace(/\.[^.]+$/,'').toLowerCase(),parts=/^[\x00-\x7f]+$/.test(name)&&stem.match(/^([a-z\d-]+)_([a-z\d-]+)_p([1-9]\d*)(?:_e([1-9]\d*)_s([1-9]\d*))?(?:_(\d+))?$/)
+  let slot=keys.get(stem),l=parts&&codes.find(code=>code.toLowerCase()===parts[2])
+  let reason=error||(!parts?'名称格式不符':!parts[6]?'缺少产品 ID':parts[6]!==picProduct?'产品 ID 不匹配':parts[1]!==picScope()?'引导范围不符':!l?'语言代码无效':!b.ls.includes(l)?'未选此语言':locked(l)?'语言待核对':!slot?'没有此图片位置':slot.v?'已有图片，跳过':'')
+  return {name,i,slot,l,src,reason,stem}
+ })
+ let used=new Map()
+ for(let r of rows)if(!r.reason)used.set(r.stem,(used.get(r.stem)||0)+1)
+ for(let r of rows)if(!r.reason&&used.get(r.stem)>1)r.reason='位置冲突，请移除多余图片'
+ let ok=rows.filter(r=>!r.reason),skip=rows.length-ok.length,empty=slots.filter(s=>!s.v)
+ let missing=empty.filter(s=>s.required&&used.get(s.stem.toLowerCase())!==1)
+ let list=empty.filter(s=>s.required||b.includeSub)
+ let stamp=JSON.stringify([mode,b.src,fingerprint(source),b.ls.map(l=>[l,fingerprint(plan(l,b.src)),locked(l)]),slots.map(s=>[s.stem,!!s.v]),rows.map(r=>[r.name,r.reason])])
+ return {rows,ok,skip,missing,list,stamp}
+}
+async function readPicture(f){
+ let name=f.name
+ try{
+  if(f.size>3145728)throw Error('图片超过 3 MB')
+  let ext=name.split('.').pop().toLowerCase().replace(/^jpg$/,'jpeg')
+  if(ext==='json')throw Error('JSON 请在支持的单语编辑器中上传')
+  if(!['png','jpeg','gif'].includes(ext)||!name.includes('.'))throw Error('不支持的图片格式')
+  let head=new Uint8Array(await f.slice(0,8).arrayBuffer())
+  let match=(...bytes)=>bytes.every((v,i)=>head[i]===v)
+  let type=match(137,80,78,71,13,10,26,10)?'png':match(255,216,255)?'jpeg':match(71,73,70,56)?'gif':''
+  if(!type||ext!==type)throw Error('图片格式与扩展名不符')
+  let src=await new Promise((ok,no)=>{let reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=no;reader.readAsDataURL(f.slice(0,f.size,'image/'+type))})
+  let img=new Image();img.src=src;await img.decode()
+  return {name,src}
+ }catch(e){return {name,error:e.message?.match(/[\u4e00-\u9fa5]/)?e.message:'无法读取图片'}}
+}
+function resetMatch(b){
+ b.files=[];b.matchStamp='';b.zoom=null;b.onlyBad=false;b.includeSub=false
+}
+async function addPictures(files){
+ let b=batch
+ if(!files.length||b.reading||modal!=='batch'||!b.named||readonly())return
+ clearBatchPreview()
+ let token=b.token={},parsed=[]
+ b.reading=true;drawBatch(true)
+ for(let f of files){
+  parsed.push(await readPicture(f))
+  if(b.token!==token||modal!=='batch'||b!==batch)return
+ }
+ b.reading=false;b.files=[...(b.files||[]),...parsed];b.onlyBad=false
+ drawBatch(true);notes();Q('.mxSummary')?.scrollIntoView({block:'start'})
+}
+function imageDemo(l,page){
+ let c=document.createElement('canvas');c.width=800;c.height=600
+ let g=c.getContext('2d'),accent=({vi:'#17668e',id:'#266a5b',th:'#6449b0'})[l]
+ g.fillStyle='#f0f5ff';g.fillRect(0,0,800,600)
+ g.fillStyle=accent;g.font='600 28px sans-serif';g.fillText(l.toUpperCase()+'    /    0'+(page+1),46,68)
+ g.strokeStyle=accent;g.lineWidth=20;g.lineCap='round'
+ if(page===0){
+  g.beginPath();g.arc(400,255,110,-1.1,Math.PI+1.1);g.stroke()
+  g.beginPath();g.moveTo(400,118);g.lineTo(400,238);g.stroke()
+ }else{
+  for(let r of [30,98,166,234]){g.beginPath();g.arc(400,380,r,-2.35,-.79);g.stroke()}
+ }
+ g.fillStyle='white';g.fillRect(0,430,800,170)
+ g.fillStyle='#233654';g.textAlign='center';g.font='600 33px sans-serif'
+ g.fillText(sampleTexts[l][(wifi()?2:0)+page],400,525,734)
+ return c.toDataURL()
+}
+function matchAct(v,j){
+ let b=batch
+ if(modal!=='batch'||readonly()||busy||b.tab!=='images'||load||!b.src)return
+ if(v==='shared'||v==='named'||v==='demo'){
+  if(v!=='demo'&&!!b.named===(v==='named'))return
+  clearBatchPreview();resetMatch(b);b.named=v!=='shared';b.from='ref';b.file=b.filename=''
+  if(v==='demo'){
+   b.src='en';b.ls=Object.keys(sampleTexts)
+   for(let l of b.ls)for(let p of (single()?[0]:[0,1]))b.files.push({name:picStem(l,p+'.img')+'.png',src:imageDemo(l,p)})
+   b.feedback='演示图片已载入，请核对图片文字与各语言位置。'
+  }
+  bulkRefresh();if(v==='demo')Q('.mxSummary')?.scrollIntoView({block:'start'});return
+ }
+ if(!b.named)return
+ if(v==='pick')return $('mxPick').click()
+ if(v==='download'){
+  let rows=imagePlan().list.map(s=>['BW04OK / '+picProduct,scope()+' / '+variant(),names[s.l],s.l,s.pos,s.required?'必填':'选填',s.stem+'.png'])
+  downloadCsv(asCsv([['产品','引导范围','语言','语言代码','图片位置','要求','建议文件名'],...rows]),'BW04OK-'+picScope()+'-图片命名清单');return
+ }
+ if(v==='zoom')b.zoom=+j
+ if(v==='closeZoom')b.zoom=null
+ if(v==='filter')b.onlyBad=!b.onlyBad
+ if(v==='remove'||v==='clear'){
+  clearBatchPreview()
+  if(v==='clear')resetMatch(b);else b.files.splice(+j,1);notes()
+  if(!imagePlan().skip)b.onlyBad=false
+ }
+ if(v==='apply'){
+  let {ok,skip,stamp}=imagePlan()
+  if(b.reading||!b.matchStamp)return
+  if(!ok.length||stamp!==b.matchStamp||b.mode!==mode||!sourceList().includes(b.src)){
+   b.matchStamp='';b.imageError='范围或图片位置已变化，请重新检查。'
+  }else if(failure==='upload'){
+   takeFail();b.imageError='本批上传失败，未填入任何图片。核对后可重试。';b.matchStamp=''
+  }else{
+   let changes=ok.map(r=>({l:r.l,key:r.slot.key,translation:r.src}))
+   return applyBatch(changes,'已按文件名填入 '+ok.length+' 张图，跳过 '+skip+' 张')
+  }
+ }
+ drawBatch(true)
+}
+document.addEventListener('change',e=>{
+ let el=e.target,b=batch
+ if(!b?.named||modal!=='batch'||b.tab!=='images'||readonly())return
+ if(el.id==='mxPick')addPictures([...el.files])
+ if(el.id==='mxSub'){b.includeSub=el.checked;drawBatch(true)}
+ if(el.id==='mxAck'){b.matchStamp=el.checked?imagePlan().stamp:'';b.imageError='';drawBatch(true)}
+})
+
+
+function picMode(){
+ let b=batch
+ return `<div class="mxSwitch"><div class="line">${btn('多语言共用一张','mx:shared',!b.named?'plain':'')}${btn('按文件名匹配','mx:named',b.named?'plain':'')}</div><small>${b.named?'不同语言、不同页面的图片一次选入':'含文字的本地化图片可按文件名批量匹配'}</small></div>`
+}
+function namedPanel(m){
+ let b=batch,{rows,ok,skip,missing,list}=m,src=picScope(),zoom=rows[b.zoom],sample=src+'_'+(b.ls[0]||'vi')+'_p1_'+picProduct+'.png'
+ let noFiles=!rows.length
+ let lines=rows.filter(r=>!b.onlyBad||r.reason).map(r=>`<div class="mxRow">
+ ${r.src?btn('<img alt="放大查看" src="'+r.src+'">','mx:zoom:'+r.i,'mxThumb'):'<span class="mxThumb gray">无预览</span>'}
+ <div class="mxName"><b dir="auto">${esc(r.name)}</b><small>${r.l?names[r.l]:'—'}${r.slot?'　'+r.slot.pos:''}</small></div>
+ <span class="${r.reason?'error':'mxGood'}">${r.reason||'可填入'}</span>
+ ${btn('移除','mx:remove:'+r.i,'link sm',b.reading)}</div>`).join('')
+ return `<div class="mxSetup">
+ <div class="between wrap"><b>1　按清单准备图片</b><div class="line">${single()?'':'<label><input type="checkbox" id="mxSub" '+(b.includeSub?'checked':'')+'> 含选填子图</label>'}${btn('下载命名清单（'+list.length+'）','mx:download','plain',!list.length)}</div></div>
+ <p class="sm">主图 <code>${sample}</code>${single()?'　单页面仅有一张共用主图':('　子图 <code>'+src+'_'+(b.ls[0]||'vi')+'_p1_e1_s1_'+picProduct+'.jpg</code>')}</p>
+ <p class="sm gray">文件名末尾为产品 ID，清单已自动填写。页面或步骤调整后，请重新下载并核对。</p><details class="mxRule"><summary>查看命名规则和空位</summary>
+ <p>当前前缀为 ${src}，接语言代码和页码，以 _ 分隔。p 为页面${single()?'，固定为 p1':'，e 为入口，s 为子步骤'}。编号从 1 开始，不补零。不同产品请分文件夹交付。文件名不区分大小写，简体和繁体分别使用 zh-Hans 和 zh-Hant。</p>
+ ${list.map(s=>'<div>'+names[s.l]+' · '+s.pos+'　<code>'+s.stem+'.png</code></div>').join('')||'所选位置暂无空位'}</details>
+ </div>
+ <div class="mxPick between wrap"><div><b>2　选择本地图片</b><small>PNG / JPG / JPEG / GIF，每张 ≤ 3 MB，可多选</small></div><div class="gap">${rows.length?btn('清空图片','mx:clear','link sm',b.reading):''}${btn(ic('plus',14)+(b.reading?'读取中…':noFiles?'批量选择图片':'追加图片'),'mx:pick','primary',!b.ls.length||b.reading)}<input type="file" id="mxPick" hidden multiple accept=".png,.jpg,.jpeg,.gif"></div></div>
+ <div class="mxSummary between wrap"><div class="line"><b>${rows.length} 张图片</b><span class="mxGood">可填入 ${ok.length}</span><span class="${skip?'error':'gray'}">跳过 ${skip}</span></div>${skip?btn(b.onlyBad?'显示全部':'只看异常','mx:filter','link sm'):''}</div>
+ ${missing.length?`<details class="mxMissing"><summary>预计仍缺 ${missing.length} 张必填图，展开查看文件名</summary>${missing.map(s=>'<div>'+names[s.l]+' · '+s.pos+'　<code>'+s.stem+'.png</code></div>').join('')}</details>`:'<p class="mxGood sm">所选语言无需补充必填图</p>'}
+ ${noFiles?'':`<div class="mxRows">${lines}</div><p class="sm gray">点击缩略图放大。文件名无法验证图片文字或页面是否重排，请对照 BW04OK 当前步骤核对。切换模式或关闭会清空未应用的图片。</p>`}
+ ${b.imageError?'<div class="msg bad">'+esc(b.imageError)+'</div>':''}
+ ${rows.length?`<label class="picConfirm"><input type="checkbox" id="mxAck" ${b.matchStamp===m.stamp?'checked':''} ${!ok.length||b.reading?'disabled':''}>已核对 BW04OK、图中文字和步骤，仅填入 ${ok.length} 张匹配图，跳过 ${skip} 张</label>`:''}
+ ${zoom?`<div class="mxZoom" role="dialog" aria-label="放大核对图片"><div class="between"><b>${esc(zoom.name)}　${zoom.l?names[zoom.l]:''} ${zoom.slot?.pos||''}</b><div class="line">${btn('上一张','mx:zoom:'+rows.slice(0,zoom.i).filter(r=>r.src).at(-1)?.i,'',!rows.slice(0,zoom.i).some(r=>r.src))}${btn('下一张','mx:zoom:'+rows.find(r=>r.i>zoom.i&&r.src)?.i,'',!rows.some(r=>r.i>zoom.i&&r.src))}${closeBtn('mx:closeZoom')}</div></div><img src="${zoom.src}" alt="图片大图"></div>`:''}`
+}
+
+function imgPanel(){
+ let b=batch,{locations,ref,available,filled,absent,src}=imgInfo()
+ let group=ls=>ls.map(l=>names[l]).join('、')||'无'
+ return `<div class="picGrid"><div><b>图片位置</b><select id="bSlot" aria-label="图片位置">${options([...locations.keys()],b.slot,k=>locations.get(k))}</select><div class="line">${btn('复用参考图','bx:ref',b.from==='ref'?'plain':'',!ref)}${btn('选择本地图片','bx:local',b.from==='local'?'plain':'')}<input hidden type="file" id="bImg" accept="image/png,image/jpeg,image/gif"></div><p class="sm gray">PNG、JPG、JPEG、GIF，单张不超过 3 MB。不同语言的带字图可切换到「按文件名匹配」。</p>
+ <p>将填入 <b>${available.length}</b> 处　${group(available)}</p><p class="sm gray">已有图片，跳过　${group(filled)}<br>无此位置，跳过　${group(absent)}</p></div>
+ <div class="sample">${src?art(src):'<p>请选择一张本地图片</p>'}<small>${b.from==='ref'?names[b.src]+'参考图':esc(b.filename)}</small></div></div>
+ ${b.imageError?'<div class="msg bad">'+esc(b.imageError)+'</div>':''}
+ <label class="picConfirm"><input id="bConfirm" type="checkbox" ${b.verified?'checked':''} ${!src||!available.length||b.reading?'disabled':''}> 已核对图片和所在步骤，适用于上述 ${available.length} 种语言</label>
+ <p class="sm gray">只填当前图片位置的空位。空语言会同时创建空白步骤，已有结构和文案不变。仅配图不影响文字模板，修改文字或步骤后请重新导出。</p>`
+}
+function drawBatch(keep=false){
+ let b=batch,a=b.tab,srcs=sourceList(),y=keep?Q('.bbody')?.scrollTop||0:0,blocked=!b.src||readonly(),images=a==='images',csv=a==='csv'
+ let remaining=dirty.flatMap(l=>gaps(l,b.src)),summary=a==='gaps'&&b.type==='edits'?(remaining.length?'本次修改还需处理 '+remaining.length+' 项':'本次修改已补齐，可返回编辑并保存'):'全部 16 种语言'
+ let m=images&&b.named&&!blocked?imagePlan():null
+ let main=a==='gaps'?batchGaps():blocked?'<div class="empty">请先保存一套完整的参考语言，再批量配置。</div>':batchLangs()+(csv?csvPanel():picMode()+(m?namedPanel(m):imgPanel()))
+ let foot=a==='gaps'?(readonly()?'':btn('批量补译','bt:csv','plain',blocked)+btn('批量配图','bt:images','plain',blocked)):
+ csv?btn('确认填入编辑区','bx:applyCsv','primary',!b.check?.ok?.length||b.check.issues.length||b.reading):m?btn('填入 '+m.ok.length+' 张图片','mx:apply','primary',!m.ok.length||b.matchStamp!==m.stamp||b.reading):btn('应用到 '+(blocked?0:imgInfo().available.length)+' 个空位','bx:applyImg','primary',!b.verified||blocked||b.reading)
+ $('dialog').innerHTML=`<div class="modalwrap"><section class="modal batch" role="dialog" aria-modal="true" aria-label="多语言配置">
+ <div class="modalhead between" data-note="1"><div class="line">${pin(1)}<h3>多语言配置</h3><span class="gray sm">BW04OK　/　${scope()}　/　${variant()}</span></div>${closeBtn('dismiss')}</div>
+ <div class="btop"><div class="between wrap"><div class="scenes">${Object.keys(bTabs).filter(k=>!readonly()||k==='gaps').map(k=>btn(bTabs[k],'bt:'+k,k===a?'sel':'',k!=='gaps'&&!b.src)).join('')}</div>
+ <div class="gap sm"><span>参考语言</span><select id="bSource" aria-label="参考语言" ${!b.src?'disabled':''}>${b.src?options(srcs,b.src):'<option>无可用来源</option>'}</select></div></div></div>
+ <div class="bbody" data-note="2"><div class="between wrap bscope"><div class="gap">${pin(2)}<b>${a==='gaps'?summary:images?'批量配图':'批量补译文字'}</b></div><small>已保存 ${done()}/16　·　未保存 ${dirty.length} 种</small></div>
+ ${b.feedback?`<div class="msg">${esc(b.feedback)}</div>`:''}${main}</div>
+ <div class="bar" data-note="3">${pin(3)}<span class="fill sm gray">${b.applied?'已填入编辑区，尚未保存':readonly()?'仅查看':'仅补空位，不覆盖已有内容'}</span>${btn(edit?'返回编辑':'关闭','dismiss')}${foot}</div></section></div>`
+ Q('.bbody').scrollTop=y
+}
+
+
+const sampleTexts={
+ vi:['Kết nối thiết bị với nguồn điện.','Đưa điện thoại đến gần thiết bị và bật Bluetooth.','Giữ thiết bị ở trạng thái bật.','Kết nối điện thoại với mạng Wi-Fi mới.','Đèn báo Wi-Fi ở đâu?','Đèn báo Wi-Fi','Tìm biểu tượng Wi-Fi trên bảng điều khiển.'],
+ id:['Hubungkan perangkat ke sumber listrik.','Dekatkan ponsel ke perangkat dan aktifkan Bluetooth.','Biarkan perangkat tetap menyala.','Hubungkan ponsel ke jaringan Wi-Fi baru.','Di mana letak indikator Wi-Fi?','Indikator Wi-Fi','Cari simbol Wi-Fi di panel kontrol.'],
+ th:['เชื่อมต่ออุปกรณ์กับแหล่งจ่ายไฟ','นำโทรศัพท์เข้าใกล้อุปกรณ์แล้วเปิดบลูทูธ','เปิดอุปกรณ์ทิ้งไว้','เชื่อมต่อโทรศัพท์กับเครือข่าย Wi-Fi ใหม่','ไฟแสดงสถานะ Wi-Fi อยู่ที่ไหน','ไฟแสดงสถานะ Wi-Fi','มองหาสัญลักษณ์ Wi-Fi บนแผงควบคุม']
+}
+function sampleCsv(){
+ let rows=templates('en',Object.keys(sampleTexts),false)
+ return asCsv([csvHeader,...rows.map(f=>f.cells.map((c,i)=>i===5?sampleTexts[f.l][captions.en.indexOf(f.cells[4])]||'':c))])
+}
+function downloadCsv(raw,name){
+ let el=document.createElement('a'),url=URL.createObjectURL(new Blob([raw],{type:'text/csv;charset=utf-8'}))
+ el.href=url;el.download=name+'.csv';el.click();setTimeout(()=>URL.revokeObjectURL(url),10000)
+}
+function clearBatchPreview(){
+ Object.assign(batch,{matchStamp:'',zoom:null,check:null,raw:'',csvName:'',imageError:'',verified:false,reading:false,token:null,feedback:''})
+}
+function bulkRefresh(){activeNote=0;drawBatch();notes();$('doc').scrollTop=0}
+function nextImage(){
+ let b=batch
+ for(let k of slots().keys()){
+  if(k.endsWith('.img')&&!k.includes('helps')&&b.ls.some(l=>flat(plan(l,b.src)).some(f=>f.key===k&&f.issue)))return k
+ }
+ return ''
+}
+function applyBatch(changes,message){
+ let b=batch
+ if(!changes.length||!sourceList().includes(b.src)||changes.some(f=>locked(f.l)||!b.ls.includes(f.l)||!flat(plan(f.l,b.src)).some(x=>x.key===f.key&&!x.v.trim())))return toast('数据发生变化，请重新检查',true)
+ dismiss()
+ if(!edit)startEdit()
+ let staged={}
+ for(let f of changes){
+  let ps=staged[f.l]??=clone(plan(f.l,b.src)),keys=f.key.split('.'),last=keys.pop()
+  keys.reduce((v,k)=>v[k],ps)[last]=keys.length===1&&last==='body'?esc(f.translation).replaceAll('\n','<br>'):f.translation
+ }
+ for(let l in staged){lang=l;draft[l]=staged[l];mark()}
+ lang=changes[0].l;fresh();at=active[lang]=0;drawpos[lang]=0
+ clearBatchPreview();b.applied+=changes.length;b.feedback=message+'，尚未保存。'
+ if(b.tab==='csv'){b.ls=codes.filter(l=>!!staged[l]);b.feedback+=' 已选中本次导入的 '+b.ls.length+' 种语言。'}
+ b.slot=nextImage();b.from='ref';b.file=b.filename=''
+ b.tab=b.slot?'images':'gaps';b.type=b.slot?'todo':'edits';b.expanded=''
+ render(true);openModal('batch')
+}
+function bulkAction(a,v,j){
+ let b=batch
+ if(modal!=='batch'||load||!b)return
+ if(v==='filter'){b.type=j;b.expanded='';drawBatch();return}
+ if(v==='expand'){b.expanded=b.expanded===j?'':j;drawBatch(true);return}
+ if(readonly())return
+ if(a==='jumpGap'){
+  let projected=!currentData(v)&&b.src&&!locked(v)
+  dismiss();if(!edit)startEdit()
+  if(projected){lang=v;draft[v]=emptyFrom(saved(b.src));mark()}
+  focusLang(v)
+  let el=locked(v)?Q('#notice button'):Q('[data-key="'+j+'"]',$('overlay'))
+  if(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}
+  return
+ }
+ if(!b.src)return
+ if(a==='bt'){
+  if(v===b.tab)return
+  clearBatchPreview();resetMatch(b);b.named=false;b.tab=v;b.type='todo';b.from='ref';b.file=b.filename='';b.slot=nextImage()
+  bulkRefresh();return
+ }
+ if(['todo','all','none'].includes(v)){
+  b.ls=v==='none'?[]:codes.filter(l=>l!==b.src&&!locked(l)&&(v==='all'||gaps(l,b.src).length))
+  clearBatchPreview()
+ }else if(v==='download'){
+  downloadCsv(asCsv([csvHeader,...templates(b.src,b.ls,b.optional).map(f=>f.cells)]),'BW04OK-'+scope()+'-'+variant()+'-'+b.src);return
+ }else if(v==='demo'){
+  clearBatchPreview();b.src='en';b.ls=Object.keys(sampleTexts);b.raw=sampleCsv();b.check=checkCsv(b.raw);b.csvName='模拟回传 · 越南语、印尼语、泰语.csv';b.optional=false
+ }else if(v==='file'){return $('bCSV').click()}
+ else if(v==='local'){return $('bImg').click()}
+ else if(v==='ref'){clearBatchPreview();b.from='ref'}
+ else if(v==='applyCsv'){
+  if(!b.raw||b.reading)return
+  b.check=checkCsv(b.raw)
+  if(!b.check.issues.length&&b.check.ok.length)return applyBatch(b.check.ok,'已填入 '+b.check.ok.length+' 条译文')
+ }else if(v==='applyImg'){
+  let {src,available}=imgInfo()
+  if(!b.verified||!src||!available.length||b.reading)return
+  if(failure==='upload'){takeFail();b.verified=false;b.imageError='图片上传失败，尚未写入。请核对后重试。'}
+  else return applyBatch(available.map(l=>({l,key:b.slot,translation:src})),'已为 '+available.length+' 种语言填入同一位置的图片')
+ }
+ drawBatch(true)
+}
+document.addEventListener('change',async e=>{
+ let b=batch,el=e.target,id=el.id,l=el.dataset.bLang
+ if(modal!=='batch'||busy||!b||(!l&&!['bSource','bSlot','bConfirm','bOptional','bCSV','bImg'].includes(id)))return
+ if(id==='bSource'){
+  clearBatchPreview();b.src=el.value;b.slot='';b.from='ref';b.file='';b.ls=b.ls.filter(l=>l!==b.src)
+ }else if(readonly())return
+ else if(l){clearBatchPreview();b.ls=el.checked?[...b.ls,l]:b.ls.filter(x=>x!==l)}
+ else if(id==='bSlot'){clearBatchPreview();b.slot=el.value;b.from='ref';b.file=b.filename=''}
+ else if(id==='bOptional'){clearBatchPreview();b.optional=el.checked}
+ else if(id==='bConfirm'){b.verified=el.checked;b.imageError=''}
+ else{
+  let f=el.files[0];if(!f)return
+  clearBatchPreview();let token=b.token={};b.reading=true
+  const validRead=()=>modal==='batch'&&batch===b&&b.token===token
+  if(id==='bCSV')b.csvName=f.name
+  else{b.file='';b.from='local';b.filename=f.name}
+  drawBatch(true)
+  try{
+   if(id==='bCSV'){
+    if(!/\.csv$/i.test(f.name))throw Error('请选择 UTF-8 CSV 文件。')
+    let raw=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())
+    if(!validRead())return
+    b.raw=raw;b.check=checkCsv(raw)
+   }else{
+    if(f.size>3*1024*1024)throw Error('图片超过 3 MB，请重新选择。')
+    if(!['image/png','image/jpeg','image/gif'].includes(f.type))throw Error('仅支持 PNG、JPG、JPEG 或 GIF。')
+    let src=await new Promise((ok,no)=>{let reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=no;reader.readAsDataURL(f)})
+    let img=new Image();img.src=src;await img.decode()
+    if(!validRead())return
+    b.file=src
+   }
+  }catch(err){
+   if(!validRead())return
+   if(id==='bCSV')b.check={issues:['无法读取，请检查 CSV 文件格式及 UTF-8 编码。'],ok:[],skips:0}
+   else b.imageError=err.message?.match(/[\u4e00-\u9fa5]/)?err.message:'图片损坏或无法读取，请重新选择。'
+  }
+  b.reading=false
+ }
+ drawBatch(true)
+ if(id==='bCSV'||id==='bImg')Q(id==='bCSV'?'.fileName':'.sample')?.scrollIntoView({block:'start'})
+})
+
+function popup(){
+ if(modal==='batch'){drawBatch();return}
+ if(!modal){$('overlay').inert=false;$('dialog').innerHTML='';return}
+ let h='',body='',act='',cancel=btn('取消','dismiss'),d=dialogData,ps=pages()
+ if(modal==='copy'){h='复用结构和图片';let src=codes.filter(l=>valid(l)),s=d.src||src[0];body=`<p>从同一配置范围选择已保存的完整语言。</p><label>来源语言</label><select id="source">${options(src,s)}</select><div class="space"></div><div class="msg">${label(s)} → ${names[lang]}　·　${saved(s).length} ${single()?'个步骤':'页'}<br>复制图片、步骤、开关和子入口结构。所有文字留空，请核对图片后填写译文。</div>`;act=cancel+btn('确认复用','applyCopy','primary')}
+ if(modal==='upload'){h='上传引导图';body=`<p>选择本地文件</p><input id="file" type="file" accept="image/png,image/jpeg,image/gif"><small>支持 PNG、JPG、JPEG、GIF，单张不超过 3 MB。</small><div class="space"></div><p>或使用示例素材</p><div class="thumbs">${['power','wifi','indicator','bluetooth'].map((x,i)=>btn(art(x)+['设备通电','连接网络','指示灯','开启蓝牙'][i],'img:'+x)).join('')}</div><div id="uploadMsg" role="status"></div>`;act=cancel}
+ if(modal==='delete'){h='确认删除'+d.name+'？';body=`<p>将删除${esc(d.name)}${d.note}。保存后生效，其他语言不受影响。</p>`;act=cancel+btn('确认删除','deleteOk','primary')}
+ if(modal==='leave'){h='还有未保存的语言';body=`<p>${dirty.map(l=>names[l]).join('、')}，共 ${dirty.length} 种语言。</p><p class="gray">放弃修改不会撤销已保存的内容。保存全部成功后才会退出。</p>${Object.keys(unknown).length?'<div class="msg warn">结果待核对的提交无法撤销，再次进入时请回查。</div>':''}`;act=btn('继续编辑','dismiss')+btn('放弃修改','discard','danger')+btn('保存全部并离开','leaveSave','primary',readonly())}
+ if(modal==='preview'){h='App 端预览';body=`<div class="preview">${phone(ps)}</div>`;act=btn('关闭预览','dismiss','primary')}
+ if(modal==='priority'){h='产品配网设置';body=`<p>优先使用配网</p><select id="pri">${options(['单页面配网','多页面配网'],extra.prio,x=>x)}</select>`;act=cancel+btn('保存','applyPri','primary')}
+ if(modal==='diff'){h='其他人已修改该语言';body=`<p>本次保存已停止，请先保留需要合并的文字。</p><p><b>最新版本</b></p><div class="msg">${saved(lang).map(x=>esc(textOf(x.body))).join('<br>')}</div><p><b>我的修改</b></p><div class="msg warn">${ps.map(x=>esc(textOf(x.body))).join('<br>')}</div><small>加载最新内容会替换编辑区。可在编辑区查看之前的输入并手动合并。</small>`;act=btn('返回编辑','dismiss')+btn('加载最新内容','reloadLatest','primary')}
+ if(modal==='reset'){h='重置演示数据？';body='恢复初始示例，同时清空本次演示中的保存和编辑记录。';act=cancel+btn('重置','doReset','primary')}
+ $('dialog').innerHTML=`<div class="modalwrap"><section class="modal" role="dialog" aria-modal="true" aria-label="${h}"><div class="modalhead between" data-note="1"><div class="gap">${pin(1)}<h3>${h}</h3></div>${closeBtn('dismiss')}</div><div class="modalmain" data-note="2">${body}</div><div class="bar" data-note="3">${pin(3)}${act}</div></section></div>`
+ let inner=Q('.modalmain');inner.insertAdjacentHTML('afterbegin','<div style="float:right;margin-left:5px">'+pin(2)+'</div>')
+}
+const baseNotes=()=>[
+ ['配置场景','产品详情 › 配网引导','默认添加设备，保留原配网设置、优先顺序和形态。切换 Wi-Fi 单独维护多页内容。','仅 Wi-Fi、Wi-Fi + BLE 和 Wi-Fi + BLE Mesh 可配置换网。业务产品依据设备定义编写，不在平台选择换网路径。'],
+ ['16 种语言','语言配置 › 列表','先点「检查缺口」定位缺失项，再用 CSV 收集多语种译文，按页面批量配图。列表支持名称和代码搜索。','已完成 = 此范围已保存且完整的语种数 / 16。添加按方式、形态独立计数，换网另计，英文回退不计入其他语种。'],
+ ['已保存内容','语言详情','${LANG}。完整项可预览，缺失项不借用其他语言填表。','原添加配置不因换网而改变。加载失败显示未知并重试，不把读取失败当成空配置。'],
+ ['编辑与预览','详情 › 操作','编辑直接定位当前语言。只读模式隐藏编辑按钮，仍可查看已保存内容。','App 预览仅演示。切换 Wi-Fi 先取当前语言，再取英文；均无完整内容时不显示引导，直接执行 App 自身逻辑。']
+]
+function editNotes(){return [
+ ['跨语言编辑','抽屉 › 语言列表','批量填入后可检查缺口并跳转到字段。切换保留输入和位置，橙点表示未保存。','完成度只统计已保存内容。修改已有完整语言时，原记录在保存前继续计入。'],
+ ['复用结构和图片','抽屉 › 当前语言','空白且无输入的语言可选择同一范围的完整来源。复制图、顺序、开关、子入口结构，不复制译文。','来源后续修改不联动。核对图片中的文字，其他语种不会被覆盖。'],
+ [single()?'共用主图与步骤':'主步骤与富文本','抽屉 › 步骤编辑',single()?'沿用蓝牙单页样式，1 张共用主图，最多 3 个步骤。':'每页 1 张主图，主文案 1～500 字。辅助最多 300 字，需要勾选时必填。按钮最多 30 字，文字不改变操作。','支持粗体、斜体及列表，空标签无效。图片建议 800 × 600，不超过 3 MB。支持 PNG、JPG、JPEG、GIF；JSON 仅限最低版本明确且验证可播放的产品。'],
+ ...single()?[]:[['引导文案与子步骤','步骤 1 › 子入口','默认关闭，启用后每页 1～3 个入口，每条 1～60 字。每入口 1～5 个子步骤，图片选填，标题 1～60 字，正文 1～200 字。','关闭开关保留内容但不展示和校验。删除前确认级联范围。其余主步骤沿用相同规则。']],
+ ['跟随当前语言预览','抽屉 › App 端预览','输入即时更新。用步骤按钮定位，窄屏点「查看预览」。子入口只展开帮助，返回保留勾选。','需确认时主按钮待勾选才启用。末页只交接，不把指令已发当成换网完成。阿拉伯语从右至左。'],
+ ['单独保存与批量提交','抽屉 › 底栏','保存当前仅校验该语种。保存全部先校验所有变更，任一错误则不提交，定位到具体字段。','通过后按语种独立保存。失败保留输入，仅重试失败项。冲突拒绝覆盖，结果未知先回查。关闭时可继续、放弃或保存后离开。']
+]}
+const modalNotes={
+ copy:['复用结构和图片','仅从已完成的同范围语言复制至空白目标。','选择来源','显示来源、目标及步骤数量。译文留空，图片需人工核对。','确认后仅修改本次编辑，仍需补全并保存。'],
+ upload:['上传图片','点击主图或子步骤图触发，原图先保留。','文件与素材','可选本地图片或示例素材。格式错误、不可读、超限或上传失败均可重选。','成功自动返回表单，取消不替换。示例未验证 JSON 播放条件。'],
+ leave:['保护未保存输入','关闭编辑器或切换配置范围时检查。','涉及语种','列出仍有修改的语种，保存成功的内容不回滚。','继续编辑保留输入。放弃仅丢弃未提交项，全部保存成功才能自动离开。'],
+ delete:['删除确认','当前语言内操作，至少保留一项必需内容。','删除范围','所属子项一同删除，其他页保持顺序。','确认仅改变当前编辑内容，取消后保留。'],
+ preview:['预览来源','详情使用已保存内容，编辑区使用当前输入。','App 端交互','点击子入口查看说明，返回不改变步骤。主按钮按勾选状态和页面顺序推进。','关闭预览不提交，不执行设备操作。'],
+ priority:['配网设置','仅属于添加设备。','优先使用配网','优先使用方式与预览形态彼此独立。','保存只更新示例优先设置。'],
+ diff:['防止覆盖','其他人已先保存时停止本次写入。','对照内容','对照最新和本地的主文案。加载后保留本地内容供手动合并。','返回可继续查看本地输入。合并后再提交。'],
+ reset:['重置演示','仅用于评审。','数据范围','重置本地示例和未提交修改。','不写入开发或生产环境。']
+}
+function notes(){
+ if(modal==='batch')modalNotes.batch=[bTabs[batch.tab],'只处理本产品、当前场景及配网形态。默认选已完成且未修改的英文，否则按语言顺序取首套可用参考。',bTabs[batch.tab],{gaps:'先按文案、图片或待核对筛选，再展开定位到具体字段。已有内容按自身结构检查，空语言按参考预估。',csv:'下载一份表交给译者。只填译文，可删行。按定位码匹配，超限、重复、跨场景、过期整表拦截。已有非空内容请在编辑器修正。',images:batch.named?'清单供设计师命名。一次选入不同语言和页面的图片，重名时移除多余项，改名后可追加。手动核对缩略图和页序，确认仅填有效空位。':'同一张图可给多个语言的同一位置使用。每种语言有独立带字图时，切到「按文件名匹配」。'}[batch.tab],'批量操作只填入编辑区。关闭后核对并保存，未修改的缺口不阻塞提交。']
+ let a=modalNotes[modal],list=a?[[a[0],'对话框',a[1]],[a[2],'对话框 › 内容',a[3]],['操作结果','对话框 › 操作',a[4]]]:edit?editNotes():baseNotes()
+ if(load&&!modal&&!edit)list=list.slice(0,2)
+ $('doc').innerHTML=list.map(([n,path,x,y],i)=>`<button class="note ${activeNote===i+1?'on':''}" data-act="note:${i+1}"><div class="row"><span class="num">${i+1}</span><b>${n}</b></div><div class="where">关联位置　${path}</div><p><b>功能提示　</b>${x.replace('${LANG}',label(lang)+' · '+state(lang))}</p>${y?'<p><b>状态与例外　</b>'+y+'</p>':''}</button>`).join('')+`<div class="sm" style="padding:4px 5px 16px;line-height:1.8"><b>原型备注</b><br>开发站 BW04OK · 产品详情 step=4。保留导航、开发步骤与配网设置，新增场景切换和统一语言区。原 960 px 抽屉扩宽以容纳语言列表。<br>样例图、文案、语言状态和结果均为模拟，不代表该型号实际操作。仅演示本页，其他管理菜单为环境参照。刷新恢复示例，不连接设备或服务器。未验证 JSON 播放，示例未开放该格式。</div>`
+ $('head').innerHTML=`<div class="between"><h3>原型批注</h3>${btn('收起 '+ic('next',13),'toggle','link sm')}</div><small>${a?a[0]:scope()+' · '+(edit?'编辑引导':'配置详情')}　/　${names[lang]}</small>${!modal&&!load&&!readonly()&&!dirty.length&&['vi','id','th'].every(l=>!saved(l))?'<div class="quickLinks">'+(sourceList().includes('en')?btn('演示按文件名匹配图片','mxStart','wide quick')+btn('演示 CSV 批导与配图','demoStart','wide quick'):'')+btn('直接试填 3 种语言','quick','link sm')+'<small>用越南语、印尼语和泰语示例预检，数据只保留在当前页面。</small></div>':''}${modal==='batch'&&batch.tab==='csv'&&sourceList().includes('en')&&['vi','id','th'].every(l=>!currentData(l)&&!locked(l))?btn('模拟回传三语 CSV','bx:demo','wide quick')+'<small>以英文为参考，选中越南语、印尼语和泰语，预检内置示例译文。</small>':''}${modal==='batch'&&batch.tab==='images'&&!batch.files?.length&&sourceList().includes('en')&&['vi','id','th'].every(l=>!locked(l)&&!saved(l))?btn('载入三语带字图示例','mx:demo','wide quick'):''}<details class="sim" ${openSim?'open':''}><summary>演示场景与异常模拟</summary>
+ <label>产品与权限<select id="access" ${modal||busy?'disabled':''}>${menu({normal:'可编辑 · Wi-Fi + BLE Mesh',view:'只读 / 收回编辑权限',ble:'纯 BLE · 不支持换网',lost:'通讯方式失格',restored:'恢复资格 · 待重新核对'},access)}</select></label>
+ <label>下一次操作<select id="failure" ${busy?'disabled':''}>${menu({'':'正常',fail:'保存失败（批量时最后一项）',conflict:'其他人先保存',unknown:'保存结果未知 · 已写入',unwritten:'保存结果未知 · 未写入',upload:'图片上传失败'},failure)}</select></label>
+ <div class="line">${btn('模拟加载失败','loadfail','',edit||!!modal)+btn('重置示例','reset','',busy||!!modal)}</div><div style="margin-top:9px;border-top:1px solid #ebd49a;padding-top:7px">换网引导读取 · 仅用已保存内容</div>
+ <label>App 语言<select id="simLang">${options(codes,simLang)}</select></label>
+ <select id="simCase" aria-label="读取场景">${menu({live:'使用当前记录',noen:'模拟英文未配置',empty:'模拟两种语言均缺失',error:'模拟读取异常',old:'未适配的 App 版本'},extra.simCase||'live')}</select>
+ <div id="route" style="font-weight:600">${route()}</div></details>`
+ Q('details').ontoggle=e=>{if(e.target.isConnected)openSim=e.target.open}
+}
+function route(){let c=extra.simCase,skip='跳过引导 → 执行 App 自身逻辑'
+ if(!visible()||c==='old'||c==='empty'||c==='error')return (c==='error'?'读取失败，下次重取。':'')+skip
+ if(valid(simLang,'wifi')&&!(simLang==='en'&&c==='noen'))return '使用'+names[simLang]+'整套换网引导'
+ return c!=='noen'&&valid('en','wifi')?'当前语言不完整 → 使用英文整套引导':skip
+}
+
+
+function render(reset=false){
+ let root=Q('.content'),y=root?.scrollTop||0,sy=Q('.langs',edit?$('overlay'):$('screen'))?.scrollTop||0,by=Q('.editbody')?.scrollTop||0,dy=$('doc').scrollTop
+ $('screen').inert=edit||!!modal
+ if(edit){QA('[id]',$('screen')).forEach(e=>e.removeAttribute('id'));drawer()}else{$('overlay').innerHTML='';entry();Q('.content').scrollTop=reset?0:y}
+ popup();notes();$('doc').scrollTop=reset?0:dy
+ let loc=Q('.langs',edit?$('overlay'):$('screen'))
+ if(loc){loc.scrollTop=reset?0:sy;let t=Q('.locale.sel',loc)
+ if(t){let r=t.getBoundingClientRect(),b=loc.getBoundingClientRect()
+ if(r.top<b.top||r.bottom>b.bottom)loc.scrollTop+=r.top-b.top-40
+ if(r.left<b.left||r.right>b.right)loc.scrollLeft+=r.left-b.left-5}}
+ if(edit){Q('.editbody').scrollTop=reset?drawpos[lang]||0:by;if(out[lang])showOld()}
+}
+function showOld(){let div=$('notice');div.innerHTML+=`<details class="msg" open><summary>之前的本地输入 · 供手动合并</summary><div style="max-height:160px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere">${esc(out[lang].map(x=>[textOf(x.body),x.assist,x.button,...x.helps.flatMap(h=>[h.name,...h.subs.flatMap(r=>[r.title,r.body])])].filter(Boolean).join('\n')).join('\n'))}</div></details>`}
+function fresh(){q='';filter=0;activeNote=0;at=0;showHelp=-1;confirmed={};result=''}
+function clearEdit(){dirty=[];drawpos={};draft={};err={};pending=[];conflicts={};active={};out={};unknown={}}
+function startEdit(){
+ edit=true;clearEdit();fresh();pages();if(wifi()&&access==='restored'&&saved(lang)&&!recovered[lang])mark()
+ if(extra.check?.[mode])for(let [l,ps] of Object.entries(extra.check[mode])){unknown[l]=ps;draft[l]=ps;dirty.push(l);lang=l}
+ render(true)
+}
+function leave(){modal='';edit=false;clearEdit();fresh();if(!visible()&&wifi())mode=last;render()}
+function openModal(k,data={}){$('screen').inert=true;$('overlay').inert=true;modal=k;dialogData=data;activeNote=0;popup();notes();$('doc').scrollTop=0}
+function dismiss(){if(modal==='batch'){batch.token=null;resetMatch(batch)}$('overlay').inert=false;$('screen').inert=edit;modal='';activeNote=0;popup();notes();renderPhone()}
+function changeLang(l){
+ if(edit)drawpos[lang]=Q('.editbody').scrollTop
+ lang=l;showHelp=-1;at=edit?index():0;confirmed={};activeNote=0
+ if(edit&&wifi()&&access==='restored'&&!recovered[l]&&saved(l))mark()
+ let y=Q('.content')?.scrollTop;render(true);if(!edit)Q('.content').scrollTop=y
+ if(edit&&window.innerWidth<680&&Q('.edittitle'))Q('.editbody').scrollTop=drawpos[l]||0
+}
+function locate(){
+ if(!err[lang])return
+ let k=err[lang][0],el=Q('[data-key="'+k+'"]');if(!el)return
+ at=active[lang]=Number(k.split('.')[0]);el.classList.add('invalid');el.scrollIntoView({block:'center'});el.focus({preventScroll:true});renderPhone()
+}
+function refreshFields(){
+ let tools=Q('#overlay .btools');if(tools)tools.outerHTML=batchBtns()
+ let quick=Q('.quickLinks')
+ if(dirty.length&&quick)quick.remove()
+ $('langs').innerHTML=rows();$('savebar').innerHTML=savebar()
+ if(filter===2&&!dirty.length){filter=0;Q('#overlay .filters .sel')?.classList.remove('sel');Q('#overlay .filters button')?.classList.add('sel');$('langs').innerHTML=rows()}
+ $('localState').innerHTML=dirty.includes(lang)?'<span class="edited">未保存</span>':badge(lang)
+ $('reuse').disabled=!!saved(lang)||dirty.includes(lang)||!codes.some(l=>valid(l))
+ $('notice').innerHTML=notice();if(out[lang])showOld();renderPhone()
+}
+function mutate(fn,focus){
+ fn();mark();showHelp=-1;at=active[lang]=Math.min(index(),pages().length-1);confirmed={};modal='';render()
+ if(focus)Q(focus)?.scrollIntoView({block:'center'})
+}
+function focusLang(l){q='';filter=0;changeLang(l);Q('.editbody').scrollTop=0;locate()}
+function takeFail(){failure='';if($('failure'))$('failure').value=''}
+async function save(ls,exit=false){
+ if(!ls.length||busy||readonly())return
+ let invalid=[]
+ for(let l of ls){
+ if(unknown[l]||conflicts[l]){focusLang(l);toast('请先处理'+names[l]+'的待核对结果或版本冲突',true);return}
+ let e=problem(draft[l]);if(e){err[l]=e;invalid.push(l)}else delete err[l]
+ }
+ if(invalid.length){focusLang(invalid[0]);toast('请补齐 '+invalid.map(l=>names[l]).join('、')+' 的必填内容，本次未提交',true);return}
+ busy=true;render();await new Promise(r=>setTimeout(r,440))
+ let failed=[],n=0
+ for(let [j,l] of ls.entries()){
+ pending=pending.filter(a=>a!==l)
+ let fl=j===ls.length-1?failure:''
+ if(fl==='fail'){pending.push(l);failed.push(l)}
+ else if(fl==='unknown'||fl==='unwritten'){
+ unknown[l]=clone(draft[l]);if(fl==='unknown')db[mode][l]=clone(draft[l]);failed.push(l)
+ extra.check??={};(extra.check[mode]??={})[l]=clone(draft[l])
+ }else if(fl==='conflict'){conflicts[l]=true;let ps=clone(saved(l)||draft[l]);ps[0].body='<b>Updated</b> · '+ps[0].body;db[mode][l]=ps;failed.push(l)}
+ else{db[mode][l]=clone(draft[l]);if(wifi())recovered[l]=true;dirty=dirty.filter(a=>a!==l);delete out[l];n++}
+ }
+ if(failure!=='upload')takeFail()
+ busy=false;result=n?'已保存 '+n+' 种语言。':''
+ if(failed.length){focusLang(failed[0]);toast(result+(pending.includes(lang)?names[lang]+'保存失败':conflicts[lang]?'检测到其他人的修改':'提交结果待核对'),true)}
+ else{if(exit)leave();else{if(filter===2&&!dirty.length||filter===1&&valid(lang))filter=0;render()}
+ toast('已保存'+(n===1?' · '+names[ls[0]]:' '+n+' 种语言')+(dirty.length?'，另有 '+dirty.length+' 种未保存':''))}
+}
+function annotate(n,from){
+ activeNote=n
+ if(from==='pin'&&mobile())$('shell').classList.remove('review-hidden')
+ if(from==='note'&&mobile())$('shell').classList.add('review-hidden')
+ let host=modal?$('dialog'):edit?$('overlay'):$('screen'),target=Q('[data-note="'+n+'"]',host)
+ if(!target?.getClientRects().length&&edit)target=Q('.previewlink',host)
+ QA('.highlight').forEach(el=>el.classList.remove('highlight'));QA('.note').forEach((el,i)=>el.classList.toggle('on',i+1===n))
+ if(target){target.classList.add('highlight');if(from==='note')target.scrollIntoView({block:'nearest'})}
+ if(from==='pin')QA('.note')[n-1]?.scrollIntoView({block:'nearest'})
+}
+function imgSet(v){
+ if(failure==='upload'){takeFail();$('uploadMsg').innerHTML='<div class="msg bad">上传失败，已保留原图，请重新选择。</div>';return}
+ let k=dialogData.key;mutate(()=>setPath(k,v));toast('图片已更新，保存后生效')
+}
+function act(str){
+ let [a,v,j]=str.split(':'),i=+v,ps=pages(),x=v?.split('.'),obj=(key)=>key.split('.').reduce((r,z)=>r[z],ps)
+ if(a==='toggle'){$('shell').classList.toggle('review-hidden');return}
+ if(a==='pin'||a==='note'){annotate(i,a);return}
+ if(busy)return
+ if(a==='mxStart'){startBatch('images');matchAct('demo');return}
+ if(a==='mx'){matchAct(v,j);return}
+ if(a==='demoStart'){startBatch('csv');bulkAction('bx','demo');return}
+ if(a==='bulk'){startBatch(v);return}
+ if(['bt','bx','jumpGap'].includes(a)){bulkAction(a,v,j);return}
+ if(a==='dismiss'){dismiss();return}
+ if(a==='outside'){toast('此操作不在引导演示范围内');return}
+ if(a==='nav'){if($('screen').clientWidth<=1050)extra.nav=!extra.nav;else compact=!compact;render();return}
+ if(a==='quick'){
+ if(dirty.length||readonly()||load||['vi','id','th'].some(l=>saved(l)))return
+ if(!edit)startEdit()
+ if(dirty.length)return
+ let texts={vi:['Kết nối thiết bị với nguồn điện.','Bật Bluetooth trên điện thoại.','Giữ thiết bị ở trạng thái bật.','Kết nối điện thoại với Wi-Fi mới.'],id:['Hubungkan perangkat ke sumber listrik.','Aktifkan Bluetooth di ponsel Anda.','Biarkan perangkat tetap menyala.','Hubungkan ponsel ke jaringan Wi-Fi baru.'],th:['เชื่อมต่ออุปกรณ์กับแหล่งจ่ายไฟ','เปิดบลูทูธบนโทรศัพท์','เปิดอุปกรณ์ทิ้งไว้','เชื่อมต่อโทรศัพท์กับเครือข่าย Wi-Fi ใหม่']}
+ for(let [l,t] of Object.entries(texts)){
+  draft[l]=[{...blank(),img:wifi()?'bluetooth':'power',body:t[wifi()?2:0]},{...blank(),img:single()?'':wifi()?'wifi':'bluetooth',body:t[wifi()?3:1]}]
+  dirty.push(l)
+ }
+ lang='vi';q='';filter=2;at=0;active={};confirmed={};showHelp=-1;render(true)
+ if(mobile())$('shell').classList.add('review-hidden')
+ toast('已试填 3 种语言，可分别查看后保存');return
+ }
+ if(a==='method'){toast('此产品的添加方式为蓝牙配网');return}
+ if(a==='priority'||a==='reset'){openModal(a);return}
+ if(a==='doReset'){location.reload();return}
+ if(a==='applyPri'){extra.prio=$('pri').value;modal='';render();toast('优先设置已保存');return}
+ if(a==='scene'){if(wifi()===(v==='wifi'))return;mode=v==='wifi'?'wifi':last;fresh();load='';render();return}
+ if(a==='lang'){changeLang(v);return}
+ if(a==='filter'){filter=i;render();$('langs').scrollTop=0;$('langs').scrollLeft=0;return}
+ if(a==='edit'){startEdit();return}
+ if(a==='exit'){dirty.length?openModal('leave'):leave();return}
+ if(a==='discard'){leave();return}
+ if(a==='leaveSave'){dismiss();save([...dirty],true);return}
+ if(a==='save'||a==='all'||a==='retry'){save(a==='save'?[lang]:a==='retry'?[...pending]:[...dirty]);return}
+ if(a==='diff'){openModal('diff');return}
+ if(a==='reloadLatest'){out[lang]=clone(ps);draft[lang]=clone(saved(lang));delete conflicts[lang];active[lang]=at=0;modal='';mark();render();return}
+ if(a==='verify'){let ok=JSON.stringify(unknown[lang])===JSON.stringify(saved(lang));delete unknown[lang];delete extra.check[mode][lang];if(ok&&wifi())recovered[lang]=true;mark();render();toast(ok?'已核对，内容已保存，无需重复提交':'确认未写入，可以重新保存',!ok);return}
+ if(a==='copy'){openModal('copy');return}
+ if(a==='applyCopy'){
+ let src=$('source').value
+ mutate(()=>{draft[lang]=saved(src).map(p=>({...blank(),img:p.img,check:p.check,enabled:p.enabled,helps:p.helps.map(h=>({name:'',subs:h.subs.map(r=>({...sub(),img:r.img}))}))}))})
+ toast('已复用结构和图片，请核对图片并填写译文');return}
+ if(a==='upload'){openModal('upload',{key:v});return}
+ if(a==='img'){imgSet(v);return}
+ if(a==='remove'){mutate(()=>setPath(v,''));return}
+ if(a==='switch'){active[lang]=+x[0];mutate(()=>setPath(v,!obj(v)));return}
+ if(a==='format'){let el=Q('[data-key="'+j+'.body"]');el.focus();document.execCommand(v,false,null);el.dispatchEvent(new Event('input',{bubbles:true}));return}
+ if(a==='add'){
+ let bad=problem(ps);if(bad){err[lang]=bad;render();locate();return}
+ active[lang]=ps.length;mutate(()=>ps.push(blank()),'#step'+ps.length);return}
+ if(a==='help'){mutate(()=>ps[i].helps.push(help()),'[data-key="'+i+'.helps.'+ps[i].helps.length+'.name"]');return}
+ if(a==='sub'){let h=obj(v);mutate(()=>h.subs.push(sub()),'[data-key="'+v+'.subs.'+h.subs.length+'.title"]');return}
+ if(a==='del'){
+ let b=obj(v),n=+x.at(-1)+1,isPage=x.length===1,isHelp=x.length===3,hs=isPage?b.helps.filter(h=>h.name||h.subs.some(t=>t.title||t.img||t.body)||b.enabled):[],cnt=hs.reduce((t,h)=>t+h.subs.length,0)
+ openModal('delete',{key:v,name:(isPage?'步骤 ':isHelp?'入口 ':'子步骤 ')+n,note:isPage&&hs.length?'及其 '+hs.length+' 个入口、'+cnt+' 个子步骤':isHelp?'及其 '+b.subs.length+' 个子步骤':''});return}
+ if(a==='deleteOk'){let k=dialogData.key.split('.'),idx=+k.pop(),arr=k.length?obj(k.join('.')):ps;let oldimg=ps[0].img;mutate(()=>{arr.splice(idx,1);if(single()&&arr===ps&&idx===0)arr[0].img=oldimg});return}
+ if(a==='locate'){locate();return}
+ if(a==='preview'||a==='jump'){showHelp=-1;at=a==='jump'?i:edit?index():0;if(edit)active[lang]=at
+ if(!edit||!Q('#preview').getClientRects().length)openModal('preview');else{renderPhone();QA('.step').forEach((z,k)=>z.classList.toggle('current',at===k))}return}
+ if(['page','showhelp','backHelp'].includes(a)){
+ if(a==='page'){at+=i;if(edit)active[lang]=at;showHelp=-1}
+ else showHelp=a==='showhelp'?i:-1
+ if(modal)popup();else renderPhone();QA('.phonebody').forEach(el=>el.scrollTop=0);return}
+ if(a==='finish'){toast(wifi()?'引导结束，将进入 App 自身换网流程（预览）':'引导结束，将继续添加设备（预览）');return}
+ if(a==='loadfail'){load='error';render();return}
+ if(a==='reload'){load='wait';render();setTimeout(()=>{load='';render()},650)}
+}
+document.addEventListener('mousedown',e=>{if(e.target.closest('[data-act^="format:"]'))e.preventDefault()})
+document.addEventListener('click',e=>{let b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!busy){if(modal==='batch'&&batch.zoom!=null)matchAct('closeZoom');else if(modal)dismiss();else if(edit)act('exit')}})
+document.addEventListener('focusin',e=>{let k=e.target.dataset.key;if(k&&edit&&+k.split('.')[0]!==at){showHelp=-1;at=active[lang]=+k.split('.')[0];renderPhone()}})
+document.addEventListener('paste',e=>{if(e.target.isContentEditable){e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))}})
+document.addEventListener('drop',e=>{if(e.target.isContentEditable)e.preventDefault()})
+document.addEventListener('input',e=>{
+ let el=e.target,k=el.dataset.key
+ if(el.id==='search'){q=el.value;$('langs').innerHTML=rows();return}
+ if(!edit||!k||!el.dataset.max)return
+ let rich=el.isContentEditable,v=rich?clean(el.innerHTML):el.value;setPath(k,v)
+ let n=len(rich?textOf(v):v),cnt=rich?el.parentElement.nextElementSibling:el.nextElementSibling
+ cnt.textContent=n+' / '+el.dataset.max;cnt.style.color=n>+el.dataset.max?'#c83b35':''
+ el.classList.toggle('invalid',n>+el.dataset.max);mark();refreshFields()
+})
+document.addEventListener('change',e=>{
+ let el=e.target,v=el.value
+ if(el.name==='variant'){mode=last=v;fresh();render();return}
+ if(el.id==='source'){dialogData.src=v;popup()}
+ if(el.id==='access'){
+ if((v==='lost'||v==='ble')&&edit&&wifi())extra.locked=true
+ if(v==='normal'&&extra.locked){v='restored';extra.locked=false}
+ access=v;if(v==='lost'||v==='ble')recovered={}
+ if(!edit&&!visible()&&wifi()){mode=last;fresh()}
+ if(edit&&wifi()&&access==='restored'&&saved(lang))mark()
+ render();return}
+ if(el.id==='failure')failure=v
+ if(el.id==='simLang'||el.id==='simCase'){if(el.id==='simLang')simLang=v;else extra.simCase=v;$('route').textContent=route()}
+ if(el.id==='confirmRead'){confirmed[at]=el.checked;modal?popup():renderPhone()}
+ if(el.id==='file'){
+ let f=el.files[0];if(!f)return
+ let msg=$('uploadMsg');msg.className='error';const fail=()=>{msg.textContent='图片不可用，请重新选择 PNG、JPG、JPEG 或 GIF 文件。';el.value=''}
+ if(f.size>3*1024*1024){msg.textContent='文件超过 3 MB，请重新选择。';el.value='';return}
+ if(!['image/png','image/jpeg','image/gif'].includes(f.type)){fail();return}
+ let r=new FileReader();msg.textContent='正在读取图片…';r.onerror=fail;r.onload=()=>{let image=new Image();image.onload=()=>{if(msg.isConnected)imgSet(r.result)};image.onerror=fail;image.src=r.result};r.readAsDataURL(f)
+ }
+})
+render()
+</script></body></html>

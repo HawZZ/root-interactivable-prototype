@@ -1,0 +1,28 @@
+{
+  "id": "wifi-switch-guide",
+  "path": "/prototypes/wifi-switch-guide/",
+  "title": "Wi-Fi 切换引导与配网引导多语言优化",
+  "summary": "分别配置添加设备和切换 Wi-Fi 引导，检查 16 种语言的缺口，批量导入 CSV 译文并按文件名匹配本地图片。",
+  "productLine": "IoT Admin",
+  "businessArea": "AIoT Platform",
+  "surface": "web",
+  "systems": [
+    "web"
+  ],
+  "seriesId": "wifi-switch-guide",
+  "version": "v0.4",
+  "status": "active",
+  "tags": [
+    "配网引导",
+    "Wi-Fi 切换",
+    "多语言",
+    "批量配图",
+    "CSV",
+    "产品详情"
+  ],
+  "updatedAt": "2026-12-15T08:07:06Z",
+  "lastPublisher": "HawZZ",
+  "preview": {
+    "mode": "auto"
+  }
+}
