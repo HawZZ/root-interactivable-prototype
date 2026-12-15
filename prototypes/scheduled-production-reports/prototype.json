@@ -2,7 +2,7 @@
   "id": "scheduled-production-reports",
   "path": "/prototypes/scheduled-production-reports/",
   "title": "产测定时报告推送",
-  "summary": "按 MAC 终态查看日报、周报及批次和订单整体报告，支持筛选、失败明细、XLSX 下载与 5% 失败率飞书告警演示。",
+  "summary": "按 MAC 终态查看日报、周报及批次和订单整体报告，支持筛选、失败原因分布及明细、XLSX 下载与 5% 失败率飞书告警演示。",
   "productLine": "IoT Admin",
   "businessArea": "IoT Admin",
   "surface": "web",
@@ -19,7 +19,7 @@
     "飞书告警",
     "XLSX 下载"
   ],
-  "updatedAt": "2026-12-15T08:35:47Z",
+  "updatedAt": "2026-12-15T08:51:51Z",
   "lastPublisher": "HawZZ",
   "preview": {
     "mode": "auto"

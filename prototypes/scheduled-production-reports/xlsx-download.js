@@ -62,7 +62,10 @@
   }
 
   function worksheet(rows) {
-    return `<worksheet xmlns="${spreadsheet}"><sheetData>${rows.map((row, index) =>
+    const widths = rows[0].length === 2 ? [22, 42, 14, 16] : [23, 18, 24, 16, 16, 14, 22, 14, 22];
+    const columns = widths.map((width, index) =>
+      `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"/>`).join("");
+    return `<worksheet xmlns="${spreadsheet}"><cols>${columns}</cols><sheetData>${rows.map((row, index) =>
       `<row r="${index + 1}">${row.map((value, column) => {
         const ref = String.fromCharCode(65 + column) + (index + 1);
         return typeof value === "number"

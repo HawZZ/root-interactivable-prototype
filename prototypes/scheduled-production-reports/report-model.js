@@ -24,12 +24,15 @@
     issue: { success: "签发成功", failure: "签发失败", none: "未签发" },
     verify: { success: "校验成功", failure: "校验失败", none: "未校验" },
   };
-  const reasonText = { issue: "签发服务超时", verify: "三元组不匹配" };
+  function sampleReason(device, phase) {
+    if (phase === "issue") return device.index % 3 === 0 ? "签发请求超时" : "签发参数缺失";
+    return device.index % 3 === 0 ? "未找到三元组" : "三元组不匹配";
+  }
 
   function createState() {
     const events = [];
     const add = (device, phase, status, date) => events.push({
-      mac: device.mac, phase, status, date, reason: status === "failure" ? reasonText[phase] : "",
+      mac: device.mac, phase, status, date, reason: status === "failure" ? sampleReason(device, phase) : "",
     });
     for (const device of devices) {
       if (device.index < Math.floor(device.size * .85)) {
@@ -59,9 +62,24 @@
       const row = states.get(event.mac);
       if (row.issue === "success" && row.verify === "success") continue;
       row[event.phase] = event.status;
-      row[event.phase + "Reason"] = event.reason;
+      row[event.phase + "Reason"] = event.status === "failure" ? event.reason?.trim() || "原因未记录" : "";
     }
     return { states, visible };
+  }
+
+  function failureDistribution(failed, counts) {
+    return phases.map((phase) => {
+      const totals = new Map();
+      for (const row of failed) {
+        if (row[phase] !== "failure") continue;
+        const reason = row[phase + "Reason"];
+        totals.set(reason, (totals.get(reason) || 0) + 1);
+      }
+      const total = counts[phase].failure;
+      const reasons = Array.from(totals, ([name, count]) => ({ name, count, percent: count * 100 / total }));
+      reasons.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "zh-CN"));
+      return { phase, label: captions[phase].failure, total, reasons };
+    });
   }
 
   function getReport(state, report, filter = {}) {
@@ -80,7 +98,8 @@
     const batchIds = [...new Set(rows.map((row) => row.id))];
     const orderIds = [...new Set(rows.map((row) => row.order))];
     const productNames = [...new Set(rows.map((row) => products[row.product]))];
-    return { report, rows, counts, failed, judgment, batchIds, orderIds, productNames };
+    const distribution = failureDistribution(failed, counts);
+    return { report, rows, counts, failed, distribution, judgment, batchIds, orderIds, productNames };
   }
 
   function getRates(counts) {
@@ -92,7 +111,7 @@
     state.eventStep += 1;
     const date = "2026-12-15T10:" + String(Math.floor(state.eventStep / 60)).padStart(2, "0") + ":" + String(state.eventStep % 60).padStart(2, "0");
     for (const {device, phase, status} of changes) {
-      state.events.push({ mac: device.mac, phase, status, date, reason: status === "failure" ? reasonText[phase] : "" });
+      state.events.push({ mac: device.mac, phase, status, date, reason: status === "failure" ? sampleReason(device, phase) : "" });
     }
     for (const report of reports.filter((item) => !item.start)) {
       const view = getReport(state, report);
@@ -101,7 +120,8 @@
         && view.counts[phase].failure * 100 >= view.counts.total * threshold);
       const above = triggeredPhases.length > 0;
       if (above && !state.above.get(report.id)) {
-        state.alerts.push({ id: state.alerts.length + 1, report, counts: view.counts, productNames: view.productNames, triggeredPhases, rates, date, status: "待发送" });
+        state.alerts.push({ id: state.alerts.length + 1, report, counts: view.counts, distribution: view.distribution,
+          productNames: view.productNames, triggeredPhases, rates, date, status: "待发送" });
       }
       state.above.set(report.id, above);
     }

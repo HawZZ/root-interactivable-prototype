@@ -33,6 +33,7 @@
       ["metrics", "终态统计和整体判定", "周期报告使用周期截止时状态；整体报告展示两个阶段的成功、失败与未操作。全部校验成功优先判 PASS。"],
       ["linked", "关联对象", "点击关联编号打开批次或订单整体报告。整体报告查询时重新读取当前状态。"],
       ["download", "下载 XLSX", "演示按当前筛选范围导出「汇总」和「失败明细」，与页面使用同一次取数。工作表布局及筛选继承待验收。"],
+      ["distribution", "失败原因分布", "按阶段统计终态失败的 MAC。占比以该阶段失败台数为分母。双阶段失败在两组中各计一次，缺少原因归入「原因未记录」。"],
       ["failure", "失败明细", "签发失败或校验失败即进入明细。同一 MAC 只占一行，可同时显示两个失败原因。"],
     ],
   };
@@ -101,6 +102,29 @@
       ["校验成功", c.verify.success], ["校验失败", c.verify.failure],
       ...(!view.report.start ? [["未校验", c.verify.none]] : [])];
   }
+  function reasonPanel(distribution) {
+    return `<section class="panel note-host" ${noteHost("distribution")}>${anchor("distribution")}
+      <div class="panel-header"><h3 class="panel-title">失败原因分布</h3><span class="cell-sub">占各阶段失败台数的比例</span></div>
+      <div class="reason-grid">${distribution.map(({ phase, label, total, reasons }) =>
+        `<div class="reason-stage" data-phase="${phase}">
+          <h4>${label} · ${total} 台</h4>
+          ${total ? reasons.map(({ name, count, percent }) => `<div class="reason-row">
+            <span>${escape(name)}</span>
+            <span class="reason-track" aria-hidden="true"><span style="width:${percent}%"></span></span>
+            <span class="numeric">${count} 台</span><span class="numeric">${numberRate(percent)}</span>
+          </div>`).join("") : '<span class="cell-sub">无失败设备</span>'}
+        </div>`).join("")}
+      </div>
+    </section>`;
+  }
+
+  function cardReasons(distribution) {
+    return `<div class="card-reasons"><strong>失败原因分布</strong>${distribution.map(({ label, total, reasons }) => {
+      const items = reasons.map(({ name, count, percent }) => `<div><span>${escape(name)}</span><span>${count} 台（${numberRate(percent)}）</span></div>`);
+      return `<p>${label} · ${total} 台</p>${items.join("")}`;
+    }).join("")}</div>`;
+  }
+
   function failureTable(view) {
     if (!view.failed.length) return '<div class="empty-state">当前范围无失败设备</div>';
     return `<div class="table-wrap" role="region" aria-label="设备失败明细" tabindex="0"><table class="failure-table"><thead><tr>${failureHeaders.map((label) => `<th>${label}</th>`).join("")}</tr></thead>
@@ -136,6 +160,7 @@
           <span>批次</span><div>${reportButtons(view.batchIds) || "—"}</div>
           ${report.start ? `<span>订单</span><div>${reportButtons(view.orderIds) || "—"}</div>` : ""}
         </div></section>` : ""}
+      ${reasonPanel(view.distribution)}
       <section class="panel note-host" ${noteHost("failure")}>${anchor("failure")}
         <div class="panel-header"><h3 class="panel-title">失败明细</h3><span class="cell-sub">${view.failed.length} 台</span></div>
         ${failureTable(view)}
@@ -183,6 +208,7 @@
     return `<article class="feishu-card notification-card"><h3 class="notification-title">${escape(title)}</h3><div class="feishu-card-body">
       <p class="notification-context">关联产品 ${names.length} 个 · ${escape(names.join("、"))}</p>
       <dl class="notification-group">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join("")}</dl>
+      ${cardReasons(periodic ? view.distribution : alert.distribution)}
       <button class="btn text report-link" type="button" data-preview-link data-open-report="${periodic ? view.report.id : alert.report.id}">${periodic ? "查看本次报告" : "查看整体报告"} →</button>
     </div></article>`;
   }
@@ -232,6 +258,13 @@
       ["关联产品", view.productNames.join("、")],
       ["取数依据", view.report.start ? "统计周期终态" : detail.queriedAt],
       ...(!view.report.start ? [["整体判定", view.judgment]] : []), ...metricRows(view)];
+    summary.push([], ["失败原因分布"], ["阶段", "失败原因", "失败台数", "阶段内占比"]);
+    for (const { label, total, reasons } of view.distribution) {
+      if (!total) summary.push([label, "无失败设备", 0, "—"]);
+      for (const { name, count, percent } of reasons) {
+        summary.push([label, name, count, numberRate(percent)]);
+      }
+    }
     window.ReportXlsx.download(`${view.report.type}-${view.report.id}`, summary,
       [failureHeaders, ...view.failed.map(failureCells)]);
     const toast = $("#toast");
