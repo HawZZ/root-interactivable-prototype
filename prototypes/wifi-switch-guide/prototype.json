@@ -2,7 +2,7 @@
   "id": "wifi-switch-guide",
   "path": "/prototypes/wifi-switch-guide/",
   "title": "Wi-Fi 切换引导与配网引导多语言优化",
-  "summary": "两类引导统一由英语定义结构，其余 15 种语言只编辑图文，支持检查缺口、CSV 批量补译与按文件名配图。",
+  "summary": "两类引导由英语定义结构，其他 15 种语言支持全量导入 CSV、批量覆盖共用图和带字图，预检区分新增与覆盖。",
   "productLine": "IoT Admin",
   "businessArea": "AIoT Platform",
   "surface": "web",
@@ -10,7 +10,7 @@
     "web"
   ],
   "seriesId": "wifi-switch-guide",
-  "version": "v0.5",
+  "version": "v0.6",
   "status": "active",
   "tags": [
     "配网引导",
@@ -20,7 +20,7 @@
     "CSV",
     "产品详情"
   ],
-  "updatedAt": "2026-12-15T08:42:58Z",
+  "updatedAt": "2026-12-17T09:28:49Z",
   "lastPublisher": "HawZZ",
   "preview": {
     "mode": "auto"
