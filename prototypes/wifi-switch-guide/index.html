@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>配网引导 · 产品详情 | AIoT Platform</title>
-<style>#reuse[hidden]{display:none!important}
+<style>.overwrite{color:#ad5705;font-weight:600}#reuse[hidden]{display:none!important}
 :root{--blue:#506ff0;--pale:#eef3ff;--ink:#30343c;--gray:#767e8c;--line:#e5e8ee;--bg:#f6f8fb;--green:#49a55e;--red:#d94b47;--gold:#f6c545;--rail:208px;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;color:var(--ink)}
 *{box-sizing:border-box}body,h1,h2,h3,h4,p{margin:0}body{overflow:hidden}button,select,input,textarea{color:inherit;font:inherit}button,select{cursor:pointer}button{border:1px solid #dce0e7;background:white;border-radius:4px;min-height:32px;padding:4px 13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;transition:background .12s,color .12s,border-color .12s}button:hover:not(:disabled){border-color:#a6b6ff;background:var(--pale);color:var(--blue)}button:disabled{opacity:.47;cursor:not-allowed}button:focus-visible,input:focus,select:focus,textarea:focus,[contenteditable]:focus{outline:2px solid #a7b9ff;outline-offset:1px}.primary,.primary:disabled{background:var(--blue);border-color:var(--blue);color:white}.primary:hover:not(:disabled){background:#405ed6;color:white}.plain{background:var(--pale);color:#365de2;border-color:#cdd9fc}.link,.iconbtn{border:0;background:none;color:var(--blue);padding:3px;min-height:22px}.danger{color:var(--red)}.iconbtn{color:var(--gray)}svg{vertical-align:middle;flex-shrink:0}b,strong,h3,h4{font-weight:600}h3{font-size:16px}h4{font-size:14px}.sm,small{font-size:12px}.gray,small{color:var(--gray)}.row,.between,.gap,.bar,.line{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.gap{gap:6px}.line{flex-wrap:wrap}.bar{justify-content:flex-end;flex-wrap:wrap}.fill{flex:1;min-width:0}.wrap{flex-wrap:wrap}.stack{display:grid;gap:12px}.space{height:14px}
 input:not([type=checkbox],[type=radio]),textarea,select{background:white;padding:5px 10px;border:1px solid #d7dce5;border-radius:4px;width:100%;min-width:0;min-height:32px}input[type=radio],input[type=checkbox]{margin:0;accent-color:var(--blue);cursor:pointer}input::placeholder,textarea::placeholder{color:#a2a9b4}textarea{resize:vertical}label{cursor:pointer}*{scrollbar-width:thin;scrollbar-color:#d6dbe6 transparent}
@@ -258,9 +258,9 @@ function templates(src,targets,include){
   if(locked(l)||l===src||shape(plan(l,src))!==shape(base))continue
   let ps=plan(l,src),stamp=['W3','2131228604734078978',mode,src,hash,l,fingerprint(ps)].join(':')
   for(let f of flat(ps)){
-   if(f.kind!=='text'||f.v.trim()||(!f.required&&!include))continue
+   if(f.kind!=='text'||(!f.required&&!include))continue
    let origin=map.find(a=>a.key===f.key)?.v||''
-   let cells=[label(l)+' ('+l+')',f.loc,f.name,(f.required?'必填':'选填')+' ≤'+f.max,safeCell(origin),'',stamp+':'+f.key]
+   let cells=[label(l)+' ('+l+')',f.loc,f.name,(f.required?'必填':'选填')+' ≤'+f.max,safeCell(origin),safeCell(f.v),stamp+':'+f.key]
    out.push({...f,cells,l})
   }
  }
@@ -289,13 +289,13 @@ function explainMismatch(id,b){
  if(!codes.includes(target))return '语言不在 16 种支持范围内。'
  if(!b.ls.includes(target))return '请先选中目标语言，并确认它可以编辑。'
  if(ref!==fingerprint(saved(src)))return '参考文案或结构已改变，请重新导出。'
- return '目标文案或结构已改变、该项已有内容或定位码已修改，请重新导出。'
+ return '目标文案或结构已改变或定位码已修改，请重新导出。'
 }
 function checkCsv(raw){
- let b=batch,issues=[],ok=[],skips=0,rows=[]
+ let b=batch,issues=[],ok=[],skips=0,same=0,rows=[]
  try{rows=parseCsv(raw)}catch(e){issues.push(e.message)}
  if(!issues.length&&JSON.stringify(rows.shift())!==JSON.stringify(csvHeader))issues.push('表头与模板不一致，请使用下载的 UTF-8 CSV。')
- if(issues.length)return {issues,ok,skips}
+ if(issues.length)return {issues,ok,skips,same}
  let index=new Map(templates(b.src,b.ls,true).map(f=>[f.cells[6],f])),seen=new Set()
  rows.forEach((r,i)=>{
   let id=r[6],field=index.get(id),where='记录 '+(i+2)+' · '+r.slice(0,3).map(t=>t.slice(0,60)).join(' / ')+' · '
@@ -304,12 +304,13 @@ function checkCsv(raw){
   else if(!field)issues.push(where+explainMismatch(id,b))
   else if(field.cells.some((v,j)=>j!==5&&v.replace(/\r\n?/g,'\n')!==r[j]))issues.push(where+'仅可修改译文列')
   else if(!r[5].trim())skips++
+  else if(r[5]===field.cells[5].replace(/\r\n?/g,'\n'))same++
   else if(len(r[5])>field.max)issues.push(where+'译文 '+len(r[5])+' 字，最多 '+field.max+' 字')
   else ok.push({...field,translation:r[5]})
   seen.add(id)
  })
  if(!rows.length)issues.push('文件只有表头，请先填写译文。')
- return {issues,ok,skips}
+ return {issues,ok,skips,same}
 }
 const bTabs={gaps:'检查缺口',csv:'CSV 批量导入',images:'批量配图'}
 function batchBtns(){
@@ -317,15 +318,15 @@ function batchBtns(){
  return `<div class="btools between wrap"><div class="gap"><b>多语言配置</b><span class="gray sm" id="gapCount">${load?'加载异常':!src?'请先完成并保存英语':ls.length?ls.length+' 种语言待处理':'全部已补齐'}</span></div><div class="bar">${Object.keys(bTabs).filter(t=>!readonly()||t==='gaps').map(t=>btn(bTabs[t],'bulk:'+t,t==='csv'?'plain':'',!!load||busy||t!=='gaps'&&!src)).join('')}</div></div>`
 }
 function startBatch(tab){
- let src=sourceList()[0]||'',ls=codes.filter(l=>l!==src&&!locked(l)&&gaps(l,src).length)
- if(batch?.mode===mode&&batch.src===src&&batch.ls.length)ls=batch.ls.filter(l=>!locked(l)&&l!==src)
- batch={mode,tab,src,ls,type:'todo',expanded:'',optional:false,slot:'',from:'ref',file:'',filename:'',applied:0}
+ let src=sourceList()[0]||'',ls=codes.filter(l=>l!=='en'&&!locked(l))
+
+ batch={mode,tab,src,ls,type:'todo',expanded:'',optional:true,includeSub:true,slot:'',from:'ref',file:'',filename:'',applied:0}
  if(src&&tab==='images')batch.slot=nextImage()
  openModal('batch')
 }
 function batchLangs(){
  let b=batch,targets=codes.filter(l=>l!==b.src&&!locked(l))
- return `<div class="targetBox"><div class="between wrap"><b>目标语言 · 已选 ${b.ls.length} 种</b><div class="gap">${btn('选中有缺口的语言','bx:todo','link sm')}${btn('全选','bx:all','link sm')}${btn('清空','bx:none','link sm')}</div></div><div class="choices">${codes.map(l=>`<label class="${!targets.includes(l)?'dim':''}" title="${l===b.src?'参考语言':locked(l)?'请先完成核对':l}"><input type="checkbox" data-b-lang="${l}" ${b.ls.includes(l)?'checked':''} ${targets.includes(l)?'':'disabled'}> ${names[l]}${l===b.src?'（源）':locked(l)?' · 锁定':''}</label>`).join('')}</div></div>`
+ return `<div class="targetBox"><div class="between wrap"><b>目标语言 · 已选 ${b.ls.length} 种</b><div class="gap">${btn('仅选有缺口的语言','bx:todo','link sm')}${btn('全选','bx:all','link sm')}${btn('清空','bx:none','link sm')}</div></div><div class="choices">${codes.map(l=>`<label class="${!targets.includes(l)?'dim':''}" title="${l===b.src?'结构来源':locked(l)?'请先完成核对':l}"><input type="checkbox" data-b-lang="${l}" ${b.ls.includes(l)?'checked':''} ${targets.includes(l)?'':'disabled'}> ${names[l]}${l===b.src?'（源）':locked(l)?' · 锁定':''}</label>`).join('')}</div></div>`
 }
 function batchGaps(){
  let b=batch,all=codes.map(l=>[l,gaps(l,b.src)]),count=all.filter(a=>a[1].length).length,
@@ -341,13 +342,13 @@ function batchGaps(){
 }
 function csvPanel(){
  const b=batch,rows=templates(b.src,b.ls,b.optional),c=b.check
- const preview=c&&!c.issues.length?c.ok:rows
- return `<div class="csvactions"><div><div class="gap"><b>1　导出缺失文案</b><small>${rows.length} 行</small></div><label><input type="checkbox" id="bOptional" ${b.optional?'checked':''}> 包含空白选填项</label>${btn('下载 CSV 模板','bx:download','plain',!rows.length)}</div><div><b>2　填写「译文」列</b><p class="gray sm">其他列保持原样。空白跳过，允许删行和调整行序。纯文本导入，保留换行。图片请用「批量配图」。</p></div><div><b>3　上传并预检</b><p class="sm gray">UTF-8 编码，不会直接保存</p>${btn('选择 CSV 文件','bx:file','plain',!b.ls.length)}<input hidden type="file" id="bCSV" accept=".csv,text/csv"></div></div>
+ const preview=c&&!c.issues.length?c.ok:rows,over=preview.filter(f=>f.v.trim()).length
+ return `<div class="csvactions"><div><div class="gap"><b>1　导出全部文案</b><small>${rows.length} 行</small></div><label><input type="checkbox" id="bOptional" ${b.optional?'checked':''}> 包含选填文案</label>${btn('下载 CSV 模板','bx:download','plain',!rows.length)}</div><div><b>2　填写「译文」列</b><p class="gray sm">译文已带出当前内容。改写后覆盖原文案，空白或删行保留原值。其余列请勿修改。</p></div><div><b>3　上传并预检</b><p class="sm gray">UTF-8 编码，不会直接保存</p>${btn('选择 CSV 文件','bx:file','plain',!b.ls.length)}<input hidden type="file" id="bCSV" accept=".csv,text/csv"></div></div>
  ${b.csvName?`<div class="sm gray fileName">${esc(b.csvName)}</div>`:''}
  ${b.reading?'<div class="msg">正在读取文件…</div>':''}
  ${c?.issues.length?`<div class="msg bad"><b>预检未通过 · ${c.issues.length} 项错误，本次没有写入</b>${c.issues.map(z=>'<div>'+esc(z)+'</div>').join('')}</div>`:
- `<div class="between wrap"><b>${c?'预检通过 · 可填入 '+c.ok.length+' 条，跳过 '+c.skips+' 条空白':'模板预览'}</b><small>${c?'下一步仅选中有译文的语言':'仅导出空位，修改文案或结构后需重新导出'}</small></div>
- ${!preview.length?'<div class="msg">没有可填入的行，请调整目标语言、检查译文列或勾选选填项。</div>':`<div class="csvtable"><table><thead><tr><th>语言</th><th>位置 / 字段</th><th>参考原文</th><th>译文</th></tr></thead><tbody>${preview.map(f=>`<tr><td>${names[f.l]}</td><td>${f.loc} · ${f.name}<br><small>${f.cells[3]}</small></td><td>${esc(f.cells[4])||'—'}</td><td dir="auto">${esc(f.translation)||'<small>待填写</small>'}</td></tr>`).join('')}</tbody></table></div>`}`}`
+ `<div class="between wrap"><b>${c?'预检通过 · 新增 '+(c.ok.length-over)+' 条，覆盖 '+over+' 条，保留 '+(c.skips+c.same)+' 条':'全量模板预览'}</b><small>${c?'覆盖主文案时以导入的纯文本替换':'含已配置文案，结构或文字变化后请重新导出'}</small></div>
+ ${!preview.length?'<div class="msg">没有待更新的文案。请检查所选语言和译文列。</div>':`<div class="csvtable"><table><thead><tr><th>语言</th><th>位置 / 字段</th><th>英语原文</th><th>当前译文</th>${c?'<th>导入后</th>':''}</tr></thead><tbody>${preview.map(f=>`<tr><td>${names[f.l]}</td><td>${f.loc} · ${f.name}<br><small>${f.cells[3]}</small></td><td>${esc(f.cells[4])||'—'}</td><td dir="auto">${esc(f.v)||'—'}</td>${c?'<td dir="auto"><b class="'+(f.v.trim()?'overwrite':'mxGood')+'">'+(f.v.trim()?'覆盖':'新增')+'</b> '+esc(f.translation)+'</td>':''}</tr>`).join('')}</tbody></table></div>`}`}`
 }
 function slots(){
  let b=batch,m=new Map()
@@ -359,10 +360,12 @@ function imgInfo(){
  let available=[],filled=[],absent=[]
  for(let l of b.ls){
  let f=flat(plan(l,b.src)).find(f=>f.key===b.slot)
- if(!f)absent.push(l);else if(f.v)filled.push(l);else available.push(l)
+ if(!f)absent.push(l);else{available.push(l);if(f.v)filled.push(l)}
  }
  let ref=flat(saved(b.src)).find(f=>f.key===b.slot)?.v
- return {locations,ref,available,filled,absent,src:b.from==='ref'?ref:b.file}
+ let src=b.from==='ref'?ref:b.file
+ let stamp=JSON.stringify([mode,b.slot,src,b.ls.map(l=>[l,locked(l),flat(plan(l,b.src)).find(f=>f.key===b.slot)?.v])])
+ return {locations,ref,available,filled,absent,src,stamp}
 }
 
 const picProduct='2131228604734078978'
@@ -383,7 +386,7 @@ function imagePlan(){
  let rows=(b.files||[]).map(({name,error,src},i)=>{
   let stem=name.replace(/\.[^.]+$/,'').toLowerCase(),parts=/^[\x00-\x7f]+$/.test(name)&&stem.match(/^([a-z\d-]+)_([a-z\d-]+)_p([1-9]\d*)(?:_e([1-9]\d*)_s([1-9]\d*))?(?:_(\d+))?$/)
   let slot=keys.get(stem),l=parts&&codes.find(code=>code.toLowerCase()===parts[2])
-  let reason=error||(!parts?'名称格式不符':!parts[6]?'缺少产品 ID':parts[6]!==picProduct?'产品 ID 不匹配':parts[1]!==picScope()?'引导范围不符':!l?'语言代码无效':!b.ls.includes(l)?'未选此语言':locked(l)?'语言待核对':!slot?'没有此图片位置':slot.v?'已有图片，跳过':'')
+  let reason=error||(!parts?'名称格式不符':!parts[6]?'缺少产品 ID':parts[6]!==picProduct?'产品 ID 不匹配':parts[1]!==picScope()?'引导范围不符':!l?'语言代码无效':!b.ls.includes(l)?'未选此语言':locked(l)?'语言待核对':!slot?'没有此图片位置':'')
   return {name,i,slot,l,src,reason,stem}
  })
  let used=new Map()
@@ -391,8 +394,8 @@ function imagePlan(){
  for(let r of rows)if(!r.reason&&used.get(r.stem)>1)r.reason='位置冲突，请移除多余图片'
  let ok=rows.filter(r=>!r.reason),skip=rows.length-ok.length,empty=slots.filter(s=>!s.v)
  let missing=empty.filter(s=>s.required&&used.get(s.stem.toLowerCase())!==1)
- let list=empty.filter(s=>s.required||b.includeSub)
- let stamp=JSON.stringify([mode,b.src,fingerprint(source),b.ls.map(l=>[l,fingerprint(plan(l,b.src)),locked(l)]),slots.map(s=>[s.stem,!!s.v]),rows.map(r=>[r.name,r.reason])])
+ let list=slots.filter(s=>s.required||b.includeSub)
+ let stamp=JSON.stringify([mode,b.src,fingerprint(source),b.ls.map(l=>[l,fingerprint(plan(l,b.src)),locked(l)]),slots.map(s=>[s.stem,s.v]),rows.map(r=>[r.name,r.reason])])
  return {rows,ok,skip,missing,list,stamp}
 }
 async function readPicture(f){
@@ -412,7 +415,7 @@ async function readPicture(f){
  }catch(e){return {name,error:e.message?.match(/[\u4e00-\u9fa5]/)?e.message:'无法读取图片'}}
 }
 function resetMatch(b){
- b.files=[];b.matchStamp='';b.zoom=null;b.onlyBad=false;b.includeSub=false
+ b.files=[];b.matchStamp='';b.zoom=null;b.onlyBad=false;b.includeSub=true
 }
 async function addPictures(files){
  let b=batch
@@ -429,7 +432,7 @@ async function addPictures(files){
 }
 function imageDemo(l,page){
  let c=document.createElement('canvas');c.width=800;c.height=600
- let g=c.getContext('2d'),accent=({vi:'#17668e',id:'#266a5b',th:'#6449b0'})[l]
+ let g=c.getContext('2d'),accent=({fr:'#3651a0',vi:'#17668e',id:'#266a5b',th:'#6449b0'})[l]
  g.fillStyle='#f0f5ff';g.fillRect(0,0,800,600)
  g.fillStyle=accent;g.font='600 28px sans-serif';g.fillText(l.toUpperCase()+'    /    0'+(page+1),46,68)
  g.strokeStyle=accent;g.lineWidth=20;g.lineCap='round'
@@ -447,11 +450,12 @@ function imageDemo(l,page){
 function matchAct(v,j){
  let b=batch
  if(modal!=='batch'||readonly()||busy||b.tab!=='images'||load||!b.src)return
+ if(v==='demo'&&locked('fr'))return toast('请先核对法语',true)
  if(v==='shared'||v==='named'||v==='demo'){
   if(v!=='demo'&&!!b.named===(v==='named'))return
   clearBatchPreview();resetMatch(b);b.named=v!=='shared';b.from='ref';b.file=b.filename=''
   if(v==='demo'){
-   b.src = 'en';b.ls=Object.keys(sampleTexts)
+   b.src = 'en';b.ls=['fr','vi','id']
    for(let l of b.ls)for(let p of (single()?[0]:[0,1]))b.files.push({name:picStem(l,p+'.img')+'.png',src:imageDemo(l,p)})
    b.feedback='演示图片已载入，请核对图片文字与各语言位置。'
   }
@@ -460,8 +464,8 @@ function matchAct(v,j){
  if(!b.named)return
  if(v==='pick')return $('mxPick').click()
  if(v==='download'){
-  let rows=imagePlan().list.map(s=>['BW04OK / '+picProduct,scope()+' / '+variant(),names[s.l],s.l,s.pos,s.required?'必填':'选填',s.stem+'.png'])
-  downloadCsv(asCsv([['产品','引导范围','语言','语言代码','图片位置','要求','建议文件名'],...rows]),'BW04OK-'+picScope()+'-图片命名清单');return
+  let rows=imagePlan().list.map(s=>['BW04OK / '+picProduct,scope()+' / '+variant(),names[s.l],s.l,s.pos,s.required?'必填':'选填',s.v?'覆盖':'新增',s.stem+'.png'])
+  downloadCsv(asCsv([['产品','引导范围','语言','语言代码','图片位置','要求','导入操作','建议文件名'],...rows]),'BW04OK-'+picScope()+'-图片命名清单');return
  }
  if(v==='zoom')b.zoom=+j
  if(v==='closeZoom')b.zoom=null
@@ -500,25 +504,25 @@ function picMode(){
 }
 function namedPanel(m){
  let b=batch,{rows,ok,skip,missing,list}=m,src=picScope(),zoom=rows[b.zoom],sample=src+'_'+(b.ls[0]||'vi')+'_p1_'+picProduct+'.png'
- let noFiles=!rows.length
+ let noFiles=!rows.length,over=ok.filter(r=>r.slot.v).length
  let lines=rows.filter(r=>!b.onlyBad||r.reason).map(r=>`<div class="mxRow">
  ${r.src?btn('<img alt="放大查看" src="'+r.src+'">','mx:zoom:'+r.i,'mxThumb'):'<span class="mxThumb gray">无预览</span>'}
  <div class="mxName"><b dir="auto">${esc(r.name)}</b><small>${r.l?names[r.l]:'—'}${r.slot?'　'+r.slot.pos:''}</small></div>
- <span class="${r.reason?'error':'mxGood'}">${r.reason||'可填入'}</span>
+ <span class="${r.reason?'error':r.slot.v?'overwrite':'mxGood'}">${r.reason||(r.slot.v?'覆盖':'新增')}</span>
  ${btn('移除','mx:remove:'+r.i,'link sm',b.reading)}</div>`).join('')
  return `<div class="mxSetup">
  <div class="between wrap"><b>1　按清单准备图片</b><div class="line">${single()?'':'<label><input type="checkbox" id="mxSub" '+(b.includeSub?'checked':'')+'> 含选填子图</label>'}${btn('下载命名清单（'+list.length+'）','mx:download','plain',!list.length)}</div></div>
  <p class="sm">主图 <code>${sample}</code>${single()?'　单页面仅有一张共用主图':('　子图 <code>'+src+'_'+(b.ls[0]||'vi')+'_p1_e1_s1_'+picProduct+'.jpg</code>')}</p>
- <p class="sm gray">文件名末尾为产品 ID，清单已自动填写。页面或步骤调整后，请重新下载并核对。</p><details class="mxRule"><summary>查看命名规则和空位</summary>
+ <p class="sm gray">文件名末尾为产品 ID，清单已自动填写。页面或步骤调整后，请重新下载并核对。</p><details class="mxRule"><summary>查看命名规则和全部图位</summary>
  <p>当前前缀为 ${src}，接语言代码和页码，以 _ 分隔。p 为页面${single()?'，固定为 p1':'，e 为入口，s 为子步骤'}。编号从 1 开始，不补零。不同产品请分文件夹交付。文件名不区分大小写，简体和繁体分别使用 zh-Hans 和 zh-Hant。</p>
- ${list.map(s=>'<div>'+names[s.l]+' · '+s.pos+'　<code>'+s.stem+'.png</code></div>').join('')||'所选位置暂无空位'}</details>
+ ${list.map(s=>'<div>'+names[s.l]+' · '+s.pos+'　<code>'+s.stem+'.png</code></div>').join('')||'请先选择目标语言'}</details>
  </div>
  <div class="mxPick between wrap"><div><b>2　选择本地图片</b><small>PNG / JPG / JPEG / GIF，每张 ≤ 3 MB，可多选</small></div><div class="gap">${rows.length?btn('清空图片','mx:clear','link sm',b.reading):''}${btn(ic('plus',14)+(b.reading?'读取中…':noFiles?'批量选择图片':'追加图片'),'mx:pick','primary',!b.ls.length||b.reading)}<input type="file" id="mxPick" hidden multiple accept=".png,.jpg,.jpeg,.gif"></div></div>
- <div class="mxSummary between wrap"><div class="line"><b>${rows.length} 张图片</b><span class="mxGood">可填入 ${ok.length}</span><span class="${skip?'error':'gray'}">跳过 ${skip}</span></div>${skip?btn(b.onlyBad?'显示全部':'只看异常','mx:filter','link sm'):''}</div>
+ <div class="mxSummary between wrap"><div class="line"><b>${rows.length} 张图片</b><span class="mxGood">新增 ${ok.length-over}</span><span class="overwrite">覆盖 ${over}</span><span class="${skip?'error':'gray'}">跳过 ${skip}</span></div>${skip?btn(b.onlyBad?'显示全部':'只看异常','mx:filter','link sm'):''}</div>
  ${missing.length?`<details class="mxMissing"><summary>预计仍缺 ${missing.length} 张必填图，展开查看文件名</summary>${missing.map(s=>'<div>'+names[s.l]+' · '+s.pos+'　<code>'+s.stem+'.png</code></div>').join('')}</details>`:'<p class="mxGood sm">所选语言无需补充必填图</p>'}
  ${noFiles?'':`<div class="mxRows">${lines}</div><p class="sm gray">点击缩略图放大。文件名无法验证图片文字或页面是否重排，请对照 BW04OK 当前步骤核对。切换模式或关闭会清空未应用的图片。</p>`}
  ${b.imageError?'<div class="msg bad">'+esc(b.imageError)+'</div>':''}
- ${rows.length?`<label class="picConfirm"><input type="checkbox" id="mxAck" ${b.matchStamp===m.stamp?'checked':''} ${!ok.length||b.reading?'disabled':''}>已核对 BW04OK、图中文字和步骤，仅填入 ${ok.length} 张匹配图，跳过 ${skip} 张</label>`:''}
+ ${rows.length?`<label class="picConfirm"><input type="checkbox" id="mxAck" ${b.matchStamp===m.stamp?'checked':''} ${!ok.length||b.reading?'disabled':''}>已核对 BW04OK、图中文字和步骤，新增 ${ok.length-over} 张，覆盖 ${over} 张，跳过 ${skip} 张</label>`:''}
  ${zoom?`<div class="mxZoom" role="dialog" aria-label="放大核对图片"><div class="between"><b>${esc(zoom.name)}　${zoom.l?names[zoom.l]:''} ${zoom.slot?.pos||''}</b><div class="line">${btn('上一张','mx:zoom:'+rows.slice(0,zoom.i).filter(r=>r.src).at(-1)?.i,'',!rows.slice(0,zoom.i).some(r=>r.src))}${btn('下一张','mx:zoom:'+rows.find(r=>r.i>zoom.i&&r.src)?.i,'',!rows.some(r=>r.i>zoom.i&&r.src))}${closeBtn('mx:closeZoom')}</div></div><img src="${zoom.src}" alt="图片大图"></div>`:''}`
 }
 
@@ -526,37 +530,38 @@ function imgPanel(){
  let b=batch,{locations,ref,available,filled,absent,src}=imgInfo()
  let group=ls=>ls.map(l=>names[l]).join('、')||'无'
  return `<div class="picGrid"><div><b>图片位置</b><select id="bSlot" aria-label="图片位置">${options([...locations.keys()],b.slot,k=>locations.get(k))}</select><div class="line">${btn('复用参考图','bx:ref',b.from==='ref'?'plain':'',!ref)}${btn('选择本地图片','bx:local',b.from==='local'?'plain':'')}<input hidden type="file" id="bImg" accept="image/png,image/jpeg,image/gif"></div><p class="sm gray">PNG、JPG、JPEG、GIF，单张不超过 3 MB。不同语言的带字图可切换到「按文件名匹配」。</p>
- <p>将填入 <b>${available.length}</b> 处　${group(available)}</p><p class="sm gray">已有图片，跳过　${group(filled)}<br>无此位置，跳过　${group(absent)}</p></div>
+ <p class="mxGood">新增 ${available.length-filled.length} 处　${group(available.filter(l=>!filled.includes(l)))}</p><p class="overwrite">覆盖 ${filled.length} 处　${group(filled)}</p>${absent.length?'<p class="sm gray">无此位置，跳过　'+group(absent)+'</p>':''}</div>
  <div class="sample">${src?art(src):'<p>请选择一张本地图片</p>'}<small>${b.from==='ref'?names[b.src]+'参考图':esc(b.filename)}</small></div></div>
  ${b.imageError?'<div class="msg bad">'+esc(b.imageError)+'</div>':''}
- <label class="picConfirm"><input id="bConfirm" type="checkbox" ${b.verified?'checked':''} ${!src||!available.length||b.reading?'disabled':''}> 已核对图片和所在步骤，适用于上述 ${available.length} 种语言</label>
- <p class="sm gray">只填当前图片位置的空位。按英语结构匹配，已有文案不变。仅配图不影响文字模板，修改文字或步骤后请重新导出。</p>`
+ <label class="picConfirm"><input id="bConfirm" type="checkbox" ${b.verified?'checked':''} ${!src||!available.length||b.reading?'disabled':''}> 已核对目标语言和步骤，确认新增 ${available.length-filled.length} 处、覆盖 ${filled.length} 处</label>
+ <p class="sm gray">所选语言的同一图位将统一更新。其他图位与文案保持不变。仅配图不影响文字模板，修改文字或步骤后请重新导出。</p>`
 }
 function drawBatch(keep=false){
  let b=batch,a=b.tab,srcs=sourceList(),y=keep?Q('.bbody')?.scrollTop||0:0,blocked=!b.src||readonly(),images=a==='images',csv=a==='csv'
  let remaining=dirty.flatMap(l=>gaps(l,b.src)),summary=a==='gaps'&&b.type==='edits'?(remaining.length?'本次修改还需处理 '+remaining.length+' 项':'本次修改已补齐，可返回编辑并保存'):'全部 16 种语言'
  let m=images&&b.named&&!blocked?imagePlan():null
  let main=a==='gaps'?batchGaps():blocked?'<div class="empty">请先完成并保存英语引导，再批量配置。</div>':batchLangs()+(csv?csvPanel():picMode()+(m?namedPanel(m):imgPanel()))
- let foot=a==='gaps'?(readonly()?'':btn('批量补译','bt:csv','plain',blocked)+btn('批量配图','bt:images','plain',blocked)):
- csv?btn('确认填入编辑区','bx:applyCsv','primary',!b.check?.ok?.length||b.check.issues.length||b.reading):m?btn('填入 '+m.ok.length+' 张图片','mx:apply','primary',!m.ok.length||b.matchStamp!==m.stamp||b.reading):btn('应用到 '+(blocked?0:imgInfo().available.length)+' 个空位','bx:applyImg','primary',!b.verified||blocked||b.reading)
+ let foot=a==='gaps'?(readonly()?'':btn('批量导入文案','bt:csv','plain',blocked)+btn('批量配图','bt:images','plain',blocked)):
+ csv?btn(b.check?.ok?.some(f=>f.v.trim())?'确认覆盖并填入编辑区':'确认填入编辑区','bx:applyCsv','primary',!b.check?.ok?.length||b.check.issues.length||b.reading):m?btn('填入 '+m.ok.length+' 张图片','mx:apply','primary',!m.ok.length||b.matchStamp!==m.stamp||b.reading):btn('应用到 '+(blocked?0:imgInfo().available.length)+' 个位置','bx:applyImg','primary',!b.verified||blocked||b.reading)
  $('dialog').innerHTML=`<div class="modalwrap"><section class="modal batch" role="dialog" aria-modal="true" aria-label="多语言配置">
  <div class="modalhead between" data-note="1"><div class="line">${pin(1)}<h3>多语言配置</h3><span class="gray sm">BW04OK　/　${scope()}　/　${variant()}</span></div>${closeBtn('dismiss')}</div>
  <div class="btop"><div class="between wrap"><div class="scenes">${Object.keys(bTabs).filter(k=>!readonly()||k==='gaps').map(k=>btn(bTabs[k],'bt:'+k,k===a?'sel':'',k!=='gaps'&&!b.src)).join('')}</div>
  <div class="gap sm"><span class="gray">结构来源</span><b>英语（en）</b><span class="tag">${b.src?'固定':'待保存'}</span></div></div></div>
- <div class="bbody" data-note="2"><div class="between wrap bscope"><div class="gap">${pin(2)}<b>${a==='gaps'?summary:images?'批量配图':'批量补译文字'}</b></div><small>已保存 ${done()}/16　·　未保存 ${dirty.length} 种</small></div>
+ <div class="bbody" data-note="2"><div class="between wrap bscope"><div class="gap">${pin(2)}<b>${a==='gaps'?summary:images?'批量配图':'批量更新文案'}</b></div><small>已保存 ${done()}/16　·　未保存 ${dirty.length} 种</small></div>
  ${b.feedback?`<div class="msg">${esc(b.feedback)}</div>`:''}${main}</div>
- <div class="bar" data-note="3">${pin(3)}<span class="fill sm gray">${b.applied?'已填入编辑区，尚未保存':readonly()?'仅查看':'仅补空位，不覆盖已有内容'}</span>${btn(edit?'返回编辑':'关闭','dismiss')}${foot}</div></section></div>`
+ <div class="bar" data-note="3">${pin(3)}<span class="fill sm gray">${b.applied?'已填入编辑区，尚未保存':readonly()?'仅查看':'仅更新已提供的内容，确认后仍需保存'}</span>${btn(edit?'返回编辑':'关闭','dismiss')}${foot}</div></section></div>`
  Q('.bbody').scrollTop=y
 }
 
 
 const sampleTexts={
+ fr:['Branchez votre appareil.','Restez près de l’appareil et activez le Bluetooth.','Gardez votre appareil allumé.','Connectez le téléphone au nouveau réseau Wi-Fi.',...captions.fr.slice(4,7)],
  vi:['Kết nối thiết bị với nguồn điện.','Đưa điện thoại đến gần thiết bị và bật Bluetooth.','Giữ thiết bị ở trạng thái bật.','Kết nối điện thoại với mạng Wi-Fi mới.','Đèn báo Wi-Fi ở đâu?','Đèn báo Wi-Fi','Tìm biểu tượng Wi-Fi trên bảng điều khiển.'],
  id:['Hubungkan perangkat ke sumber listrik.','Dekatkan ponsel ke perangkat dan aktifkan Bluetooth.','Biarkan perangkat tetap menyala.','Hubungkan ponsel ke jaringan Wi-Fi baru.','Di mana letak indikator Wi-Fi?','Indikator Wi-Fi','Cari simbol Wi-Fi di panel kontrol.'],
  th:['เชื่อมต่ออุปกรณ์กับแหล่งจ่ายไฟ','นำโทรศัพท์เข้าใกล้อุปกรณ์แล้วเปิดบลูทูธ','เปิดอุปกรณ์ทิ้งไว้','เชื่อมต่อโทรศัพท์กับเครือข่าย Wi-Fi ใหม่','ไฟแสดงสถานะ Wi-Fi อยู่ที่ไหน','ไฟแสดงสถานะ Wi-Fi','มองหาสัญลักษณ์ Wi-Fi บนแผงควบคุม']
 }
 function sampleCsv(){
- let rows=templates('en',Object.keys(sampleTexts),false)
+ let rows=templates('en',['fr','vi','id'],true)
  return asCsv([csvHeader,...rows.map(f=>f.cells.map((c,i)=>i===5?sampleTexts[f.l][captions.en.indexOf(f.cells[4])]||'':c))])
 }
 function downloadCsv(raw,name){
@@ -576,7 +581,7 @@ function nextImage(){
 }
 function applyBatch(changes,message){
  let b=batch
- if(!changes.length||!sourceList().includes(b.src)||changes.some(f=>f.l==='en'||shape(plan(f.l,b.src))!==shape(saved('en'))||locked(f.l)||!b.ls.includes(f.l)||!flat(plan(f.l,b.src)).some(x=>x.key===f.key&&!x.v.trim())))return toast('数据发生变化，请重新检查',true)
+ if(b.mode!==mode||!changes.length||!sourceList().includes(b.src)||changes.some(f=>f.l==='en'||shape(plan(f.l,b.src))!==shape(saved('en'))||locked(f.l)||!b.ls.includes(f.l)||!flat(plan(f.l,b.src)).some(x=>x.key===f.key)))return toast('数据发生变化，请重新检查',true)
  dismiss()
  if(!edit)startEdit()
  let staged={}
@@ -588,7 +593,7 @@ function applyBatch(changes,message){
  lang=changes[0].l;fresh();at=active[lang]=0;drawpos[lang]=0
  clearBatchPreview();b.applied+=changes.length;b.feedback=message+'，尚未保存。'
  if(b.tab==='csv'){b.ls=codes.filter(l=>!!staged[l]);b.feedback+=' 已选中本次导入的 '+b.ls.length+' 种语言。'}
- b.slot=nextImage();b.from='ref';b.file=b.filename=''
+ b.slot=nextImage();b.from='ref';b.file=b.filename='';resetMatch(b);b.named=false
  b.tab=b.slot?'images':'gaps';b.type=b.slot?'todo':'edits';b.expanded=''
  render(true);openModal('batch')
 }
@@ -619,7 +624,8 @@ function bulkAction(a,v,j){
  }else if(v==='download'){
   downloadCsv(asCsv([csvHeader,...templates(b.src,b.ls,b.optional).map(f=>f.cells)]),'BW04OK-'+scope()+'-'+variant()+'-'+b.src);return
  }else if(v==='demo'){
-  clearBatchPreview();b.src = 'en';b.ls=Object.keys(sampleTexts);b.raw=sampleCsv();b.check=checkCsv(b.raw);b.csvName='模拟回传 · 越南语、印尼语、泰语.csv';b.optional=false
+  if(locked('fr'))return toast('请先核对法语',true)
+  clearBatchPreview();b.src = 'en';b.ls=['fr','vi','id'];b.raw=sampleCsv();b.check=checkCsv(b.raw);b.csvName='批量更新 · 法语、越南语、印尼语.csv';b.optional=true
  }else if(v==='file'){return $('bCSV').click()}
  else if(v==='local'){return $('bImg').click()}
  else if(v==='ref'){clearBatchPreview();b.from='ref'}
@@ -628,8 +634,9 @@ function bulkAction(a,v,j){
   b.check=checkCsv(b.raw)
   if(!b.check.issues.length&&b.check.ok.length)return applyBatch(b.check.ok,'已填入 '+b.check.ok.length+' 条译文')
  }else if(v==='applyImg'){
-  let {src,available}=imgInfo()
+  let {src,available,stamp}=imgInfo()
   if(!b.verified||!src||!available.length||b.reading)return
+  if(b.verified!==stamp){b.verified=false;b.imageError='图片或目标已变化，请重新核对。';drawBatch(true);return}
   if(failure==='upload'){takeFail();b.verified=false;b.imageError='图片上传失败，尚未写入。请核对后重试。'}
   else return applyBatch(available.map(l=>({l,key:b.slot,translation:src})),'已为 '+available.length+' 种语言填入同一位置的图片')
  }
@@ -642,7 +649,7 @@ document.addEventListener('change',async e=>{
  else if(l){clearBatchPreview();b.ls=el.checked?[...b.ls,l]:b.ls.filter(x=>x!==l)}
  else if(id==='bSlot'){clearBatchPreview();b.slot=el.value;b.from='ref';b.file=b.filename=''}
  else if(id==='bOptional'){clearBatchPreview();b.optional=el.checked}
- else if(id==='bConfirm'){b.verified=el.checked;b.imageError=''}
+ else if(id==='bConfirm'){b.verified=el.checked?imgInfo().stamp:'';b.imageError=''}
  else{
   let f=el.files[0];if(!f)return
   clearBatchPreview();let token=b.token={};b.reading=true
@@ -715,11 +722,11 @@ const modalNotes={
  reset:['重置演示','仅用于评审。','数据范围','重置本地示例和未提交修改。','不写入开发或生产环境。']
 }
 function notes(){
- if(modal==='batch')modalNotes.batch=[bTabs[batch.tab],'只处理本产品、当前场景及配网形态。固定使用已保存的英语结构与原文。',bTabs[batch.tab],{gaps:'先按文案、图片或待核对筛选，再展开定位到具体字段。所有语言按英语结构检查。',csv:'下载一份表交给译者。只填译文，可删行。按定位码匹配，超限、重复、跨场景、过期整表拦截。已有非空内容请在编辑器修正。',images:batch.named?'清单供设计师命名。一次选入不同语言和页面的图片，重名时移除多余项，改名后可追加。手动核对缩略图和页序，确认仅填有效空位。':'同一张图可给多个语言的同一位置使用。每种语言有独立带字图时，切到「按文件名匹配」。'}[batch.tab],'批量操作只填入编辑区。关闭后核对并保存，未修改的缺口不阻塞提交。']
+ if(modal==='batch')modalNotes.batch=[bTabs[batch.tab],'只处理本产品、当前场景及配网形态。固定使用已保存的英语结构与原文。',bTabs[batch.tab],{gaps:'先按文案、图片或待核对筛选，再展开定位到具体字段。所有语言按英语结构检查。',csv:'下载一份表交给译者。默认全选可编辑语言，导出全部文案。仅改译文，可删行。按定位码匹配，超限、重复、跨场景、过期整表拦截。覆盖已填写的译文，空白和未提供的行保留原值。',images:batch.named?'清单供设计师命名。一次选入不同语言和页面的图片，重名时移除多余项，改名后可追加。手动核对缩略图和页序，确认后统一新增或覆盖匹配的图片。':'同一张图可批量覆盖多个语言的同一位置。每种语言有独立带字图时，切到「按文件名匹配」。'}[batch.tab],'批量操作只填入编辑区。关闭后核对并保存，未修改的缺口不阻塞提交。']
  let a=modalNotes[modal],list=a?[[a[0],'对话框',a[1]],[a[2],'对话框 › 内容',a[3]],['操作结果','对话框 › 操作',a[4]]]:edit?editNotes():baseNotes()
  if(load&&!modal&&!edit)list=list.slice(0,2)
  $('doc').innerHTML=list.map(([n,path,x,y],i)=>`<button class="note ${activeNote===i+1?'on':''}" data-act="note:${i+1}"><div class="row"><span class="num">${i+1}</span><b>${n}</b></div><div class="where">关联位置　${path}</div><p><b>功能提示　</b>${x.replace('${LANG}',label(lang)+' · '+state(lang))}</p>${y?'<p><b>状态与例外　</b>'+y+'</p>':''}</button>`).join('')+`<div class="sm" style="padding:4px 5px 16px;line-height:1.8"><b>原型备注</b><br>开发站 BW04OK · 产品详情 step=4。保留导航、开发步骤与配网设置，新增场景切换和统一语言区。原 960 px 抽屉扩宽以容纳语言列表。<br>样例图、文案、语言状态和结果均为模拟，不代表该型号实际操作。仅演示本页，其他管理菜单为环境参照。刷新恢复示例，不连接设备或服务器。未验证 JSON 播放，示例未开放该格式。</div>`
- $('head').innerHTML=`<div class="between"><h3>原型批注</h3>${btn('收起 '+ic('next',13),'toggle','link sm')}</div><small>${a?a[0]:scope()+' · '+(edit?'编辑引导':'配置详情')}　/　${names[lang]}</small>${!modal&&!load&&!readonly()&&!dirty.length&&['vi','id','th'].every(l=>!saved(l))?'<div class="quickLinks">'+(sourceList().includes('en')?btn('演示按文件名匹配图片','mxStart','wide quick')+btn('演示 CSV 批导与配图','demoStart','wide quick'):'')+btn('直接试填 3 种语言','quick','link sm',!enReady())+'<small>用越南语、印尼语和泰语示例预检，数据只保留在当前页面。</small></div>':''}${modal==='batch'&&batch.tab==='csv'&&sourceList().includes('en')&&['vi','id','th'].every(l=>!currentData(l)&&!locked(l))?btn('模拟回传三语 CSV','bx:demo','wide quick')+'<small>以英文为参考，选中越南语、印尼语和泰语，预检内置示例译文。</small>':''}${modal==='batch'&&batch.tab==='images'&&!batch.files?.length&&sourceList().includes('en')&&['vi','id','th'].every(l=>!locked(l)&&!saved(l))?btn('载入三语带字图示例','mx:demo','wide quick'):''}<details class="sim" ${openSim?'open':''}><summary>演示场景与异常模拟</summary>
+ $('head').innerHTML=`<div class="between"><h3>原型批注</h3>${btn('收起 '+ic('next',13),'toggle','link sm')}</div><small>${a?a[0]:scope()+' · '+(edit?'编辑引导':'配置详情')}　/　${names[lang]}</small>${!modal&&!load&&!readonly()&&!dirty.length&&['vi','id','th'].every(l=>!saved(l))?'<div class="quickLinks">'+(sourceList().includes('en')?btn('演示图片新增与覆盖','mxStart','wide quick')+btn('演示 CSV 新增与覆盖','demoStart','wide quick'):'')+btn('直接试填 3 种语言','quick','link sm',!enReady())+'<small>批量演示会覆盖法语并新增越南语和印尼语。所有操作仅用于演示。</small></div>':''}${modal==='batch'&&batch.tab==='csv'&&sourceList().includes('en')&&['vi','id','th'].every(l=>!currentData(l)&&!locked(l))?btn('模拟回传三语 CSV','bx:demo','wide quick')+'<small>以英文为参考，预检法语覆盖和越南语、印尼语新增。</small>':''}${modal==='batch'&&batch.tab==='images'&&!batch.files?.length&&sourceList().includes('en')&&['vi','id','th'].every(l=>!locked(l)&&!saved(l))?btn('载入三语带字图示例','mx:demo','wide quick'):''}<details class="sim" ${openSim?'open':''}><summary>演示场景与异常模拟</summary>
  <label>产品与权限<select id="access" ${modal||busy?'disabled':''}>${menu({normal:'可编辑 · Wi-Fi + BLE Mesh',view:'只读 / 收回编辑权限',ble:'纯 BLE · 不支持换网',lost:'通讯方式失格',restored:'恢复资格 · 待重新核对'},access)}</select></label>
  <label>下一次操作<select id="failure" ${busy?'disabled':''}>${menu({'':'正常',fail:'保存失败（批量时最后一项）',conflict:'其他人先保存',unknown:'保存结果未知 · 已写入',unwritten:'保存结果未知 · 未写入',upload:'图片上传失败'},failure)}</select></label>
  <div class="line">${btn('模拟加载失败','loadfail','',edit||!!modal)+btn(extra.example?.[mode]?'返回原示例':'演示未配置英语','emptyEnglish','',edit||!!modal||readonly()||!!extra.check?.[mode]&&Object.keys(extra.check[mode]).length>0)+btn('重置示例','reset','',busy||!!modal)}</div><div style="margin-top:9px;border-top:1px solid #ebd49a;padding-top:7px">换网引导读取 · 仅用已保存内容</div>
@@ -853,7 +860,7 @@ function act(str){
  if(dirty.length||readonly()||load||['vi','id','th'].some(l=>saved(l)))return
  if(!edit)startEdit()
  if(dirty.length)return
- for(let l of Object.keys(sampleTexts)){
+ for(let l of ['vi','id','th']){
   draft[l]=localized(saved('en'))
   for(const f of flat(saved('en'))){
    let keys=f.key.split('.'),last=keys.pop(),value=f.kind==='img'?f.v:sampleTexts[l][captions.en.indexOf(f.v)]||''
