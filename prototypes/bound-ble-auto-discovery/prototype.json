@@ -1,0 +1,27 @@
+{
+  "id": "bound-ble-auto-discovery",
+  "path": "/prototypes/bound-ble-auto-discovery/",
+  "title": "产品详情 · 蓝牙自发现主动过滤",
+  "summary": "在产品详情中配置蓝牙自发现主动过滤，核对保存、回显及按产品下发的结果。",
+  "productLine": "IoT Admin",
+  "businessArea": "AIoT Platform",
+  "surface": "web",
+  "systems": [
+    "web"
+  ],
+  "seriesId": "bound-ble-auto-discovery",
+  "version": "v11",
+  "status": "active",
+  "tags": [
+    "产品详情",
+    "蓝牙",
+    "自发现",
+    "BLE Mesh",
+    "云端配置"
+  ],
+  "updatedAt": "2026-12-18T03:20:46Z",
+  "lastPublisher": "HawZZ",
+  "preview": {
+    "mode": "auto"
+  }
+}

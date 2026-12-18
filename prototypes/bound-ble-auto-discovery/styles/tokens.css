@@ -1,0 +1,7 @@
+:root {
+ --accent:#4e71f5; --tint:#edf5ff; --text:#222a38; --muted:#626e81;
+ --edge:#e3e8ef; --base:#f9f9f9; --panel:#fff; --note:#925004;
+ --radius:4px; --shadow:0 3px 15px #14213818;
+ font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+ color:var(--text);background:var(--base);accent-color:var(--accent);
+}
