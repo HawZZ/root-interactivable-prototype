@@ -137,7 +137,7 @@ async function change(fn){
 }
 const notes={
  advanced:[['设备语言包入口','在音源管理下方进入。固件配置步骤可查看固件的同步开关与最低包版本。']],
- list:[['单语言记录','多语言 ZIP 按语言拆分，可按语言、状态、名称或编号检索。'],['设备版本','固件、硬件同时适配。区间含端点，也可另列指定版本。空条件默认不限。'],['发布与替换','未发布草稿可删除并同版重传。下线后从 APP 查询撤出。']],
+ list:[['单语言记录','多语言 ZIP 按语言拆分。可搜索包名称，按语言和状态筛选。'],['设备版本','固件、硬件同时适配。区间含端点，也可另列指定版本。空条件默认不限。'],['发布与替换','未发布草稿可删除并同版重传。下线后从 APP 查询撤出。']],
  editor:[['上传解析','语言、包版本和适配条件来自包内配置。演示样包使用 config.json 和各语言的 .bin 资源。'],['适配范围','固件和硬件条件来自上传文件，详情只读。空条件默认不限。'],['保存和生效','先按语言创建草稿，再单独发布。查询只读取生效配置。']],
  firmware:[['固件配置','这两个字段随设备实际运行固件返回。开启同步时最低语言包版本必填。']]
 };
@@ -203,7 +203,7 @@ function render(){
  showNotes();
 }
 function listView(){
-  $('#content').innerHTML='<section class="panel"><div class="filters" data-note="1"><input id="search" placeholder="搜索包名称或编号" aria-label="搜索语言包"><select id="langFilter" aria-label="语言"><option value="">全部语言</option>'+lngOptions()+'</select><select id="statusFilter" aria-label="状态"><option value="">全部状态</option><option>已发布</option><option>草稿</option><option>已下线</option></select>'+anchor(1)+'<div class="grow"></div><button class="btn primary" id="create">上传语言包</button></div><div class="tablewrap"><table><thead><tr><th>语言包 / 包版本</th><th>语言</th><th data-note="2">固件适配 '+anchor(2)+'</th><th>硬件适配</th><th>状态</th><th data-note="3">操作 '+anchor(3)+'</th></tr></thead><tbody id="rows"></tbody></table></div><div class="tablefoot" id="count"></div></section>';
+  $('#content').innerHTML='<section class="panel"><div class="filters" data-note="1"><input id="search" placeholder="搜索包名称" aria-label="搜索语言包"><select id="langFilter" aria-label="语言"><option value="">全部语言</option>'+lngOptions()+'</select><select id="statusFilter" aria-label="状态"><option value="">全部状态</option><option>已发布</option><option>草稿</option><option>已下线</option></select>'+anchor(1)+'<div class="grow"></div><button class="btn primary" id="create">上传语言包</button></div><div class="tablewrap"><table><thead><tr><th>语言包 / 包版本</th><th>语言</th><th data-note="2">固件适配 '+anchor(2)+'</th><th>硬件适配</th><th>状态</th><th data-note="3">操作 '+anchor(3)+'</th></tr></thead><tbody id="rows"></tbody></table></div><div class="tablefoot" id="count"></div></section>';
   $('#search').value=search;$('#langFilter').value=language;$('#statusFilter').value=statusFilter;tableRows();
 }
 const action=(text,key,id)=>'<button class="linkbtn" data-act="'+key+'" data-id="'+esc(id)+'">'+text+'</button>';
@@ -218,7 +218,7 @@ function tableRows(){
     if(r.draft||(!r.live&&r.archived))ops.push(action(r.archived&&!r.draft?'重新发布':'发布草稿','publish',r.id));
     if(r.draft)ops.push(action('删除草稿','remove',r.id));
     if(r.live)ops.push(action('下线','offline',r.id));
-    rows.push('<tr><td><b>'+esc(p.name)+'</b><small class="sub mono">'+esc(r.id)+' · v'+esc(p.version)+'</small></td><td>'+esc(labels[p.lang])+'</td><td>'+esc(Engine.describe(p.fw))+'</td><td>'+esc(Engine.describe(p.hw))+'</td><td><span class="status '+(key==='live'?'':key==='draft'?'draft':'off')+'"><i></i>'+status+'</span></td><td class="ops">'+ops.join(' ')+'</td></tr>');
+    rows.push('<tr><td><b>'+esc(p.name)+'</b><small class="sub mono">v'+esc(p.version)+'</small></td><td>'+esc(labels[p.lang])+'</td><td>'+esc(Engine.describe(p.fw))+'</td><td>'+esc(Engine.describe(p.hw))+'</td><td><span class="status '+(key==='live'?'':key==='draft'?'draft':'off')+'"><i></i>'+status+'</span></td><td class="ops">'+ops.join(' ')+'</td></tr>');
   }
   $('#rows').innerHTML=rows.join('')||'<tr><td colspan="6" class="empty">没有符合条件的语言包</td></tr>';$('#count').textContent='共 '+rows.length+' 个语言包';
 }
@@ -258,7 +258,7 @@ function openDetail(id){
   const record=state.records.find(r=>r.id===id);
   const pkg=record.live||record.archived||record.draft;
   const stateLabel=record.live?'已发布':record.archived?'已下线':'未发布草稿';
-  const info='<p>'+esc(pkg.name)+' · '+esc(pkg.id)+'</p><p>'+esc(labels[pkg.lang])+' · v'+esc(pkg.version)+' · '+stateLabel+'</p><p>来源语言：'+esc(pkg.langs.map(l=>labels[l]).join('、'))+'</p><details><summary>纯资源 · '+pkg.file.size+' B · SHA-256</summary><code>'+esc(pkg.file.checksum)+'</code></details>';
+  const info='<p>'+esc(pkg.name)+'</p><p>'+esc(labels[pkg.lang])+' · v'+esc(pkg.version)+' · '+stateLabel+'</p><details><summary>纯资源 · '+pkg.file.size+' B · SHA-256</summary><code>'+esc(pkg.file.checksum)+'</code></details>';
   const conditions='<p>固件版本：'+esc(Engine.describe(pkg.fw))+'</p><p>硬件版本：'+esc(Engine.describe(pkg.hw))+'</p>';
   drawer('detail','语言包详情',section('包信息',info)+section('包内适配条件',conditions,2));
 }
@@ -305,7 +305,7 @@ function simulate(path,updateRequested=false){
     render('可用'+labels[p.lang]+'包为 '+p.version+'，低于当前固件要求的 '+min+'。是否继续安装？',button('agree','继续安装')+button('skip','取消'),payload);
     $('#agree').onclick=()=>ready('已确认本次手动选择，可下载该包。');$('#skip').onclick=()=>render('本次安装已取消。','',payload);
   }else if(candidateLow){render('最高适配包低于固件最低版本，本次升级结束。','',payload);}
-  else ready('已命中 '+p.id+' · '+labels[p.lang]+' '+p.version);
+  else ready('已命中 '+labels[p.lang]+' '+p.version);
 }
 async function recordAction(kind,id){
   const before=state.records.find(r=>r.id===id);
@@ -338,7 +338,13 @@ document.addEventListener('click',async e=>{
     else if(b.dataset.act){
       const id=b.dataset.id,kind=b.dataset.act,rec=state.records.find(r=>r.id===id);
       const label=kind==='offline'?'下线语言包':'删除未发布语言包';
-      pendingAction={id,kind,expected:JSON.stringify(rec)};$('#confirm h3').textContent=label;$('#takeOffline').textContent='确认'+(kind==='offline'?'下线':'移除');$('#confirmText').textContent=label+' '+id+'？';$('#confirm').showModal();
+      const pkg=kind==='offline'?rec?.live:rec?.draft;
+      if(!pkg)throw Error('记录已变化，请刷新后重试。');
+      pendingAction={id,kind,expected:JSON.stringify(rec)};
+      $('#confirm h3').textContent=label;
+      $('#takeOffline').textContent='确认'+(kind==='offline'?'下线':'移除');
+      $('#confirmText').textContent=label+'「'+pkg.name+'」（'+labels[pkg.lang]+' · v'+pkg.version+'）？';
+      $('#confirm').showModal();
     }else if(b.id==='cancel'){$('#confirm').close();pendingAction=null;}
     else if(b.id==='takeOffline'){const a=pendingAction;$('#confirm').close();pendingAction=null;if(a&&JSON.stringify(state.records.find(r=>r.id===a.id))===a.expected)await recordAction(a.kind,a.id);else toast('记录已变化，请重试');}
     else if(b.dataset.jump)highlight(b.dataset.jump,true);
