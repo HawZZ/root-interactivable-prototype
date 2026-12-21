@@ -2,7 +2,7 @@
   "id": "breast-pump-component-library",
   "path": "/prototypes/breast-pump-component-library/",
   "title": "吸奶器 · 标准组件库",
-  "summary": "六类通用组件、39 项吸奶器品类物模型及标准模板，支持型号对照、交互模拟与面板装配。",
+  "summary": "六类组件可交互预览，支持查询物模型模板、品类池及组件映射，下载两份 Excel 并对照夜灯只读和可控效果。",
   "productLine": "Momcozy APP",
   "businessArea": "设备体验",
   "surface": "app",

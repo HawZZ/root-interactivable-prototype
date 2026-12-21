@@ -477,6 +477,7 @@ header button{font-size:10.8px;padding:0 2.7px}.matrix button{font-size:10px}.ma
 .lampHint,.lampTicks{font-size:12px;color:#705761;margin:6px 0}
 #lampSlider{accent-color:#850b34;display:block;width:100%;margin:4px 0 0;height:32px;cursor:pointer}
 #lampSlider:disabled{opacity:.45;cursor:default}
+.tableNav{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:7px 0}.tableNav a{font-size:13px;color:var(--blue);font-weight:600;text-decoration:none}.tableNav a:hover{text-decoration:underline}
 </style></head><body data-tab="app">
 <header><div class="brand">momcozy</div><strong>吸奶器物模型 <span class="flag">RW 评审稿</span></strong><nav id="nav"></nav><span class="micro">离线演示　·　未连接设备</span></header>
 <nav id="compact"></nav>
@@ -1042,7 +1043,7 @@ const familyInfo=(g,k)=>{if(!eligible(k))return '标准面板范围外';const i=
 function libraryMenu(){
  const row=(i,code,info,action,body='')=>'<div class="familyRow '+(familyOf(piece)===i?'current':'')+'"><div class="row">'+btn('<span>0'+(i+1)+'</span> '+familyNames[i],'sixPiece',code,'familyTitle')+action+'</div>'+body+'<small>'+info+'</small></div>'
  const sample=fullDemo()
- return '<div class="catalogHead"><div class="spread"><h2>六类通用组件</h2>'+compact('型号对比 →','view',5)+'</div><div class="spread"><span class="micro">按能力装配 · '+(sample?'独立模拟':'型号预览')+'</span>'+compact('导出示例','sixExport')+compact('体验六类组件','sixDemo','',true)+'</div></div>'+
+ return '<div class="catalogHead"><div class="spread"><h2>六类通用组件</h2>'+compact('型号对比 →','view',5)+'</div><div class="spread"><span class="micro">按能力装配 · '+(sample?'独立模拟':'型号预览')+'</span>'+compact('导出示例','sixExport')+compact('体验六类组件','sixDemo','',true)+'</div>'+tableNav()+'</div>'+
  row(0,'notice','只绑定事件 · 收到上报后展示',compact('模拟上报','sixEvent','alertChanged',true))+
  row(1,'realtime','单份展示可选边 · 双边同显各自读数',compact('配置读数','configureSix','realtime'))+
  row(2,'mode','模式必选 · 阶段定义来自平台',mini('mode'),'<div class="row">'+compact('韵律方案 ›','configureSix','rhythm')+compact('方案名','piece','plan')+(sample?compact('模拟韵律','simulateRhythm','',false,z.pending||!z.online):'')+'</div>')+
@@ -1754,6 +1755,13 @@ function loadLampProfile(mode){
  viewExample('light');revealPiece()
 }
 function lampEntry(hash){
+ if(hash==='#light-read'||hash==='#light-write'){
+  if(z.pending)return true
+  loadLampProfile('basic')
+  example.items=example.items.filter(k=>!lampKeys.includes(k)||k==='nightLightOn')
+  example.access={...example.access,nightLightOn:hash==='#light-read'?'r':'rw'}
+  viewExample('light');scrollPhone();return true
+ }
  if(hash==='#light-switch'){
   setView(2,'nightLightOn')
   if(!manual.length&&preset===-1&&!prev){
@@ -2260,8 +2268,11 @@ function inherited(){
  const pool=view===1,keys=pool?base:panelBase
  return detail((pool?'基础继承':'面板可引用的基础项')+' · '+keys.length+' 项','<p>'+(pool?'品类继承全部基础项，面板只引用电量、充电状态和提醒事件。':'仅列标准面板可引用的基础字段，按需启用。')+'</p>'+keys.map(k=>row(k)).join(''))
 }
+function tableNav(){
+ return '<div class="tableNav"><a href="tables.html#template" target="_blank" rel="noopener">模板表 ↗</a><a href="tables.html#pool" target="_blank" rel="noopener">物模型池表 ↗</a><a href="tables.html#mapping" target="_blank" rel="noopener">组件映射 ↗</a></div>'
+}
 function template(){
- return '<div class="pinhead"><div class="cap">BREAST PUMP　/　2.0 DRAFT</div><h2>标准模板</h2>'+wrap(['属性','服务','事件'].map(x=>tag(core.filter(k=>kind(k)===x).length+' '+x,x)).join('')+tag('基础可引用 '+panelBase.length))+'</div><p>六类按需组合，仅以下三组能力必选。形态可切换。</p>'+
+ return '<div class="pinhead"><div class="cap">BREAST PUMP　/　2.0 DRAFT</div><h2>标准模板</h2>'+wrap(['属性','服务','事件'].map(x=>tag(core.filter(k=>kind(k)===x).length+' '+x,x)).join('')+tag('基础可引用 '+panelBase.length))+tableNav()+'</div><p>六类按需组合，仅以下三组能力必选。形态可切换。</p>'+
  ['mode','level','run'].map((g,i)=>'<div class="block"><div class="spread"><b>0'+(i+1)+'　'+familyInfo(g)+'</b><span class="micro">已锁定</span></div>'+members(g).filter(k=>core.includes(k)).map(k=>row(k)).join('')+'</div>').join('')+
  btn('从标准模板开始装配　→','start','','cta wide')+inherited()+detail('模板引用与升级规则',D.template.rules.map(r=>'<h4>'+r[0]+'</h4><p>'+r.slice(1).join(' ')+'</p>').join(''))
 }
@@ -2273,7 +2284,7 @@ function catalogue(){
  '<div class="spread"><h2>装配 · '+selection().length+' 项</h2><div>'+btn('重置','reset','','tiny')+' '+btn('导出','export','','tiny sel')+'</div></div>'+
  '<p>载入型号示例 · 替换当前组合与形态</p>'+wrap(D.products.map((x,i)=>btn(x.name,'preset',i,'tiny '+(preset===i?'sel':''))).join(''))+
  tabs2([['g','按组件'],['f','按标识'],['s','已选 '+selection().length]],'method',only?'s':byGroup?'g':'f'):
- '<div class="spread"><h2>物模型池</h2>'+tag(K.length+' 个品类标识')+'</div>')+
+ '<div class="spread"><h2>物模型池</h2>'+tag(K.length+' 个品类标识')+'</div>'+tableNav())+
  '<div class="row" style="margin-top:9px"><input type="search" class="flex" id="search" placeholder="搜索标识、名称或组件" aria-label="搜索物模型" value="'+esc(q)+'">'+select('grade',grades.map(t=>[t,t==='全部'?'全部层级':t+' '+ks.filter(k=>tier(k)===t).length]),grade)+'</div>'+
  tabs2(['全部','属性','服务','事件'].map(t=>[t,t+' '+ks.filter(k=>t==='全部'||kind(k)===t).length]),'filter',filter)+'</div>'+
  (edit?'<p>品类 '+panelKeys.length+' 项可装配，含 '+core.length+' 项必选。基础可引用 '+panelBase.length+' 项。</p>'+(note?tip(esc(note),highlight.length?'good':''):''):'<p>标准面板 '+panelKeys.length+' 项 · 仅池内 '+(K.length-panelKeys.length)+' 项。基础继承 '+base.length+' 项另计。</p>')+
