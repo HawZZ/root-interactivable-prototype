@@ -509,7 +509,91 @@ const scopeRules={
     "childLockEnabled": "童锁设置",
     "setChildLock": "童锁设置"
   },
-  "panelDependencies": {"fitReported":[]}
+  "panelDependencies": {
+    "fitReported": []
+  },
+  "components": [
+    {
+      "title": "事件通知栏",
+      "required": true,
+      "requiredBindings": [
+        "alertChanged",
+        "fitReported",
+        "sessionEnded"
+      ],
+      "optionalBindings": []
+    },
+    {
+      "title": "设备实时数据",
+      "required": true,
+      "requiredBindings": [
+        "runState",
+        "batteryPct",
+        "measuredMilkMl",
+        "chargingState",
+        "milkNotice",
+        "sessionElapsedSec",
+        "sessionRemainingSec",
+        "stageProgress"
+      ],
+      "optionalBindings": []
+    },
+    {
+      "title": "工作模式与韵律",
+      "required": true,
+      "requiredBindings": [
+        "modeId",
+        "setMode",
+        "suctionLevel",
+        "programId",
+        "stageProgress",
+        "activateProgram"
+      ],
+      "optionalBindings": []
+    },
+    {
+      "title": "吸力档位调节",
+      "required": true,
+      "requiredBindings": [
+        "suctionLevel",
+        "adjustLevel"
+      ],
+      "optionalBindings": []
+    },
+    {
+      "title": "通用因子",
+      "required": true,
+      "requiredBindings": [],
+      "optionalBindings": [
+        "alertChanged",
+        "autoHeatEnabled",
+        "configureHeat",
+        "controlHeat",
+        "heatDurationSec",
+        "heatEnabled",
+        "heatLevel",
+        "heatMeasuredTempC",
+        "heatRemainingSec",
+        "heatState",
+        "heatTargetTempC",
+        "nightLightBrightnessPct",
+        "nightLightLevel",
+        "nightLightOn",
+        "pauseLightSeconds",
+        "setNightLight",
+        "speedPreset"
+      ]
+    },
+    {
+      "title": "启停与暂停",
+      "required": true,
+      "requiredBindings": [
+        "runState",
+        "controlSession"
+      ],
+      "optionalBindings": []
+    }
+  ]
 }
 
 const outsidePanel={...scopeRules.categoryOutsidePanel,...scopeRules.baseOutsidePanel}
@@ -550,8 +634,21 @@ function reviewModel(d,review){
  d.pool.find(f=>f.key==='stageProgress').rule='只在执行韵律方案时绑定实际阶段进度。'
  d.categoryInherits=[...d.template.inherits]
  d.template.inherits=d.categoryInherits.filter(eligible)
- d.template.optional=d.pool.filter(f=>eligible(f.key)&&!d.template.required.includes(f.key)).map(f=>f.key)
- d.template.rules[2][2]='只可从面板范围内选配。自动补齐面板依赖。事件独立消费，不引入面板外的设备状态。'
+ d.template.components=scopeRules.components
+ const mandatory=new Set(d.template.components.flatMap(x=>x.requiredBindings))
+ d.template.required=d.pool.filter(f=>mandatory.has(f.key)).map(f=>f.key)
+ d.template.optional=d.pool.filter(f=>eligible(f.key)&&!mandatory.has(f.key)).map(f=>f.key)
+ if(!d.template.optional.every(k=>d.template.components[4].optionalBindings.includes(k)))throw Error('非因子字段不能选配')
+ for(const f of d.pool){
+  if(mandatory.has(f.key))f.tier='模板必选'
+  else if(eligible(f.key))f.tier='因子选配'
+ }
+ d.pool.find(f=>f.key==='sessionElapsedSec').rule='必绑有效吸乳时长。正计时展示，未上报隐藏。'
+ d.pool.find(f=>f.key==='sessionRemainingSec').rule='必绑会话剩余时间。倒计时展示，缺少依据时不反推。'
+ d.template.rules[0][2]='六个组件全部必选。固定绑定 15 项品类定义和 3 项基础引用。通用因子可不配置任何字段。'
+ d.template.rules[2]=['03  选配通用因子','按产品选择速度、夜灯、加热及卡内提醒','只允许增减通用因子的绑定。空因子组件保留，APP 不展示空卡。','通知栏必绑提醒事件，卡内提醒单独选配。必绑不代表可写或必须一直展示。']
+ d.template.rules[4][2]='产品继承基础表，合并品类必选与选配因子，按标识去重。'
+ d.template.rules[6][2]='有效时长与剩余时间同时绑定，同一计时位按配置显示一种。未上报隐藏，韵律运行时优先展示韵律剩余时间。'
  for(const p of d.products){
   for(const list of ['options','conditional','timerCandidates','base'])p[list]=p[list].filter(eligible)
   if(p.name==='M5 Ultra'){p.target='分侧暂停，三轨调档。模式可选左、右或双侧。';p.block='0 档语义、双键对象、时长执行方待核。'}
@@ -585,10 +682,10 @@ none:['仅物模型池',Object.keys(scopeRules.categoryOutsidePanel).join(' '),'
 base:['全品类继承',base.join(' '),'整体继承。面板按产品权限引用，未绑定的能力不生成入口。']}
 const members=g=>groups[g][1].split(' '),group=k=>Object.keys(groups).find(g=>members(g).includes(k)),G=Object.keys(groups),name=k=>F[k].label,
 panelDeps=k=>scopeRules.panelDependencies[k]??F[k].requires,
-kind=k=>F[k].kind,tier=k=>!eligible(k)?(base.includes(k)?'面板外':'仅池内'):base.includes(k)?'基础':core.includes(k)?'必选':F[k].tier==='条件选配'?'候选':'可选',
+kind=k=>F[k].kind,tier=k=>!eligible(k)?(base.includes(k)?'面板外':'仅池内'):base.includes(k)?'基础必引':core.includes(k)?'必选':'可选',
 closure=arr=>{let set=new Set([...core,...arr.filter(k=>opt.includes(k))]);for(let k of set)for(let r of panelDeps(k))if(panelKeys.includes(r))set.add(r);return [...set]},
 difference=(a,b)=>a.filter(k=>!b.includes(k)), labels=a=>a.map(name).join('、'),locked=k=>!opt.includes(k),
-conflicts=[['nightLightLevel','nightLightBrightnessPct'],members('time')],
+conflicts=[['nightLightLevel','nightLightBrightnessPct']],
 btn=(t,a,k='',c='',off=false)=>`<button data-a="${a}" data-k="${k}" class="${c}" ${off?'disabled':''}>${t}</button>`,
 tag=(t,c='')=>`<span class="tag ${c}">${t}</span>`,wrap=t=>'<div class="wrap">'+t+'</div>',tip=(t,c='')=>'<div class="tip '+c+'">'+t+'</div>',
 select=(id,list,value)=>`<select aria-label="${id}" id="${id}">${list.map(([k,n])=>`<option value="${k}" ${value==k?'selected':''}>${n}</option>`).join('')}</select>`,
@@ -1016,7 +1113,7 @@ const eventNames=Object.keys(eventMessages).filter(k=>F[k]?.kind==='事件')
 const factors={light:['夜灯',['nightLightOn','setNightLight','nightLightLevel','nightLightBrightnessPct','pauseLightSeconds'],['nightLightOn','nightLightBrightnessPct']],heat:['加热',[...members('heat'),...members('temp')],['heatEnabled','configureHeat','heatLevel']],speed:['速度',['speedPreset'],['speedPreset']]}
 const familyFields=[eventNames,['runState','batteryPct','measuredMilkMl','chargingState','milkNotice','sessionElapsedSec','sessionRemainingSec','stageProgress'],['modeId','setMode','programId','stageProgress','activateProgram'],['suctionLevel','adjustLevel'],[...members('light'),...members('pause'),...members('heat'),...members('temp'),...members('speed')],['runState','controlSession']]
 const familyOf=g=>familyPieces.findIndex(xs=>xs.includes(g))
-const familiesFor=k=>familyFields.map((xs,i)=>xs.includes(k)?familyNames[i]:null).filter(Boolean)
+const familiesFor=k=>D.template.components.filter(c=>c.requiredBindings.includes(k)||c.optionalBindings.includes(k)).map(c=>c.title)
 const extraViews={notice:['事件通知栏',3,()=>'',eventNames.join(' ')],realtime:['设备实时数据',3,()=>'',familyFields[1].join(' ')],rhythm:['阶段韵律',3,()=>'', 'modeId suctionLevel programId stageProgress'],heat:['加热',3,()=>'',factors.heat[1].join(' ')]}
 Object.assign(components,extraViews)
 Object.assign(formNames,Object.fromEntries(Object.entries(extraViews).map(([k,v])=>[k,v[0]])))
@@ -1028,7 +1125,7 @@ function mockPlan(){
  {title:'按摩',minutes:3,plan:{modeId:'按摩',suctionLevel:2},attribute:'suctionLevel',style:'scale'}]}
 }
 const exampleDefaults=()=>['fitReported','sessionEnded','measuredMilkMl','sessionElapsedSec','speedPreset','nightLightOn','nightLightBrightnessPct','heatEnabled','configureHeat','heatLevel']
-const newConfig=full=>({battery:full,batteryStyle:'percent',charging:false,status:true,alert:full,rhythm:full,stage:0,plan:mockPlan(),items:full?exampleDefaults():[],noData:false})
+const newConfig=full=>({battery:true,batteryStyle:'percent',charging:true,status:true,alert:true,rhythm:true,timer:'sessionElapsedSec',measuredMilkMl:true,milkNotice:true,stage:0,plan:mockPlan(),items:full?exampleDefaults():[],noData:false})
 let example=newConfig(true),draft=newConfig(false),baselineConfig=newConfig(false),prevConfig=null,exampleState=null
 const fullDemo=()=>view===4&&demo<0
 const config=()=>fullDemo()?example:view===2?before&&prevConfig?prevConfig:draft:baselineConfig
@@ -1043,12 +1140,12 @@ const familyInfo=(g,k)=>{if(!eligible(k))return '标准面板范围外';const i=
 function libraryMenu(){
  const row=(i,code,info,action,body='')=>'<div class="familyRow '+(familyOf(piece)===i?'current':'')+'"><div class="row">'+btn('<span>0'+(i+1)+'</span> '+familyNames[i],'sixPiece',code,'familyTitle')+action+'</div>'+body+'<small>'+info+'</small></div>'
  const sample=fullDemo()
- return '<div class="catalogHead"><div class="spread"><h2>六类通用组件</h2>'+compact('型号对比 →','view',5)+'</div><div class="spread"><span class="micro">按能力装配 · '+(sample?'独立模拟':'型号预览')+'</span>'+compact('导出示例','sixExport')+compact('体验六类组件','sixDemo','',true)+'</div>'+tableNav()+'</div>'+
+ return '<div class="catalogHead"><div class="spread"><h2>六类通用组件</h2>'+compact('型号对比 →','view',5)+'</div><div class="spread"><span class="micro">六组件必选 · '+(sample?'独立模拟':'型号预览')+'</span>'+compact('导出示例','sixExport')+compact('体验六类组件','sixDemo','',true)+'</div>'+tableNav()+'</div>'+
  row(0,'notice','只绑定事件 · 收到上报后展示',compact('模拟上报','sixEvent','alertChanged',true))+
  row(1,'realtime','单份展示可选边 · 双边同显各自读数',compact('配置读数','configureSix','realtime'))+
  row(2,'mode','模式必选 · 阶段定义来自平台',mini('mode'),'<div class="row">'+compact('韵律方案 ›','configureSix','rhythm')+compact('方案名','piece','plan')+(sample?compact('模拟韵律','simulateRhythm','',false,z.pending||!z.online):'')+'</div>')+
  row(3,'level','必选 · 选侧和整机信息相互独立',mini('level'),'<div class="shapeStrip">'+formOptions('level')+'</div>')+
- row(4,'light','选配 · 夜灯 V3 Pro / M5 Ultra　速度 V3 系列',compact('管理实例','configureSix','light'),wrap(['light','heat','speed'].map(g=>compact(factors[g][0]+(g==='heat'?' · 候选':''),'sixPiece',g,piece===g)).join('')+compact('完整示例','showFactors')))+
+ row(4,'light','组件必选 · 速度、夜灯、加热绑定可选',compact('管理实例','configureSix','light'),wrap(['light','heat','speed'].map(g=>compact(factors[g][0]+(g==='heat'?' · 候选':''),'sixPiece',g,piece===g)).join('')+compact('完整示例','showFactors')))+
  row(5,'run','必选 · 结束会话不关机',mini('run'))+
  detail('型号差异与其他候选', ['speed','light','pause','side','progress','battery','time','overview','nav','temp','milk','full'].map(g=>'<div class="spread kitRow flat">'+btn('<b>'+titleOf(g)+'</b><small>'+(modelsOf(g).map(i=>catalogModels[i]+' '+cell(g,i)).join(' · ')||'其他候选')+'</small>','piece',g,'desc')+quick(g)+'</div>').join(''))+
  '<p>示例选配与装配独立，手选形态跨页同步。V4、V3、V3 Pro、M5 Ultra 对照以业务稿为准。</p>'
@@ -1073,13 +1170,13 @@ function familyTools(){
  const isEditable=fullDemo()||view===2
  const option=(name,key,on)=>compact((on?'✓ ':'＋ ')+name,'sixOption',key,on,before||z.pending)
  if(g==='notice'||eventNames.includes(focus)&&!library()){
-  return '<div class="sixBox"><b>事件与通知</b><p>只绑定事件。示例文案模拟多语言配置，展示方式由 App 决定。</p>'+eventNames.map(k=>'<div class="eventBinding"><div><b>'+name(k)+'</b><small>'+eventMessages[k]+'</small><code>'+k+'</code></div>'+
- '<div>'+ (enabledEvent(k)?compact('模拟上报',!library()&&focus===k&&k!=='alertChanged'?'event':'sixEvent',k,true,before||!z.online||z.pending)+(isEditable?compact('移除','sixOption',k,false,before||z.pending):''):isEditable?compact('添加','sixOption',k,false,before||z.pending):'')+'</div>'+'</div>').join('')+wrap(compact('关闭当前通知','dismissEvent','',false,!z.notice||before)+compact('查看通知栏','tab','app'))+'</div>'
+  return '<div class="sixBox"><b>事件与通知</b><p>三个事件全部必绑。示例文案模拟多语言配置，展示方式由 App 决定。</p>'+eventNames.map(k=>'<div class="eventBinding"><div><b>'+name(k)+'</b><small>'+eventMessages[k]+'</small><code>'+k+'</code></div>'+
+ '<div>'+ (enabledEvent(k)?compact('模拟上报',!library()&&focus===k&&k!=='alertChanged'?'event':'sixEvent',k,true,before||!z.online||z.pending)+tag('必绑'):'必绑')+'</div>'+'</div>').join('')+wrap(compact('关闭当前通知','dismissEvent','',false,!z.notice||before)+compact('查看通知栏','tab','app'))+'</div>'
  }
  if(i===1&&['realtime','battery','milk','full','time'].includes(g))return liveOptions(c,isEditable,option)
  if(i===2&&(g==='mode'||g==='rhythm'||g==='program')){
  return '<div class="sixBox"><div class="spread"><b>平台韵律 · 模拟接口</b>'+(isEditable?option('阶段展示','rhythm',c.rhythm):'')+'</div>'+
- (usesPlan()?stageConfig(c):'<p>启用阶段展示后，可逐阶段绑定属性。设备实际方案需另行选配。</p>')+'</div>'
+ (usesPlan()?stageConfig(c):'<p>启用阶段展示后，可逐阶段绑定属性。方案和阶段字段保持绑定。</p>')+'</div>'
  }
  if(i===5)return sessionTools()
  if(i===4)return factorEditor(f,isEditable,option)
@@ -1120,9 +1217,9 @@ function levelSelector(){
 }
 function sixExport(combo,c){
  const live=liveBindings(combo,c)
- const notices=eventNames.filter(k=>k==='alertChanged'?c.alert:combo.includes(k))
- const bindings=i=>i===0?notices:i===1?live:i===4?[...new Set(Object.keys(factors).flatMap(g=>factorInstance(g,combo,c).fields))]:[...new Set([...familyFields[i].filter(k=>combo.includes(k)),...(c.rhythm&&i===2?c.plan.stages.map(t=>t.attribute):[])])]
- return {source:fullDemo()?'simulation':'assembly',families:familyNames.map((title,i)=>({title,bindings:bindings(i)})),sessionControl:runConfig(),notificationBindings:notices.map(k=>({event:k,message:eventMessages[k]})),realtime:{...liveLayout(),attributes:live,batteryStyle:c.battery?c.batteryStyle:null,missing:'hide',timer:timeKeys.find(k=>live.includes(k))||null,rhythmTimer:live.includes('stageProgress')?{source:'stageProgress',remaining:'totalSec - elapsedSec',priority:'duringProgram'}:null,timerStates:['running','paused'],stateSource:'runState'},platformRhythm:c.rhythm?{...c.plan,previewIndex:c.stage,progress:live.includes('stageProgress')?'segmented':null}:null,factorInstances:Object.keys(factors).filter(g=>factorKeys(g,combo).length).map(g=>factorInstance(g,combo,c)),simulation:{...exportedLevel(),channel:z.channel},writable:false}
+ const notices=[...eventNames]
+ const bindings=i=>i===4?[...new Set(Object.keys(factors).flatMap(g=>factorInstance(g,combo,c).fields))]:[...D.template.components[i].requiredBindings]
+ return {source:fullDemo()?'simulation':'assembly',families:familyNames.map((title,i)=>({title,required:true,bindings:bindings(i),requiredBindings:D.template.components[i].requiredBindings,optionalBindings:D.template.components[i].optionalBindings})),sessionControl:runConfig(),notificationBindings:notices.map(k=>({event:k,message:eventMessages[k]})),realtime:{...liveLayout(),attributes:bindings(1),visibleAttributes:live,batteryStyle:c.battery?c.batteryStyle:null,missing:'hide',timer:c.timer||null,rhythmTimer:live.includes('stageProgress')?{source:'stageProgress',remaining:'totalSec - elapsedSec',priority:'duringProgram'}:null,timerStates:['running','paused'],stateSource:'runState'},platformRhythm:c.rhythm?{...c.plan,previewIndex:c.stage,progress:live.includes('stageProgress')?'segmented':null}:null,factorInstances:Object.keys(factors).filter(g=>factorKeys(g,combo).length).map(g=>factorInstance(g,combo,c)),simulation:{...exportedLevel(),channel:z.channel},writable:false}
 }
 function viewExample(g){
  if(!fullDemo()){showCatalog(4)}
@@ -1149,7 +1246,7 @@ function previewBindings(g){
  else{locate(factors[g][1][0]);ghost=false}
 }
 function changeBindings(keys,remove,g){
- if(keys.some(k=>!eligible(k)))return
+ if(keys.some(k=>!opt.includes(k)))return
  if(fullDemo()){
  const updated=remove?difference(example.items,keys):[...new Set([...example.items,...keys])]
  const active=closure(updated)
@@ -1201,10 +1298,11 @@ function sixClick(a,k){
  else if(view===2){locate(c.plan.stages[c.stage].attribute);relation='rhythm'}
  render(true);tab('app');return true}
  if(a==='sixOption'){
+ if(eventNames.includes(k))return true
  if(formGroup()==='notice'&&!eventNames.includes(k))return true
  if(formGroup()==='realtime'&&!['battery','charging','status','measuredMilkMl','milkNotice'].includes(k))return true
  const c=config(),field=k==='alertChanged'?'alert':k
- if(['battery','charging','status','alert','rhythm'].includes(field)){
+ if(['battery','charging','status','measuredMilkMl','milkNotice','rhythm'].includes(field)){
  if(view===2){rememberForms();shapeChange='展示设置更改'}
  c[field]=!c[field]
  if(!c.alert&&z.notice?.key==='alertChanged')z.notice=null
@@ -1435,7 +1533,7 @@ function sendSession(a,v){
 
 // The component accepts this business selection only. Report samples never enter exports.
 const timeKeys=['sessionElapsedSec','sessionRemainingSec']
-const currentClock=()=>timeKeys.find(has)
+const currentClock=()=>config().timer||null
 // Device scope and presentation are independent. The current tab belongs to the APP only.
 function liveLayout(){
  const variant=shape('battery')
@@ -1453,7 +1551,7 @@ function liveDeviceArt(){
 }
 function liveBindings(combo,c){
  return familyFields[1].filter(k=>F[k].kind==='属性'&&(
-  k==='batteryPct'?c.battery:k==='chargingState'?c.charging:k==='runState'?c.status:k==='stageProgress'?c.rhythm&&combo.includes('programId')&&combo.includes(k):combo.includes(k)))
+  timeKeys.includes(k)?k===c.timer:k==='measuredMilkMl'||k==='milkNotice'?c[k]:k==='batteryPct'?c.battery:k==='chargingState'?c.charging:k==='runState'?c.status:k==='stageProgress'?c.rhythm&&combo.includes('programId')&&combo.includes(k):combo.includes(k)))
 }
 function liveOptions(c,editable,option){
  const disabled=before||z.pending
@@ -1461,10 +1559,10 @@ function liveOptions(c,editable,option){
  const dual=sideBattery(),timer=currentClock()
  const {selectable,display}=liveLayout()
  const hint=selectable?'在手机上选择左侧或右侧，查看该侧数据。只切换查看对象，不改变调档或模式控制目标。':display==='both'?'左右两台同时显示，各自按上报更新。':'V3、V4 只有一台主机，显示一份整机数据，无需选边。'
- const rules='<p>'+hint+' 未上报的读数自动隐藏。</p>'
+ const rules='<p>'+hint+' 字段全部必绑。下列选项只调整显示，未上报的读数自动隐藏。</p>'
  if(!editable)return '<div class="sixBox"><b>设备实时数据</b>'+rules+'</div>'
  return '<div class="sixBox"><b>显示内容</b>'+rules+
- wrap(option('运行状态','status',c.status)+option('电量','battery',c.battery)+option('实测奶量','measuredMilkMl',has('measuredMilkMl'))+option('充电状态','charging',c.charging)+option('满奶状态','milkNotice',has('milkNotice')))+
+ wrap(option('运行状态','status',c.status)+option('电量','battery',c.battery)+option('实测奶量','measuredMilkMl',c.measuredMilkMl)+option('充电状态','charging',c.charging)+option('满奶状态','milkNotice',c.milkNotice))+
  (c.battery?'<h4>电量样式</h4>'+pick('batteryStyle',[['percent','百分比'],['icon','电池图示']],c.batteryStyle):'')+
  '<h4>会话计时</h4>'+pick('liveTimer',[['none','不展示'],['sessionElapsedSec','吸乳时长'],['sessionRemainingSec','剩余工作时长']],timer||'none')+
  '<p>演示假设 · 待机和结束隐藏计时，暂停冻结，恢复后继续。正计时与倒计时只能选一项。执行韵律时，该位置优先显示韵律剩余时间，缺少有效进度时隐藏。</p>'+
@@ -1489,10 +1587,8 @@ function liveAction(a,k){
   if(view===2)rememberForms()
   if(a==='batteryStyle')c.batteryStyle=k
   if(a==='liveTimer'){
-   const fields=difference(fullDemo()?example.items:manual,timeKeys)
-   if(timeKeys.includes(k))fields.push(k)
-   if(fullDemo())example.items=fields
-   else{manual=fields;highlight=[];note='已更新运行时计时';locate('runState');relation='realtime'}
+   c.timer=timeKeys.includes(k)?k:null
+   if(view===2){highlight=[];note='只更新计时显示，两个字段均已绑定';locate('runState');relation='realtime'}
   }
  }
  render();tab('app');return true
@@ -1518,7 +1614,7 @@ function realtimeCard(){
    add('batteryPct','电量',c.batteryStyle==='icon'?batteryGraphic(pct):pct+'%','charge')
   // Milk is a sensor reading for a target and session, never the sum of sides.
   const milk=sim==='noMilk'?null:sim==='zero'?0:dual?[32,28][i]:48
-  if(has('measuredMilkMl')&&Number.isFinite(milk))add('measuredMilkMl','实测奶量',milk+' mL')
+  if(c.measuredMilkMl&&Number.isFinite(milk))add('measuredMilkMl','实测奶量',milk+' mL')
   if(z.rhythmSec&&rhythmEnabled()){
    const p=rhythmSample(i)
    if(p)add('stageProgress','韵律剩余','<time data-rhythm-clock="'+i+'">'+clock(p.total-p.elapsed)+'</time>')
@@ -1527,7 +1623,7 @@ function realtimeCard(){
    if(Number.isFinite(t)&&t>=0)add(timer,timer==='sessionElapsedSec'?'吸乳时长':'剩余时长','<time data-clock="'+i+'">'+clock(t)+'</time>')
   }
   if(sim!=='noCharging'&&(c.charging||view===1&&focus==='chargingState'))add('chargingState','充电',i?'未充电':'充电中')
-  if(sim!=='noFull'&&has('milkNotice')&&(!dual||i===0))add('milkNotice','集奶状态','已满')
+  if(sim!=='noFull'&&c.milkNotice&&(!dual||i===0))add('milkNotice','集奶状态','已满')
   if(!rows.length)return ''
   return '<div class="liveLine" data-target="'+(dual?(i?'R':'L'):'H')+'">'+(display==='both'?'<strong>'+(i?'右':'左')+'</strong>':'')+'<div class="liveMetrics">'+rows.join('')+'</div></div>'
  }
@@ -2230,7 +2326,7 @@ function load(i,preserve=false){
  if(!preserve)forms={}
  assemblyState=null
  prevForms={};shapeChange='';relation='';ghost=false
- preset=i;draft=newConfig(false);draft.battery=hostOnly()||!!product()?.base.includes('batteryPct');prevConfig=null;manual=product()?[...product().options]:[];prev=null;before=false;sandbox=false;highlight=[];note=product()?'仅带入矩阵中的拟选项，条件项保持待核。':'从核心六项开始，按组件或标识添加。';clearFilter();resetSim();locate(i===1||i===2?'speedPreset':i===3?'nightLightOn':'suctionLevel');tab('app');render();$('content').scrollTop=0;$('sidebar').scrollTop=0
+ preset=i;draft=newConfig(false);draft.timer=product()?.options.includes('sessionRemainingSec')?'sessionRemainingSec':'sessionElapsedSec';prevConfig=null;manual=product()?product().options.filter(k=>opt.includes(k)):[];prev=null;before=false;sandbox=false;highlight=[];note=product()?'已锁定六组件，仅带入型号的拟选因子，实际支持待核。':'六组件已锁定，仅可增减通用因子绑定。';clearFilter();resetSim();locate(i===1||i===2?'speedPreset':i===3?'nightLightOn':'suctionLevel');tab('app');render();$('content').scrollTop=0;$('sidebar').scrollTop=0
 }
 function change(keys,remove=false,applyConfig=null){
  if(keys.some(k=>!opt.includes(k)))return toast('仅可选择标准面板的可选项')
@@ -2255,7 +2351,7 @@ function toggle(k){
 function bundle(g){
  let ks=members(g).filter(k=>!locked(k)&&!eventNames.includes(k))
  if(g==='light')ks=ks.filter(k=>k!=='setNightLight'&&k!==((selection().includes('nightLightLevel')||lampMode()!=='basic'||library()&&draft.lampMode&&draft.lampMode!=='basic')?'nightLightBrightnessPct':'nightLightLevel'))
- if(g==='time')ks=[ks.find(k=>selection().includes(k))||ks[0]]
+ 
  return ks
 }
 function roots(g){let a=bundle(g);return a.filter(k=>!a.some(x=>panelDeps(x).includes(k)))}
@@ -2266,20 +2362,24 @@ const row=(k,edit=false,active=focus===k)=>{
 }
 function inherited(){
  const pool=view===1,keys=pool?base:panelBase
- return detail((pool?'基础继承':'面板可引用的基础项')+' · '+keys.length+' 项','<p>'+(pool?'品类继承全部基础项，面板只引用电量、充电状态和提醒事件。':'仅列标准面板可引用的基础字段，按需启用。')+'</p>'+keys.map(k=>row(k)).join(''))
+ return detail((pool?'基础继承':'面板必引的基础项')+' · '+keys.length+' 项','<p>'+(pool?'品类继承全部基础项，面板只引用电量、充电状态和提醒事件。':'面板必须引用这三项，设备未上报时隐藏对应读数。')+'</p>'+keys.map(k=>row(k)).join(''))
 }
 function tableNav(){
  return '<div class="tableNav"><a href="tables.html#template" target="_blank" rel="noopener">模板表 ↗</a><a href="tables.html#pool" target="_blank" rel="noopener">物模型池表 ↗</a><a href="tables.html#mapping" target="_blank" rel="noopener">组件映射 ↗</a></div>'
 }
 function template(){
- return '<div class="pinhead"><div class="cap">BREAST PUMP　/　2.0 DRAFT</div><h2>标准模板</h2>'+wrap(['属性','服务','事件'].map(x=>tag(core.filter(k=>kind(k)===x).length+' '+x,x)).join('')+tag('基础可引用 '+panelBase.length))+tableNav()+'</div><p>六类按需组合，仅以下三组能力必选。形态可切换。</p>'+
- ['mode','level','run'].map((g,i)=>'<div class="block"><div class="spread"><b>0'+(i+1)+'　'+familyInfo(g)+'</b><span class="micro">已锁定</span></div>'+members(g).filter(k=>core.includes(k)).map(k=>row(k)).join('')+'</div>').join('')+
- btn('从标准模板开始装配　→','start','','cta wide')+inherited()+detail('模板引用与升级规则',D.template.rules.map(r=>'<h4>'+r[0]+'</h4><p>'+r.slice(1).join(' ')+'</p>').join(''))
+ const sections=D.template.components.map((a,i)=>{
+  const keys=i===4?a.optionalBindings:a.requiredBindings
+  const title='<div class="spread"><b>0'+(i+1)+'　'+a.title+'</b>'+tag('组件必选')+'</div>'
+  const body=i===4?'<p>速度、夜灯、加热按产品选配。未选时保留组件，不显示空卡。卡内提醒可选，通知栏仍必绑。</p>'+detail('查看可选绑定',keys.map(k=>row(k)).join('')):'<p>以下 '+keys.length+' 项全部必绑</p>'+keys.map(k=>row(k)).join('')
+  return '<div class="block" data-required-family="'+(i+1)+'">'+title+body+'</div>'
+ }).join('')
+ return '<div class="pinhead"><div class="cap">BREAST PUMP　/　2.0 DRAFT</div><h2>标准模板</h2>'+wrap(tag('6 个组件必选')+tag(core.length+' 项品类必选')+tag('基础必引 '+panelBase.length))+tableNav()+'</div><p>仅通用因子的字段可选。必绑字段按上报和运行状态展示，操作取决于权限。</p>'+btn('从标准模板开始装配　→','start','','cta wide')+sections+detail('模板引用与升级规则',D.template.rules.map(r=>'<h4>'+r[0]+'</h4><p>'+r.slice(1).join(' ')+'</p>').join(''))
 }
 const tabs2=(items,a,active)=>'<div class="tabs2">'+items.map(([k,n])=>btn(n,a,k,k===active?'sel':'')).join('')+'</div>'
 function catalogue(){
  let edit=view===2,p=product(),ks=edit?panelKeys:K
- const grades=['全部','必选','可选','候选',...(edit?[]:['仅池内'])]
+ const grades=['全部','必选','可选',...(edit?[]:['仅池内'])]
  return '<div class="pinhead">'+(edit?
  '<div class="spread"><h2>装配 · '+selection().length+' 项</h2><div>'+btn('重置','reset','','tiny')+' '+btn('导出','export','','tiny sel')+'</div></div>'+
  '<p>载入型号示例 · 替换当前组合与形态</p>'+wrap(D.products.map((x,i)=>btn(x.name,'preset',i,'tiny '+(preset===i?'sel':''))).join(''))+
@@ -2287,7 +2387,7 @@ function catalogue(){
  '<div class="spread"><h2>物模型池</h2>'+tag(K.length+' 个品类标识')+'</div>'+tableNav())+
  '<div class="row" style="margin-top:9px"><input type="search" class="flex" id="search" placeholder="搜索标识、名称或组件" aria-label="搜索物模型" value="'+esc(q)+'">'+select('grade',grades.map(t=>[t,t==='全部'?'全部层级':t+' '+ks.filter(k=>tier(k)===t).length]),grade)+'</div>'+
  tabs2(['全部','属性','服务','事件'].map(t=>[t,t+' '+ks.filter(k=>t==='全部'||kind(k)===t).length]),'filter',filter)+'</div>'+
- (edit?'<p>品类 '+panelKeys.length+' 项可装配，含 '+core.length+' 项必选。基础可引用 '+panelBase.length+' 项。</p>'+(note?tip(esc(note),highlight.length?'good':''):''):'<p>标准面板 '+panelKeys.length+' 项 · 仅池内 '+(K.length-panelKeys.length)+' 项。基础继承 '+base.length+' 项另计。</p>')+
+ (edit?'<p>品类 '+panelKeys.length+' 项可装配，含 '+core.length+' 项必选。基础必引 '+panelBase.length+' 项。六组件必选，仅通用因子可选配字段。</p>'+(note?tip(esc(note),highlight.length?'good':''):''):'<p>标准面板 '+panelKeys.length+' 项 · 仅池内 '+(K.length-panelKeys.length)+' 项。基础继承 '+base.length+' 项另计。</p>')+
  familyNav()+'<div id="list"></div>'+inherited()
 }
 function list(){
@@ -2303,7 +2403,7 @@ function list(){
  let a=ks.filter(k=>group(k)===g&&!eventNames.includes(k))
  if(!a.length)return ''
  let all=roots(g).every(k=>selection().includes(k))
- return '<div class="block"><div class="spread"><b>'+groups[g][0]+'</b>'+(g==='none'||a.every(locked)?'':btn(all?'移除组':'选整组','bundle',g,'tiny '+(all?'':'sel')))+'</div>'+(g==='light'||g==='time'?'<p>整组按 '+name(bundle(g).find(k=>conflicts.flat().includes(k)))+' 预览</p>':'')+rows(a)+'</div>'
+ return '<div class="block"><div class="spread"><b>'+groups[g][0]+'</b>'+(g==='none'||a.every(locked)?'':btn(all?'移除组':'选整组','bundle',g,'tiny '+(all?'':'sel')))+'</div>'+(g==='light'?'<p>整组按 '+name(bundle(g).find(k=>conflicts.flat().includes(k)))+' 预览</p>':'')+rows(a)+'</div>'
  }).join('')
  return blocks?'<h3 class="groupLabel">'+(familyNames[i]||'辅助能力与待绑定')+'</h3>'+blocks:''
  }).join(''):rows(ks)
@@ -2359,7 +2459,7 @@ function notes(){
  section('D　型号条件',D.products.map((x,i)=>'<div class="spread" style="margin:5px 0"><b>'+x.name+'</b>'+tag(f.matrix[i],f.matrix[i]==='拟选'?'good':'')+'</div>').join('')+
  factorDetails+(map.length?detail('组件字段与原始示例 · '+map.length,map.map(a=>'<p><b>'+a[1]+' / '+a[2]+'</b>　'+a[6]+'<br>'+D.products.map((x,i)=>x.name+' '+a[7+i]).join(' · ')+'<br>'+a[11]+'</p>').join('')):'')+
  (biz.length?detail('业务连线 · '+biz.length,biz.map(a=>'<p>'+a.slice(1).join(' · ')+'</p>').join('')):'')+
- detail('评审边界与演示假设','<p>2026-12-17 · 标准表修订 44，业务表修订 101。未核实图片、产品版本、固件和真机。基础继承并不自动启用控件。</p><p>标准演示按左右目标、1–15 档、步长 1、独立恢复。图片借用 V3 素材示意。型号示例的待机图、设置路由、调档手势及加热范围均待确认。标准模拟假设速度为 1–5，夜灯按产品取档位或百分比。加热时长按 30 秒步长选择，设定温度在 37 与 38 °C 切换，暂停亮灯 10 / 20 / 30 秒，仅为模拟选项。手动选配只改变草稿，模拟动作不写设备。载入示例会重置模拟会话。</p><p>假设版本按各款目标范围演示，M5 Ultra 假设仅模式受选侧影响，其他型号模式以整机示意，分侧暂停独立，计时样例暂停时冻结。只在版本、权限、在线状态和基线均有效时才允许实际写入。</p>'))
+ detail('评审边界与演示假设','<p>2026-12-21 · 六组件必选评审稿。未核实图片、产品版本、固件和真机。基础继承并不自动启用控件。</p><p>标准演示按左右目标、1–15 档、步长 1、独立恢复。图片借用 V3 素材示意。型号示例的待机图、设置路由、调档手势及加热范围均待确认。标准模拟假设速度为 1–5，夜灯按产品取档位或百分比。加热时长按 30 秒步长选择，设定温度在 37 与 38 °C 切换，暂停亮灯 10 / 20 / 30 秒，仅为模拟选项。手动选配只改变草稿，模拟动作不写设备。载入示例会重置模拟会话。</p><p>假设版本按各款目标范围演示，M5 Ultra 假设仅模式受选侧影响，其他型号模式以整机示意，分侧暂停独立，计时样例暂停时冻结。只在版本、权限、在线状态和基线均有效时才允许实际写入。</p>'))
 }
 function legacyNav(){
  return '<div class="pinhead"><div class="cap">原组件库　/　12 月 8 日</div><h2>原模板回看</h2>'+wrap(D.models.map(m=>btn(m,'model',m,'tiny '+(m===legacy?'sel':''))).join(''))+'</div><p>原库 18 个组件 · 42 处装配。选择组件自动切换到已装配的原模板。</p>'+D.catalog.map(c=>btn('<div><b>'+c.name+'</b><code>'+c.base+' · '+c.id+'</code></div>'+tag(D.bindings[legacy][c.id]?'已装配':'其他模板'),'old',c.id,'item '+(oldKey===c.id?'sel':''))).join('')
@@ -2408,7 +2508,7 @@ function paint(){
   modeControls+program+rhythm,['program','rhythm'].includes(key)?'picked':'')
  // The model inspector previews the field even before use. The running card never renders placeholders.
  const inspectTime=view===1&&key==='time'&&!running
- const stamp=i=>'<b data-clock="'+i+'">'+(currentClock()?clock(has('sessionRemainingSec')?z.remaining[i]:z.elapsed[i]):'计数原值待解析')+'</b>'
+ const stamp=i=>'<b data-clock="'+i+'">'+(currentClock()?clock(currentClock()==='sessionRemainingSec'?z.remaining[i]:z.elapsed[i]):'计数原值待解析')+'</b>'
  let timer=inspectTime?unit('time','字段预览 · '+name(focus),sideTime()?'<div class="statline">左 '+stamp(0)+'右 '+stamp(1)+'</div>':stamp(0)):''
  let gear=levelUnit()
  if(!three())gear=gear.replace('<div class="step-meta">',levelSelector()+'<div class="step-meta">')
@@ -2429,7 +2529,7 @@ setInterval(()=>{
  if(view===3||!z.online||before)return
  z.run.forEach((r,i)=>{if(r==='吸乳中'){if(z.rhythmSec)z.rhythmSec[i]++;z.elapsed[i]++;z.remaining[i]=Math.max(0,z.remaining[i]-1)}})
  factorTick();updateRhythm()
- document.querySelectorAll('.liveValues [data-clock]').forEach(n=>n.textContent=clock((has('sessionRemainingSec')?z.remaining:z.elapsed)[+n.dataset.clock]))
+ document.querySelectorAll('.liveValues [data-clock]').forEach(n=>n.textContent=clock((currentClock()==='sessionRemainingSec'?z.remaining:z.elapsed)[+n.dataset.clock]))
 },1000)
 function phoneAction(a,v,scope){
  if(a==='target'){z.side=v;z.msg='当前选择 · '+v;if(library()){piece='side';key='mode';$('notes').scrollTop=0;render();revealPiece()}else paint();return}
@@ -2538,7 +2638,7 @@ function scrollPhone(){let p=product()
 }
 function download(){
  const snapshot=before;before=false
- let combo=fullDemo()?closure(example.items):selection(),chosen=(fullDemo()?example.items:manual).filter(k=>opt.includes(k)),data={status:D.status,template:D.template.id,product:productSnapshot(),writable:false,required:core,manual:chosen,automatic:difference(combo,[...core,...chosen]),inherited:panelBase,category:combo,effective:[...panelBase,...combo],definitions:combo.map(k=>effectiveField(k,fullDemo()?example:draft)),componentForms:exportLayouts(combo),formOverrides:{...forms},timerSelection:members('time').find(k=>combo.includes(k))||null,protocolVersion:null,...sixExport(combo,fullDemo()?example:draft)}
+ let combo=fullDemo()?closure(example.items):selection(),chosen=(fullDemo()?example.items:manual).filter(k=>opt.includes(k)),data={status:D.status,template:D.template.id,product:productSnapshot(),writable:false,required:core,requiredComponents:D.template.components.map(x=>x.title),manual:chosen,automatic:difference(combo,[...core,...chosen]),inherited:panelBase,category:combo,effective:[...panelBase,...combo],definitions:combo.map(k=>effectiveField(k,fullDemo()?example:draft)),componentForms:exportLayouts(combo),formOverrides:{...forms},timerSelection:(fullDemo()?example:draft).timer||null,protocolVersion:null,...sixExport(combo,fullDemo()?example:draft)}
  before=snapshot
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='吸奶器-'+(product()?.name||'自选')+'-2.0评审清单.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)
 }
