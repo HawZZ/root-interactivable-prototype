@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>产品详情 · 白名单授权清理 V1.1</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#606266;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",Arial,sans-serif;background:#f8f9fa;--blue:#456fff;--line:#e5e9f0;--red:#cb3b40}
+button,select,input{font:inherit;color:inherit;max-width:100%;accent-color:var(--blue)}button,select,input[type=datetime-local]{padding:5px 14px;min-height:32px;border:1px solid #dcdfe6;background:white;border-radius:4px;cursor:pointer;line-height:20px}
+button:hover:enabled{border-color:#93b3fb;color:#305ce5;background:#eff5ff}button:disabled{opacity:.53;cursor:not-allowed}button:focus-visible,select:focus-visible{outline:2px solid #538bff;outline-offset:2px}button+button{margin-left:8px}
+.primary,.primary:hover:enabled{background:var(--blue);border-color:var(--blue);color:white}.danger,.danger:hover:enabled{background:var(--red);color:white;border-color:var(--red)}.warn{color:var(--red);border-color:#f1babe}.link{color:#315bdf;border-color:transparent;padding:3px 5px;font-weight:600}
+#root{display:flex;height:100dvh;overflow:hidden}#work{display:flex;flex:1;min-width:0;position:relative;isolation:isolate}nav{width:208px;flex:none;background:#001525;color:#ffffffb5;overflow:auto}
+.brand{height:66px;display:flex;align-items:center;justify-content:center;color:white;font-size:16px;letter-spacing:1px}.brand b{color:#a5df2f;margin-right:7px;font-size:13px}
+nav div{padding:11px 16px}nav .sub{padding:9px 0 9px 32px;margin:5px 8px;border-radius:4px}nav .active{background:var(--blue);color:white}
+main{flex:1;min-width:0;display:flex;flex-direction:column}header{background:white;height:54px;padding:3px 24px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #eee}header strong{font-size:16px}small,.muted,dt{color:#858b97;font-size:12px}
+.tabs{height:37px;padding:8px 27px;word-spacing:17px;color:#999;font-size:13px;border-bottom:1px solid #ddd}.tabs b{color:var(--blue);background:white;border:1px solid var(--line);border-bottom:0;padding:9px 12px;border-radius:8px 8px 0 0}
+.scroll{overflow:auto;flex:1;padding:12px;scroll-padding:25px}.sheet{background:white;border-radius:5px;padding:12px 12px 40px;min-height:99%}.flex,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row{justify-content:space-between}.flex button+button,.row button+button{margin:0}
+h2,h3,p{margin:0}h2{font-size:20px}h3{font-size:18px}.tag{border-radius:4px;padding:2px 9px;font-size:12px}.sky{color:#4471fc;background:#edf4ff;border:1px solid #c7ddff}.green{color:#4ba427;background:#f0faec;border:1px solid #b4e39f}.orange{color:#d58320;background:#fff7eb;border:1px solid #fae4c4}
+.meta{margin:7px 0 0 65px;padding-bottom:5px;border-bottom:1px dashed #ddd;width:fit-content;max-width:96%;color:#92969f;font-size:12px}
+.steps{margin:23px 0;background:#f5f7fa;color:#61b936;display:flex;justify-content:space-evenly;font-size:16px;align-items:center;border-radius:5px;padding:10px;gap:4px;flex-wrap:wrap}.steps i{color:#b8bcc4}
+.banner{background:#fdf6ec;color:#dc942d;padding:12px 18px;border-radius:4px}.block{padding:16px}.info{display:grid;grid-template-columns:repeat(3,1fr);gap:15px 20px;margin:44px 0 50px}.info div{display:grid;grid-template-columns:44% 1fr}dt{text-align:right;padding-right:14px;font-size:14px;color:#909399}dd{margin:0;overflow-wrap:anywhere}
+#white{padding:13px 16px}.entry{margin:17px 0 8px 50px}.note{font-size:13px;margin-top:8px;color:#737e92;overflow-wrap:anywhere}.alert{font-size:13px;padding:10px 12px;margin:10px 0;background:#fff6eb;color:#975509;border-radius:4px;overflow-wrap:anywhere}
+.result{border-top:1px solid var(--line);padding:10px 0;margin-top:10px;overflow-wrap:anywhere}.result b{color:#243958}.error{color:#bc3038;margin-top:7px}.ok{color:#268250}footer{display:flex;justify-content:flex-end;background:white;padding:11px 24px;box-shadow:0 -2px 12px #182e490d;border-radius:14px 14px 0 0}
+.mask{position:absolute;inset:0;z-index:3;background:#0007;display:flex;align-items:flex-start;justify-content:center;padding:clamp(12px,15vh,180px) 10px 10px}
+.dialog{background:white;padding:16px;border-radius:5px;width:580px;max-width:100%;max-height:100%;overflow:auto;box-shadow:0 16px 44px #00173129}.dialog h2{font-size:18px;font-weight:500;color:#303133}.close{border:0;padding:0 6px;color:#888;font-size:19px}.dialog table{margin:18px 0;width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}.dialog td,.dialog th{padding:9px;border:1px solid var(--line);text-align:left;overflow-wrap:anywhere}.dialog th{background:#f5f7fa}.field{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:18px 0 8px;padding:2px 0}.field>span:not(.mark){width:84px;text-align:right}.field input{vertical-align:middle;margin:0 6px 2px 0}label{cursor:pointer}.inset{padding-left:98px}.actions{margin-top:22px;text-align:right}
+aside{width:330px;overflow:auto;padding:18px;background:#f2f5fb;border-left:1px solid #dce2ec;font-size:13px;color:#354764}aside h3{font-size:17px}aside h4{margin:14px 0 6px;color:#445269;font-size:13px}aside button{padding:5px 9px}aside select{padding:4px 8px}aside .flex{gap:6px}.card{display:block;width:100%;text-align:left;background:#fff;padding:12px;border:1px solid #e0e6f1;border-radius:8px;margin:10px 0;color:#54637a;font-size:13px}aside .card+.card{margin-left:0}.card b{display:block;color:#254dbe;margin-bottom:5px}
+.mark{font:600 11px/18px Arial;color:white;background:#4267dc;width:18px;height:18px;display:inline-block;border-radius:10px;text-align:center;margin-right:4px;vertical-align:middle;cursor:pointer}.lit{outline:2px solid #547fff;outline-offset:3px;border-radius:3px}.fold .mark,.fold aside,.unfold{display:none}.fold .unfold{display:block;position:absolute;right:12px;bottom:9px;z-index:5;color:#284bb3}.lab{border-top:1px solid #d3dceb;margin-top:15px}.lab p{margin:6px 0}.lab label{display:block;margin:8px 0}.lab summary{cursor:pointer;font-weight:600;padding:8px 0}.lab details{border-top:1px solid #dce3ef;margin:12px 0}
+@media(max-width:1570px){#root:not(.fold) nav{width:150px}#root:not(.fold) .brand{letter-spacing:0;font-size:13px}#root:not(.fold) .brand b{display:none}.steps{font-size:14px}.info{margin:22px 0;gap:11px}.meta{margin-left:0}}
+@media(max-width:1330px){#root:not(.fold) nav{display:none}.info{grid-template-columns:1fr 1fr}.steps i{display:none}.entry{margin-left:0}}
+@media(max-width:1000px){nav{display:none}#root:not(.fold) aside{width:290px}.field{gap:8px}.inset{padding-left:0}.steps{justify-content:flex-start;gap:10px}}
+@media(max-width:800px){#root:not(.fold) aside{position:absolute;z-index:6;right:0;width:min(330px,95vw);height:100%;box-shadow:-10px 0 50px #08143145}.mask{padding:12px 6px 54px}.block,#white{padding:12px 3px}.dialog{padding:12px}.info{grid-template-columns:1fr}.field>span:not(.mark){width:auto}.scroll{padding:6px}.entry{gap:6px}.dialog td,.dialog th{padding:5px;font-size:12px}.actions{position:sticky;bottom:-12px;background:white;padding:8px 0}.tabs{padding-left:10px}.meta{overflow-wrap:anywhere}.banner{padding:8px}.sheet{padding:9px}header{padding:4px 12px}.steps{font-size:12px;margin:12px 0}}
+@media(max-height:570px){.mask{padding:6px 6px 52px}footer,.tabs{display:none}header{height:42px}.scroll{padding:6px}}
+@media(min-width:1571px){.meta{margin-top:-17px}.steps{margin-bottom:25px}.brand{height:64px}.block{padding-bottom:20px}}
+.dialog .field.inset{padding-left:98px}.dialog .inset .mark{margin-left:-32px;text-align:center}.dialog .field:has(.mark){column-gap:12px}
+@media(max-width:600px){.dialog .field.inset{padding-left:32px}}
+#recheck p{margin:6px 0}#recheck label{display:inline-flex;align-items:center;max-width:100%;padding:8px 0}.dialog:has(#recheck) .actions{position:static}
+.cleanup{margin-top:16px;border:1px solid #e0e5ed;border-radius:6px;padding:12px 14px;background:#fff}
+.cleanup.enabled{background:#f6f9ff;border-color:#b8ceff}
+.toggleClean,.zoneTitle,.zoneChoices,.summaryLine{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toggleClean{color:#303744;font-weight:600}.toggleClean small{font-weight:400}
+.cleanup input,.rangeBox input{width:15px;height:15px;flex:none;margin:0;cursor:pointer}
+.cleanup label,.rangeBox label{display:inline-flex;align-items:center;gap:7px;min-height:28px}
+.cleanup input:focus-visible,.rangeBox input:focus-visible{outline:2px solid #7395ff;outline-offset:2px}
+.mutedToggle label{opacity:.6;cursor:default}
+.rangeBox{margin:16px 0 0}.cleanup .rangeBox{margin:6px 0 0 33px;padding:4px 0 2px 14px;border-left:2px solid #cedfff}
+.fold .cleanup .rangeBox{margin-left:6px}
+.zoneTitle{justify-content:space-between;gap:0}.zoneTitle b{font-weight:500;color:#303744}.zoneTitle small{color:#6a7890}
+.zoneChoices{gap:6px 22px;margin:6px 0 12px}.zoneChoices label:has(input:checked),.zoneTitle label:has(input:checked){color:#305bd6}
+.impact{border-top:1px solid #dce4f3;padding-top:10px;font-size:13px}
+.summaryLine{justify-content:space-between;gap:6px}.sum{color:#224fc6;font-weight:600}.impact .alert{margin:8px 0 0;padding:8px 10px;line-height:1.6}
+.impact .note{margin:4px 0 0}.rangeBox .mark{margin-right:6px}
+@media(max-width:600px){.cleanup{padding:9px}.cleanup .rangeBox{margin-left:10px;padding-left:10px}.zoneChoices{gap:4px 14px}.zoneTitle{gap:4px}.dialog .actions{position:static}}
+</style>
+<div id="root"></div>
+<script>
+const $=id=>document.getElementById(id), zones={DEV:'测试数据',NA:'北美',AP:'亚太',EU:'欧洲',CN:'中国'}, keys=Object.keys(zones), store='whitelist-B3-demo-v11', root=$('root')
+const init=()=>({state:'开发中',mode:'指定白名单用户',role:'全区维护',fault:'正常',now:'2026-12-23T10:00',approval:false,areas:keys,seq:4,rows:[['NA','甲',1],['NA','乙',2],['EU','丙',3]],logs:[],last:'',other:['B'],version:1})
+let s=JSON.parse(sessionStorage.getItem(store)||'null')||init(),fold=innerWidth<=800,m=null,error='',notice='',busy=false,links=[],epoch=0
+const save=()=>sessionStorage.setItem(store,JSON.stringify(s)),btn=(t,act,cl='',off=false,id='')=>'<button '+(id?'id="'+id+'" ':'')+'class="'+cl+'" '+(off?'disabled':'')+' data-a="'+act+'">'+t+'</button>'
+function mark(n,t,desc){links.push([n,t,desc]);return '<span class="mark" data-a="go:'+n+'">'+n+'</span>'}
+const list=(v)=>v.map(k=>zones[k]).join('、'),all=(a)=>a?.length===s.areas.length&&s.areas.every(k=>a.includes(k)),scope=(a,isAll)=>isAll?'全部区域（'+list(a)+'）':list(a),
+canSee=k=>s.role!=='无查看权'&&(s.role!=='北美与亚太'||['NA','AP'].includes(k))&&(s.role!=='仅北美'||k==='NA'),visible=()=>s.areas.filter(canSee),write=k=>canSee(k)&&!['仅查看','无查看权'].includes(s.role),usable=()=>s.areas.filter(write),allowed=(a,isAll)=>a?.length&&a.every(k=>usable().includes(k))&&(!isAll||all(a)),seen=a=>a.every(canSee),
+rows=a=>s.rows.filter(r=>a.includes(r[0])),count=a=>new Set(rows(a).map(r=>r[0]+r[1])).size,
+pick=()=>m.sel.slice(),unknown=()=>s.logs.some(l=>l.status==='待核实'),readFail=()=>s.fault==='名单读取失败',
+stamp=()=>s.now.replace('T',' '), tick=()=>++s.seq
+function overlap(a){
+ if(s.plan?.invalid)return ''
+ let plan=s.plan?.a?.filter(k=>a.includes(k)&&canSee(k))
+ return plan?.length?'<div class="alert">待清理区域 · '+list(plan)+'。上架生效时将清空，期间新增也会清理。</div>':''
+}
+function policy(){return '仅清除指定授权，公司或其他可见规则不变。'+(s.mode==='所有白名单用户'?'所有白名单用户仍可体验，清空指定授权无法限制此范围。':'')}
+function logItem(l){
+ if(!seen(l.a))return '<div class="result">清理记录受限</div>'
+ const can=allowed(l.a,l.all)&&!unknown()
+ return '<div class="result"><div class="row"><b>'+l.source+' · '+l.status+'</b><span>'+scope(l.a,l.all)+'</span></div><div class="note">#'+l.id+'　DEMO-A　操作员 01　'+l.time+' UTC+8</div>'+
+ (l.status==='已失效'?l.reason+'，原清理已终止，请重新核对后另行清理。':l.status==='待核实'?'结果未知，请勿重复操作。 '+btn('核实结果','check:'+l.id,'link'):l.status==='失败'?'<p class="error">'+l.reason+'</p>'+btn('重试原批次','retry:'+l.id,'',!can)+btn('放弃此批次','drop:'+l.id,'',!can):l.status==='成功'?'<p class="ok">已撤销 '+l.done+' 条，跳过 '+l.skip+' 条</p>':'已结束，不再执行')+'</div>'
+}
+function page(){
+ let pending=s.plan,disabled=unknown()||!usable().length,canList=['开发中','已下架'].includes(s.state)&&!pending
+ let a=mark(1,'上架产品 · R01–03','首次与重新上架均可选清理。默认保留。上架是否成功与清理结果分开显示。'),b=mark(2,'指定白名单用户 · R04','只读查看各区授权，去掉原编辑图标。新增和单人变更请到 App → 白名单管理。'),c=mark(3,'清空白名单授权 · R05–08','可复选多个数据中心或全选。按产品和区域清理全部页。无权、未选、0 条或待核实时不能执行。')
+ let info=['产品ID|DEMO-A','产品状态|'+s.state,'所属平台|ROOT云','产品名称|AP01OK空净','流程配网路由方式|原子化','设备认证方式|三元组认证','通讯方式|WIFI+BLE Mesh','创建用户|产品组','产品型号|AP01OK','显示型号|AP01OK','配网方式|蓝牙配网','创建时间|2026-11-26 18:35:43','客服型号|--','配网交互方式|NO_CONNECTION','动态接入|支持','唯一编码|88888888','原子化配网|支持','支持频段|2.4GHz','绑定方式|弱绑定','设备是否可以编组|不支持','设备类型|直连设备','编辑用户|操作员 01','仅蓝牙配网|关闭','产品代码|--','产品共享|开启','引导分享|关闭','合规设备|不需要','最近编辑时间|2026-12-02 07:07:58','最低支持版本|3.9.0','产品类型|空气质量','所属App|momcozy','产品图片|原子化配网图','动态图1|--','动态图2|--']
+ return '<nav><section class="brand"><b>路特创新</b> AIoT Platform</section>'+['◴　概览','◫　智能产品','产品列表','消息推送','▣　设备管理','设备列表','固件管理','OTA','虚拟版本配置','◈　App','App列表','App升级','扩展程序管理','白名单管理','白名单标签组管理','日志文件','⚙　配置中心','物模型池','产品模板','产品分类','耗材分类','多语言'].map((x,i)=>'<div class="'+(x.includes('　')?'':'sub')+(i===2?' active':'')+'">'+x+'</div>').join('')+'</nav><main><header>← <div><strong>智能产品</strong><br><small>查看产品详情　/　产品列表　/　智能产品</small></div></header><div class="tabs">概览 产品列表 <b>产品详情 ×</b></div><div class="scroll" id="scroll"><div class="sheet">'+
+ '<div class="row"><div class="flex"><svg width="54" height="54" viewBox="0 0 54 54"><rect width="54" height="54" fill="#242229" rx="4"/><rect x="14" y="3" width="26" height="48" rx="6" fill="#f6f6f6"/><rect x="21" y="8" width="12" height="24" rx="6" fill="#dadede"/><circle cx="27" cy="14" r="4" fill="white" stroke="#5ec7b3"/><path d="M17 36H37 M17 39H37 M17 42H37" stroke="#bbb"/></svg><h2>AP01OK空净</h2><span class="tag sky">ROOT云</span><span class="tag orange">'+s.state+'</span></div><div class="flex"><span class="sky tag">查看 ProductProfile</span><span>编辑上架范围</span><div id="n1">'+a+(canList?btn('上架产品','launch','green',false,'launch'):pending?pending.stage:'已上架')+'</div></div></div>'+
+ '<div class="meta">产品分类　空气质量　 ｜　 产品型号　AP01OK　 ｜　 产品代码　--　 ｜　 产品ID　DEMO-A　 ｜　 产品模板ID　TPL-01　 ｜　 上架范围　全部放开</div>'+
+ (pending?'<div class="alert">'+pending.stage+' · '+(pending.at?pending.at.replace('T',' ')+' UTC+8':'立即生效')+'　'+(pending.invalid?'清理范围已失效，不执行清理':pending.a.length?(seen(pending.a)?'清理 '+scope(pending.a,pending.all):'清理范围受限'):'保留授权')+'</div>':'')+
+ (s.last?'<div class="alert" role="status">'+s.last+'</div>':'')+
+ '<div class="steps">'+['基础信息','功能设计','扩展程序','固件配置','设备调试','配网引导','高级配置'].map(x=>'☑ '+x).join('<i>〉</i>')+'</div><div class="banner">●　共享权限已开启<br>　　新版 APP 可展示「共享设备」入口，新版共享设备接口允许创建共享。旧版 APP 原共享设备接口保持不变。</div>'+
+ '<div class="block"><div class="row"><h3>产品信息</h3><span>编辑产品信息</span></div><dl class="info">'+info.map(x=>'<div><dt>'+x.split('|')[0]+'：</dt><dd>'+x.split('|')[1]+'</dd></div>').join('')+'</dl></div>'+
+ '<div id="white"><h3>测试白名单</h3><p class="note">仅白名单用户可在未上架的功能版本中添加设备以及体验最新的功能，当功能版本发布后，所有配置项将生效。</p><div class="flex entry">可见用户：'+(s.mode==='指定白名单用户'?'':s.mode+'　')+'<div id="n2">'+b+btn('指定白名单用户','view','link',!visible().length,'view')+'</div><div id="n3">'+c+btn('清空白名单授权','manual','warn',disabled,'manual')+'</div></div>'+
+ '<p class="note">'+(disabled?(unknown()?'清理结果待核实。':'没有清理权限。'):'')+policy()+'</p>'+overlap(visible())+(s.logs.length?'<h4>清理记录</h4>'+s.logs.map(logItem).join(''):'')+'</div></div></div><footer><span>下一步　→</span></footer></main>'
+}
+
+function select(id,items,v,first=''){
+ return '<select id="'+id+'">'+(first?'<option value="">'+first+'</option>':'')+items.map(x=>'<option value="'+x+'" '+(x===v?'selected':'')+'>'+(x==='ALL'?'全部区域':zones[x]||x)+'</option>').join('')+'</select>'
+}
+function pop(){
+ links=[]
+ let launch=m.kind==='launch', view=m.kind==='view', a=pick(), disabled=unknown()||!usable().length
+ let title=launch?'上架产品':view?'白名单列表':'清空白名单授权'
+ let html='<section class="mask"><div class="dialog" id="dialog" role="dialog" aria-label="'+title+'"><div class="row"><h2>'+title+'</h2>'+btn('×','close','close')+'</div>'
+ if(view){
+ let r=m.zone,l=rows([r]),i=m.p*2
+ html+='<div id="n1" class="flex">'+mark(1,'数据中心 · R04','仅可查看授权范围内的页签。切换回第一页，数据与计数按相同产品和区域读取。')+visible().map(k=>btn(zones[k],'zone:'+k,r===k?'sky':'')).join('')+'</div>'+overlap([r])+
+ '<div id="n2">'+mark(2,'授权明细 · R04','按用户去重，演示每页 2 人。账号与联系方式脱敏，读取失败不可当作空名单。')+
+ (busy?'正在读取…':readFail()?'授权读取失败 '+btn('重新读取','read'):!canSee(r)?'无查看权限':'已指定 '+count([r])+' 条<table><tr><th>用户账号</th><th>昵称</th><th>邮箱</th><th>手机</th></tr>'+l.slice(i,i+2).map(([k,u,id])=>'<tr><td>'+k+'***'+id+'</td><td>测试'+u+'</td><td>m***@demo.test</td><td>***'+(1000+id)+'</td></tr>').join('')+'</table>'+(l.length>2?btn('上一页','prev','',i===0)+' '+(m.p+1)+' / '+Math.ceil(l.length/2)+' '+btn('下一页','next','',i+2>=l.length):!l.length?'暂无指定授权':''))+'</div><p class="note">'+policy()+'</p>'
+ }else{
+ if(launch)html+='<table><tr><th style="width:50%">上架范围</th><td>全部放开</td></tr></table><div id="n1" class="field"><span>'+mark(1,'生效方式 · R02','默认立即。定时必填，精确到分钟，按模拟服务器 UTC+8 判断。审批通过且到点才生效，已到点按立即处理。')+'生效方式</span><label><input name="when" type="radio" value="now" '+(!m.timed?'checked':'')+'>立即生效</label><label><input name="when" type="radio" value="later" '+(m.timed?'checked':'')+'>定时生效</label></div>'+
+ (m.timed?'<div class="inset"><input type="datetime-local" id="at" value="'+m.at+'"> UTC+8</div>':'')+
+ '<section class="cleanup '+(m.clear?'enabled':'')+'"><div class="toggleClean '+(disabled?'mutedToggle':'')+'" id="n2">'+mark(2,'清空白名单授权 · R01','默认关闭。勾选后，才能在下方选择一个或多个区域。取消勾选即收起并清除选择。')+'<label><input type="checkbox" id="clear" aria-controls="cleanupOptions" aria-expanded="'+m.clear+'" '+(m.clear?'checked':'')+(disabled?' disabled':'')+'>清空白名单授权</label>'+(disabled?'<small>无清理权限或结果待核实</small>':'')+'</div>'
+ if(m.clear){
+ const n=launch?3:1
+ const zoneChoice=k=>'<label><input type="checkbox" data-zone="'+k+'" id="zone-'+k+'" '+((k==='ALL'?all(a):a.includes(k))?'checked':'')+'>'+(k==='ALL'?'全部区域':zones[k])+'</label>'
+ html+='<div class="rangeBox" id="cleanupOptions"><div id="n'+n+'"><div class="zoneTitle"><b>'+mark(n,'清理范围 · R06–07','至少选择一个区域。部分选中时可一键全选，再点可取消全选。只有全区可查可写时显示「全部区域」。')+'清理范围 <small>（可多选）</small></b>'+(all(usable())?zoneChoice('ALL'):'')+'</div>'+
+ '<div class="zoneChoices" id="range" role="group" aria-label="清理范围">'+usable().map(zoneChoice).join('')+'</div></div>'+
+ '<div class="impact" id="n'+(n+1)+'"><div class="summaryLine"><span>'+mark(n+1,'确认影响 · R02/05',launch?'当前合计仅作预估，允许为零。实际上架成功时以所选区域当时的授权为准。':'合并统计所选区域全部页。0 条不可提交，名单变化须重新核对后再确认。')+'AP01OK空净（DEMO-A）</span><span class="sum" aria-live="polite">'+
+ (!a.length?'请至少选择一个区域':busy?'读取中…':readFail()?'授权读取失败 '+btn('重新读取','read'):'已选 '+a.length+' 个区域 · 当前 '+count(a)+' 条授权')+'</span></div>'+
+ (a.length?'<p class="note">'+scope(a,all(a))+'</p>':'')+
+ '<div class="alert">'+(launch?'上架生效时清空所选区域，等待期间新增的授权也会清理。':'确认后立即清空所选区域的全部指定授权。')+'操作不可撤销。<br>'+policy()+'</div>'+(!launch?overlap(a):'')+'</div></div>'
+ }else if(launch)html+='<div hidden id="cleanupOptions"></div>'
+ if(launch)html+='</section>'
+ }
+ if(m.review&&!readFail()&&!busy)html+='<div class="alert" id="recheck">授权已变化，请核对最新名单后再次确认。<p>'+rows(a).map(([k,u,id])=>zones[k]+' · 测试'+u+'（'+k+'***'+id+'）').join('、')+'</p><label><input id="reviewed" type="checkbox" '+(m.ack?'checked':'')+'>我已核对最新名单</label></div>'
+ const off=busy||(m.review&&!m.ack)||(m.clear&&(!allowed(a,all(a))||readFail()||unknown()||!launch&&!count(a)))
+ return html+'<div class="error" role="alert">'+error+'</div><div class="actions">'+btn(view?'关闭':'取消','close')+(view?'':btn(busy?'处理中…':launch?'确认上架':'确认清空','submit',launch?'primary':'danger',off,'submit'))+'</div></div></section>'
+}
+function side(){
+ const p=s.plan,na=canSee('NA'), rights=write('NA'), ja=s.rows.some(x=>x[1]==='甲')
+ return '<aside id="side"><div class="row"><h3>原型批注</h3>'+btn('收起 ›','fold')+'</div><p class="note">V1.1　/　'+(m?{view:'授权查询',manual:'手动清理',launch:'上架设置'}[m.kind]:'基础信息')+'　·　仅本地模拟</p>'+links.map(([n,t,d])=>btn('<b>'+n+'　'+t+'</b>'+d,'goto:'+n,'card',false,'card'+n)).join('')+
+ '<section class="lab"><h4>演示控制</h4><p>'+stamp()+' UTC+8</p><div class="flex">'+btn('重置样例','reset')+btn('定位白名单','locate','',!!m)+btn('定位上架','top','',!!m)+'</div>'+
+ '<label>权限　'+select('role',['全区维护','仅北美','北美与亚太','仅查看','无查看权'],s.role)+'</label><label>模拟　'+select('fault',['正常','名单读取失败','清理失败','丢响应','上架失败'],s.fault)+'</label>'+
+ '<label><input id="approval" type="checkbox" '+(s.approval?'checked':'')+(p?' disabled':'')+'> 上架需审批</label>'+
+ (p?'<div class="flex">'+(p.stage==='待审批'?btn('通过','approve')+btn('驳回','reject'):btn('到点生效','due'))+btn('撤销计划','cancelPlan')+(p.at&&p.stage==='待审批'?btn('时钟到点','advance'):'')+'</div>':'')+
+ '<p class="note">名单读取失败同时模拟预览与执行取数失败。全区维护、仅查看包含历史区域查看权。<br>模拟白名单管理 · 其他操作者</p><div class="flex">'+btn('北美加新人','add','',!rights)+btn('亚太加新人','ap','',!write('AP'))+btn('欧洲加新人','eu','',!write('EU'))+btn('北美等量替换','replace','',!rights||!count(['NA']))+btn('复授甲 A','grant','',!rights||ja)+btn('甲撤销后复授','swapA','',!rights||!ja)+'</div>'+
+ '<p id="sample">'+(na?'甲持有 '+[...(ja?['A']:[]),...s.other].join('+')+'　':'')+visible().map(k=>zones[k]+count([k])).join(' · ')+'</p>'+
+ '<div class="flex">'+btn('读取甲的授权','readUser','',!rights)+btn('旧表加 C 并保存','addC','',!rights||!s.form)+'</div><p class="note">'+(rights&&s.form?'已读 '+s.form.items.join('+'):'')+'</p><p class="error" id="notice">'+notice+'</p>'+
+ '<details '+(s.more?'open':'')+'><summary>更多边界样例</summary><label>可见规则 '+select('mode',['指定白名单用户','所有公司用户','所有公司用户 + 指定白名单用户','所有白名单用户'],s.mode)+'</label><div class="flex">'+btn('切换中国区可用性','areas','',count(['CN'])>0)+btn('模拟下架','unlist','',!!p||!!m||s.state!=='已上架')+btn('重放上次回调','replay','',!s.consumed)+'</div></details>'+
+ '<p class="note">以开发站 AP01OK 和用户截图为基线。产品 ID、人员、其他字段及图标为示例。审批和白名单管理仅模拟相关动作。真实 App 可见性、设备与固件需联调。</p></section></aside>'
+}
+function render(jump){
+ let sy=$('scroll')?.scrollTop||0,ay=$('side')?.scrollTop||0,dy=$('dialog')?.scrollTop||0
+ epoch++;links=[]
+ let body=page(),modal=m?pop():'';if(m)body=body.replaceAll('id="n','id="background-n')
+ root.className=fold?'fold':''
+ root.innerHTML='<div id="work"><div style="display:contents" '+(m?'inert':'')+'>'+body+'</div>'+modal+'</div>'+side()+btn('原型批注','fold','unfold')
+ if($('zone-ALL'))$('zone-ALL').indeterminate=m.sel.length>0&&!all(m.sel)
+ $('scroll').scrollTop=sy;$('side').scrollTop=jump==='panel'?0:ay
+ if(m&&$('reviewed')&&performance.now()<m.lockedUntil){
+ const box=$('reviewed');box.disabled=true
+ setTimeout(()=>{if(box.isConnected)box.disabled=false},Math.ceil(m.lockedUntil-performance.now())+1)
+ }
+ if(m){$('dialog').scrollTop=dy;$('dialog').querySelector('button').focus({preventScroll:true})}
+ if(jump==='white')$('white').scrollIntoView({block:'start'})
+ if(jump==='top')$('scroll').scrollTop=0
+ save()
+}
+function preview(){if(m&&m.kind!=='view')m.signature=JSON.stringify(rows(pick()))}
+function loadList(){busy=true;render();let ref=m;setTimeout(()=>{if(m===ref){busy=false;render()}},230)}
+function newRow(k,u){s.rows.push([k,u||'新'+s.seq,tick()]);if(u==='甲')s.version++}
+function execute(l){
+ if(!['新建','失败'].includes(l.status))return
+ const fail=readFail()?'授权读取失败，未执行清理':!allowed(l.a,l.all)?'权限或区域已变化':unknown()?'前一笔待核实':s.fault==='清理失败'?'清理服务异常':''
+ if(l.all&&!all(l.a)||l.a.some(k=>!s.areas.includes(k))){l.status='已失效';l.reason='原范围已失效';return}
+ if(fail){l.status='失败';l.reason=fail;return}
+ const gone=s.rows.filter(r=>l.ids.includes(r[2]))
+ s.rows=s.rows.filter(r=>!l.ids.includes(r[2]))
+ if(gone.some(x=>x[1]==='甲'))s.version++
+ l.done=gone.length;l.skip=l.ids.length-l.done;l.status=s.fault==='丢响应'?'待核实':'成功'
+}
+function clean(a,isAll,source,invalid=false){
+ const l={id:tick(),a,all:isAll,source,time:stamp(),ids:rows(a).map(r=>r[2]),status:'新建'}
+ s.logs.unshift(l)
+ if(invalid||readFail()){l.status='已失效';l.reason=invalid?'原范围已失效':'授权读取失败，无法确定生效时的名单';l.ids=[]}
+ else execute(l)
+ s.last=(source==='上架联动'?'已上架，':'')+(['失败','已失效'].includes(l.status)?'白名单清理失败':l.status==='待核实'?'清理结果待核实':'白名单清理成功')+'，请查看清理记录。'
+}
+function release(id){
+ let p=s.plan
+ if(!p||p.id!==id||p.stage==='待审批')return
+ if(p.at&&p.at>s.now){s.state='上架中';p.stage='等待定时';return}
+ s.plan=null;s.consumed=id
+ if(s.fault==='上架失败'){s.state=p.old;s.last='上架失败，未执行联动清理。';return}
+ s.state='已上架';s.last='已上架，保留白名单授权。'
+ if(p.a.length)clean(p.a,p.all,'上架联动',p.invalid)
+}
+function closePop(){busy=false;m=null;error=''}
+function submit(){
+ let a=pick(),launch=m.kind==='launch'
+ if(launch&&m.timed&&!m.at){error='请选择生效时间';render();return}
+ if(m.clear&&(!allowed(a,all(a))||readFail()||unknown()))return
+ if(m.review&&!m.ack)return
+ if(!launch&&m.signature!==JSON.stringify(rows(a))){m.review=true;m.ack=false;m.lockedUntil=performance.now()+700;preview();render();$('recheck').scrollIntoView({block:'center'});return}
+ if(launch){
+ let id=tick()
+ s.plan={id,a,all:all(a),at:m.timed?m.at:'',stage:s.approval?'待审批':'提交',old:s.state}
+ s.last='';release(id)
+ }else if(count(a))clean(a,all(a),'手动清理')
+ closePop();render(launch?'top':'white')
+}
+
+function act(el){
+ if(!root.contains(el)||el.disabled||el.closest('[inert]'))return
+ const [a,v]=el.dataset.a.split(':'),p=s.plan
+ notice=''
+ if(a==='fold'){fold=!fold;render();return}
+ if(a==='go'||a==='goto'){
+ if(innerWidth<=800){fold=a==='goto';render()}
+ let target=$((a==='go'?'card':'n')+v), card=$('card'+v);if(a==='go'&&fold){fold=false;render();card=target=$('card'+v)}
+ root.querySelectorAll('.lit').forEach(x=>x.classList.remove('lit'))
+ target?.scrollIntoView({block:'center'});target?.classList.add('lit');card?.classList.add('lit')
+ return
+ }
+ if(a==='reset'){s=init();closePop();render('top');return}
+ if(a==='locate'||a==='top'){if(innerWidth<=800)fold=true;render(a==='top'?'top':'white');return}
+ if(['launch','manual','view'].includes(a)){
+ m={kind:a,sel:[],clear:a==='manual',timed:false,at:'',zone:visible()[0],p:0}
+ error='';render('panel');if(a==='view')loadList();return
+ }
+ if(a==='close'){let target=m.kind;closePop();render('panel');$(target)?.focus({preventScroll:true});return}
+ if(a==='submit'&&m&&!busy){submit();return}
+ if(a==='zone'){m.zone=v;m.p=0;loadList();return}
+ if(a==='prev')m.p--
+ if(a==='next')m.p++
+ if(a==='read'){s.fault='正常';if(m.review)m.ack=false;loadList();return}
+ if(['add','eu','ap'].includes(a))newRow({add:'NA',eu:'EU',ap:'AP'}[a])
+ if(a==='swapA'){s.rows=s.rows.filter(x=>x[1]!=='甲');newRow('NA','甲');notice='甲已撤销后复授 A'}
+ if(a==='replace'){let i=s.rows.findLastIndex(r=>r[0]==='NA');if(i>=0){if(s.rows[i][1]==='甲')s.version++;s.rows.splice(i,1);newRow('NA')}}
+ if(a==='grant'){newRow('NA','甲');notice='甲已重新获得 A'}
+ if(a==='readUser'){s.form={ver:s.version,items:[...(s.rows.some(r=>r[1]==='甲')?['A']:[]),...s.other]}}
+ if(a==='addC'){
+ if(s.form.ver!==s.version)notice='授权已变化，请刷新后重新选择'
+ else{if(!s.other.includes('C')){s.other.push('C');s.version++}notice='已保存 C，其他产品不变'}
+ s.form=null
+ }
+ if(a==='areas'){const wasAll=m&&all(m.sel);s.areas=s.areas.includes('CN')?keys.slice(0,-1):keys;if(p&&(p.all||p.a.some(k=>!s.areas.includes(k))))p.invalid=true
+ for(let x of s.logs)if(x.status==='失败'&&(x.all&&!all(x.a)||x.a.some(k=>!s.areas.includes(k)))){
+ x.status='已失效';x.reason='原范围已失效'
+ }
+ if(m?.kind==='view'&&m.zone==='CN')closePop()
+ if(m&&(wasAll||m.sel.includes('CN'))){m.sel=[];m.review=m.ack=false;error='区域已变化，请重新选择'}
+ notice='已更新区域'}
+ if(a==='unlist'){s.state='已下架';s.last='已下架，不触发清理。'}
+ if(a==='replay'){release(s.consumed);notice='已结束的上架单，未重复执行。'}
+ if(p&&['due','approve','reject','cancelPlan','advance'].includes(a)){
+ closePop()
+ if(a==='reject'||a==='cancelPlan'){s.state=p.old;s.plan=null;s.last='上架计划已终止，未执行联动清理。'}
+ else{
+ if(['due','advance'].includes(a)&&p.at>s.now)s.now=p.at
+ if(a==='approve')p.stage='已通过'
+ release(p.id)
+ }
+ }
+ if(['retry','drop','check'].includes(a)){
+ let l=s.logs.find(x=>x.id===Number(v));if(!l||!seen(l.a))return
+ if(a==='check'&&l.status==='待核实')l.status='成功'
+ else if(l.status==='失败'&&allowed(l.a,l.all)&&!unknown()){
+ if(a==='retry')execute(l)
+ else if(confirm('放弃此批次后将无法重试，确认放弃？'))l.status='已放弃'
+ }
+ s.last='清理记录已更新，请查看本次结果。'
+ }
+ if(m?.review&&m.signature!==JSON.stringify(rows(pick()))){m.ack=false;preview()}
+ if(m?.kind==='view'&&m.p*2>=count([m.zone]))m.p=0
+ render()
+}
+root.addEventListener('click',e=>{
+ if(e.target.closest('#recheck label')&&(e.detail>1||performance.now()<m.lockedUntil)){e.preventDefault();return}
+ const t=e.target.closest('[data-a]');if(t)act(t)})
+root.addEventListener('toggle',e=>{if(root.contains(e.target)&&e.target.tagName==='DETAILS'){s.more=e.target.open;save()}},true)
+root.addEventListener('change',e=>{
+ let t=e.target;if(!root.contains(t))return
+ let k=t.id;error='';notice=''
+ if(k==='role'||k==='mode'){s[k]=t.value;closePop();s.form=null;notice='权限或规则已变化，请重新打开'}
+ if(k==='approval')s.approval=t.checked
+ if(k==='fault')s.fault=t.value
+ if(t.dataset.zone){
+ const key=t.dataset.zone
+ if(key==='ALL'){if(!all(usable()))return;m.sel=all(m.sel)?[]:[...s.areas]}
+ else if(usable().includes(key))m.sel=s.areas.filter(z=>z===key?t.checked:m.sel.includes(z))
+ else return
+ m.review=m.ack=false;preview()
+ }
+ if(k==='reviewed')m.ack=t.checked
+ if(k==='clear'){m.clear=t.checked;m.sel=[]}
+ if(k==='at'){m.at=t.value;return}
+ if(t.name==='when')m.timed=t.value==='later'
+ render()
+ if(k==='clear'||t.dataset.zone)$(k)?.focus({preventScroll:true})
+})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&m){closePop();render('panel')}})
+render()
+</script></html>
