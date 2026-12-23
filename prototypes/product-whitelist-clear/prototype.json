@@ -1,0 +1,27 @@
+{
+  "id": "product-whitelist-clear",
+  "path": "/prototypes/product-whitelist-clear/",
+  "title": "产品上架与白名单授权清理",
+  "summary": "上架生效时按所选区域清理指定授权。产品详情支持只读查名单，手动清理可选单区、多区或全部区域。",
+  "productLine": "IoT Admin",
+  "businessArea": "AIoT Platform",
+  "surface": "web",
+  "systems": [
+    "web"
+  ],
+  "seriesId": "product-whitelist-clear",
+  "version": "v1.1",
+  "status": "active",
+  "tags": [
+    "产品详情",
+    "产品上架",
+    "测试白名单",
+    "区域多选",
+    "授权管理"
+  ],
+  "updatedAt": "2026-12-23T06:11:26Z",
+  "lastPublisher": "HawZZ",
+  "preview": {
+    "mode": "auto"
+  }
+}
