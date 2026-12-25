@@ -16,7 +16,7 @@ function code(f,n){
 }
 const valid=t=>typeof t==='string'&&t.includes('{code}')&&!/[{}]/.test(t.replace('{code}',''));
 const print=(t,c)=>t.replace('{code}',c);
-const perms={'联合演示':'设置 申请 下载 重发 收妥 检测 核销 查账 报告','申请人员':'申请','查账人员':'查账','报告人员':'报告','查账与报告':'查账 报告','下载与查账':'下载 查账 报告','已撤权':''};
+const perms={'联合演示':'设置 申请 下载 重发 检测 核销 查账 报告','申请人员':'申请','查账人员':'查账','报告人员':'报告','查账与报告':'查账 报告','下载与查账':'下载 查账 报告','已撤权':''};
 const can=(s,a)=>perms[s.role]?.split(' ').includes(a);
 const access=(s,a,b)=>check(can(s,a)&&(!b||s.factories.some(f=>f.id===b.factory&&f.scope)),'批次不存在或无权访问');
 const eligible=s=>s.factories.filter(f=>f.scope&&f.on&&/^[A-Z0-9]$/.test(f.f)&&s.factories.filter(x=>x.on&&x.f===f.f).length===1);
@@ -82,7 +82,6 @@ function dispatch(b,fail=false){
 function sendMail(b,m,fail){
  m.at=now();m.attempts++;m.status=fail?'发送失败':'已发送';
  (m.history??=[]).push({at:m.at,status:m.status,reason:fail?'模拟邮件服务投递失败':''});
- if(!fail)for(let r of b.rows)r.pending=true
 }
 function resend(s,b,m){
  access(s,'重发',b);ready(b);check(!b.broken&&b.mail.includes(m)&&m.status==='发送失败','该地址暂不可重试');sendMail(b,m,false)
@@ -100,7 +99,6 @@ function deliver(s,b,ext){
  access(s,'下载',b);ready(b);check(!b.broken,'文件损坏，请重建文件');
  check(['csv','xlsx'].includes(ext),'请选择 CSV 或 XLSX');
  const o=createDelivery(b,'下载',ext);
- for(let r of b.rows)r.pending=true;
  return o
 }
 function payload(s,b,o){
@@ -108,19 +106,13 @@ function payload(s,b,o){
  const passed=new Set(o.passed);
  return b.rows.map(r=>[o.id,'消耗品',b.id,b.p.id,b.p.sku,b.q.f,b.m.name,b.id+'-'+r.i,r.i,r.c,r.c.slice(-6),print(b.m.t,r.c),passed.has(r.i)?'已通过 · 禁止重印':'未通过',o.at])
 }
-function ack(s,b,o,ids){
- access(s,'收妥',b);ready(b);
- check(b.orders.includes(o)&&same(o.ids,[...ids].sort((a,z)=>a-z)),'交付单或行集合不符');
- check(o.channel!=='邮箱'||b.mail.some(x=>x.status==='已发送'),'邮件尚未发送成功');
- if(o.got)return false;
- o.got=now();
- for(let r of b.rows)if(!r.sent)r.sent=o.got;
- return true
+function codeLog(b,i){
+ return b.logs.filter(l=>l.i===i && !l.retry && (l.result==='成功'||l.result==='重复'))
 }
 const slot=(b,item)=>JSON.stringify([b.factory,item]);
 function plan(s,b,order,i,item){
  access(s,'检测',b);ready(b);let slotId=slot(b,item);
- check(item.trim()&&b.orders.some(o=>o.id===order&&o.got&&o.ids.includes(i)),'无法排印，请先确认交付和行号');
+ check(item.trim()&&b.orders.some(o=>o.id===order&&o.ids.includes(i)),'请核对本批交付单及行号');
  let old=s.plans[slotId],p={batch:b.id,order,i};check(!old||same(old,p),'已有独立排印记录，禁止覆盖');s.plans[slotId]=p
 }
 function scan(s,b,key,items,caller='甲',stop=Infinity,type='消耗品'){
@@ -128,23 +120,32 @@ function scan(s,b,key,items,caller='甲',stop=Infinity,type='消耗品'){
  check(type==='消耗品'&&key.trim()&&Array.isArray(items)&&items.length&&items.every(e=>e&&[e.event,e.item,e.order].every(t=>typeof t==='string'&&t.trim())&&typeof e.raw==='string'&&Number.isInteger(e.i)),'请求结构或类型错误');
  let ns=[b.factory,caller],rid=JSON.stringify([...ns,key]),req=s.requests[rid],sig=stable([b.id,type,items]);
  const requestedAt=now();
- function log(e,result,reason){
+ let known;
+ function inBatch(raw){
+  if(!raw)return false;
+  if(!known)known=new Set(b.rows.map(r=>r.c));
+  if(known.has(raw))return true;
+  const [left,right]=b.m.t.split('{code}');
+  if(raw.startsWith(left)&&raw.endsWith(right)&&known.has(raw.slice(left.length,raw.length-right.length)))return true;
+  try{return known.has(new URL(raw).searchParams.get('d'))}catch{return false}
+ }
+ function log(e,result,reason,retry=false){
   const alias=(kind,value)=>{
    const tokens=b.aliases??={},ids=tokens[kind]??={};
    const id=JSON.stringify([caller,value]);
-   if(!ids[id]){const count=tokens.next??={};count[kind]=(count[kind]||0)+1;ids[id]=kind+'#'+count[kind]}
+   if(!ids[id]){const count=tokens.next??={};count[kind]=(count[kind]||0)+1;ids[id]=kind+'-'+count[kind]}
    return ids[id]
   }
-  if(!b.rows[e.i-1])return;
-  b.logs.push({i:e.i,eventRef:alias('事件',e.event),requestRef:alias('请求',key),at:requestedAt,time:e.time||'',result,reason})
+  
+  b.logs.push({i:e.i,eventRef:alias('E',e.event),requestRef:alias('R',key),at:requestedAt,time:e.time||'',result,reason,retry})
  }
  function inspect(e){
   let k=slot(b,e.item),first=s.units[k],p=s.plans[k],r=b.rows[e.i-1],o=b.orders.find(x=>x.id===e.order);
-  const received=!!(o?.got&&o.ids.includes(e.i)&&r?.sent);
+  const validRow=!!(o&&r&&o.ids.includes(e.i));
   const planned=p&&p.batch===b.id&&p.order===e.order&&p.i===e.i;
   const matches=r&&r.c===code(b.q.f,r.serial)&&e.raw===print(b.m.t,r.c);
   // A timestamp correction conflicts with the receipt but adds no new physical observation.
-  if(!received||!planned||!matches){
+  if(!validRow||!planned||!matches){
    const observation=stable([...ns,b.id,type,e.event,e.item,e.order,e.i,e.raw]);
    const seen=s.doubts??={};
    if(!seen[observation]){
@@ -152,37 +153,40 @@ function scan(s,b,key,items,caller='甲',stop=Infinity,type='消耗品'){
     s.holds??={};s.holds[k]=true;if(first&&!first.done)first.hold=true
    }
   }
-  return {k,first,r,o,received,planned,matches}
+  return {k,first,r,o,validRow,planned,matches}
  }
  // Reject a changed request without applying any item. Physical doubts still block the exit.
  if(req&&req.sig!==sig){
-  items.forEach(e=>{inspect(e);log(e,'失败','回调请求冲突')});throw Error('回调请求冲突')
+  items.forEach(e=>{inspect(e);log(e,null,'回调请求冲突')});throw Error('回调请求冲突')
  }
  if(!req)req=s.requests[rid]={sig,out:[],slots:items.map(e=>slot(b,e.item))};
  if(req.out.length===items.length){
-  items.forEach((e,i)=>log(e,'重放','原请求重试 · 原结果'+req.out[i].result));
+  items.forEach((e,i)=>log(e,req.out[i].result,'原请求重试',true));
   return {replay:true,out:copy(req.out)}
  }
- items.slice(0,req.out.length).forEach((e,i)=>log(e,'重放','中断恢复 · 原结果'+req.out[i].result));
+ items.slice(0,req.out.length).forEach((e,i)=>log(e,req.out[i].result,'中断恢复',true));
  for(let e of items.slice(req.out.length,stop)){
   let eid=JSON.stringify([...ns,e.event]),serial=stable([b.id,type,e]),old=s.events[eid];
-  let {k,first,r,o,received,planned,matches}=inspect(e);
+  let {k,first,r,o,validRow,planned,matches}=inspect(e);
   let result='',reason='';
   if(old){
-   if(old.serial===serial){log(e,'重放','事件重放 · 原结果'+old.record.result);req.out.push({...old.record,replay:true});continue}
-   result='失败';reason='事件内容冲突'
-  }else if(!received){result='失败';reason='无效行或交付尚未确认'}
-  else if(first&&(first.batch!==b.id||first.i!==e.i)){
+   if(old.serial===serial){log(e,old.record.result,'事件重试',true);req.out.push({...old.record,replay:true});continue}
+   result='未知';reason='事件内容冲突，无法确认本次检测'
+  }else if(!e.raw.trim()){
+   result='未知';reason='实扫内容缺失，无法判定'
+  }else if(!matches&&!inBatch(e.raw)){
+   result='查不到编码';reason='在当前批次未找到该编码'
+  }else if(!validRow||!matches){
+   result='未知';reason='编码可查，交付单、预期行或印刷内容无法核实'
+  }else if(first&&(first.batch!==b.id||first.i!==e.i)){
    result='重复';reason='同件换码'
   }else if(!planned){
-   result='失败';reason='排印记录缺失或不符'
-  }else if(!matches){
-   result='失败';reason='实扫与预期不符'
+   result='未知';reason='排印记录缺失或不符，无法判定'
   }else if(first||r.ok){result='重复';reason=first?'同件重复':'异件同码'}
-  else result='通过';
+  else result='成功';
 
   let rec={event:e.event,key,item:e.item,i:r?.i,order:o?.id,caller,at:now(),time:e.time||'',result,reason};
-  if(result==='通过'){r.ok=rec;s.units[k]={batch:b.id,i:r.i,event:e.event,caller,done:false,hold:!!s.holds?.[k]}}
+  if(result==='成功'){r.ok=rec;s.units[k]={batch:b.id,i:r.i,event:e.event,caller,done:false,hold:!!s.holds?.[k]}}
   if(!old)s.events[eid]={serial,record:rec};
   log(e,result,reason);req.out.push(rec)
 
@@ -203,14 +207,13 @@ function gate(s,b,item,caller,event,action='放行'){
 }
 const auditTime=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d)?$/.test(x)?x:'—';
 function stats(b,unknown=false){
- return {n:b.n,deliveryUnknown:unknown,v:b.rows.filter(r=>r.ok).length,pending:b.orders.filter(o=>!o.got).map(o=>o.id),bad:b.logs.filter(l=>['重复','失败'].includes(l.result)).map(l=>(l.eventRef||'事件已遮盖')+' · '+(l.requestRef||'请求已遮盖')+' · '+l.reason)}
+ return {n:b.n,deliveryUnknown:unknown,v:b.rows.filter(r=>r.ok).length,bad:b.logs.filter(l=>!l.retry&&l.result==='重复').map(l=>l.requestRef+' · '+l.eventRef+' · '+l.reason)}
 }
 function report(s,b){access(s,'报告',b);let x={...stats(b,b.unknown),aliases:true,at:now(),stage:b.stage};b.reports.unshift(x);return x}
-const status=r=>r.sent?'已签发':r.pending?'待确认':'未签发';
 function range(q){check(!q.from||!q.to||q.from<=q.to,'请修正起止时间')}
 function search(s,b,q={}){
  access(s,'查账',b);range(q);
- return b.rows.filter(r=>(!q.code||[r.c,r.c.slice(-6)].includes(q.code))&&(!q.issue||q.issue===status(r))&&(!q.pass||q.pass===(r.ok?'已通过':'未通过'))&&(!q.from||r.ok?.at>=q.from)&&(!q.to||r.ok?.at<=q.to))
+ return b.rows.filter(r=>(!q.code||[r.c,r.c.slice(-6)].includes(q.code))&&(!q.pass||q.pass===(r.ok?'已通过':'未通过'))&&(!q.from||r.ok?.at>=q.from)&&(!q.to||r.ok?.at<=q.to))
 }
 function init(seed=true){
  let s={role:'联合演示',user:'演示员',seq:910000,batches:[],formats:[],products:[{id:'B5',sku:'B5-30',name:'智能储奶袋'}],factories:[{id:'FA',name:'示例一厂',f:'A',scope:true,on:true},{id:'F0',name:'示例二厂',f:'0',scope:true,on:true},{id:'FX',name:'传统工厂',f:'1A',scope:true,on:true}],plans:{},units:{},requests:{},events:{}};
@@ -218,7 +221,7 @@ function init(seed=true){
  format(s,'','直接印码','{code}',true);
  if(seed){
   let b=apply(s,{key:'DEMO',factory:'FA',f:'A',mid:'M1',v:1,pid:'B5',batchNo:'CP-26001',emails:'print@example.com',n:1000}),o=b.orders[0];
-  ack(s,b,o,o.ids);
+
   let events=b.rows.slice(0,295).map(({i,c})=>{let item='袋-'+i;plan(s,b,o.id,i,item);return {event:'试扫-'+i,item,i,order:o.id,raw:print(b.m.t,c)}});
   scan(s,b,'首轮',events);for(let e of events)gate(s,b,e.item,'甲',e.event);
   scan(s,b,'复检',[{...events[0],event:'复扫-1'}]);scan(s,b,'复检',[{...events[0],event:'复扫-1'}]);
@@ -230,6 +233,6 @@ function across(s,q){
  access(s,'查账');range(q);
  return visible(s).filter(b=>b.stage==='就绪'&&(!q.pid||q.pid===b.p.id)&&(!q.plant||q.plant===b.factory)).flatMap(b=>search(s,b,q).map(r=>({...r,parent:b})))
 }
-return {visible,columns,recipients,resend,mailState,across,auditTime,init,code,can,perms,valid,print,eligible,product,format,capacity,apply,lookup,recover,deliver,payload,ack,plan,scan,gate,stats,report,search,status,now,slot,access}
+return {visible,columns,recipients,resend,mailState,across,auditTime,init,code,can,perms,valid,print,eligible,product,format,capacity,apply,lookup,recover,deliver,payload,codeLog,plan,scan,gate,stats,report,search,now,slot,access}
 })();
 if(typeof module!=='undefined')module.exports=CodeDesk;

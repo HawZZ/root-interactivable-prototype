@@ -42,3 +42,9 @@ input[aria-invalid],select[aria-invalid]{border-color:var(--red);outline-color:#
  .logTable td:nth-child(5){grid-column:1;grid-row:1}
  .logTable td:nth-child(6){grid-column:2;grid-row:1}
 }
+
+@media(max-width:700px){
+ .logTable td:nth-child(1):before,.logTable td:nth-child(2):before{display:block;color:var(--muted);font-size:12px}
+ .logTable td:nth-child(1):before{content:"请求业务 ID"}
+ .logTable td:nth-child(2):before{content:"扫码事件 ID"}
+}

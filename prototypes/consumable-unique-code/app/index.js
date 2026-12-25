@@ -1,5 +1,5 @@
 'use strict';
-const M=CodeDesk,$=id=>document.getElementById(id),key='consumable-review-06';
+const M=CodeDesk,$=id=>document.getElementById(id),key='consumable-review-07';
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const names=['批次申请','批次下载管理','印刷格式管理','消耗品核验记录','批次报告','产品配置管理'],icons=['📮','📥','📐','📋','📊','🧩'];
 const auth=['申请','下载','设置','查账','报告','设置'];
@@ -16,18 +16,14 @@ function restore(){
   for(const batch of data.batches){
    const passed=new Map(batch.passed),ids=Array.from({length:batch.n},(_,idx)=>idx+1);
    batch.orders.forEach(o=>o.ids=ids);
-   for(const snapshot of batch.reports){
-    if(snapshot.i==='待核')snapshot.deliveryUnknown=true;
-    delete snapshot.i;
-   }
-   batch.rows=ids.map(i=>({i,serial:batch.base+i,c:M.code(batch.q.f,batch.base+i),ok:passed.get(i),sent:batch.sent,pending:batch.pending}));
+   batch.rows=ids.map(i=>({i,serial:batch.base+i,c:M.code(batch.q.f,batch.base+i),ok:passed.get(i)}));
   }
   return data
  }catch{return M.init()}
 }
 function save(){
  try{
-  const batches=s.batches.map(({rows,orders,...rest})=>({...rest,base:rows[0].serial-1,sent:rows[0].sent,pending:rows[0].pending,passed:rows.filter(r=>r.ok).map(r=>[r.i,r.ok]),orders:orders.map(({ids,...o})=>o)}));
+  const batches=s.batches.map(({rows,orders,...rest})=>({...rest,base:rows[0].serial-1,passed:rows.filter(r=>r.ok).map(r=>[r.i,r.ok]),orders:orders.map(({ids,...o})=>o)}));
   localStorage.setItem(key,JSON.stringify({...s,batches}))
  }catch{msg('浏览器存储不足，本次变更只在当前页面有效',true)}
 }
@@ -113,7 +109,7 @@ function file(o){
 }
 function download(ext){
  const d=M.deliver(s,b,ext);
- try{file(d)}catch(err){b.orders.shift();if(!b.orders.some(o=>o.channel==='下载')&&M.mailState(b)==='发送失败')b.rows.forEach(r=>delete r.pending);throw err}
+ try{file(d)}catch(err){b.orders.shift();throw err}
  job=d.id;sim={caller:sim.caller};last=null;next('已发起 '+ext.toUpperCase()+' 整批下载 · '+d.id)
 }
 function searchBatch(){
@@ -148,10 +144,10 @@ function downloads(){
  const delivery=card('工厂邮箱投递',row(mailPill(b),hint('就绪后自动投递整批 XLSX，原型仅模拟发送。'))+
   table('工厂邮箱 邮件状态 最近发送时间 操作',b.mail.map(m=>[esc(m.email),pill(m.status,m.status==='已发送'?'green':'red'),m.at,m.status==='发送失败'&&can('重发')?btn('重试发送',()=>{M.resend(s,b,m);next('已向该邮箱重新投递原附件')},'link',b.broken):'—']))+
   '<details><summary>投递记录与邮件预览</summary>'+
-  box('主题　消耗品唯一编码｜批次 '+b.id+'｜共 '+b.n+' 个\n批次 '+b.id+' 的消耗品唯一编码已生成，共 '+b.n+' 个。请核对附件中的交付单号 '+mail.id+' 和整批行数，确认收妥后按「印刷内容」列排印。请先核对工厂印刷记录，已通过的编码禁止重印。')+
+  box('主题　消耗品唯一编码｜批次 '+b.id+'｜共 '+b.n+' 个\n批次 '+b.id+' 的消耗品唯一编码已生成，共 '+b.n+' 个。请核对附件中的交付单号 '+mail.id+' 和整批行数，按「印刷内容」列排印。请先核对工厂印刷记录，已通过的编码禁止重印。')+
   table('工厂邮箱 尝试 时间 结果 原因',b.mail.flatMap(m=>(m.history||[]).map((h,i)=>[esc(m.email),i+1,h.at,h.status,h.reason||'—'])))+'</details>'+
-  row(btn('查看邮件附件',()=>file(mail),'link',b.broken),hint('下载模拟附件，不产生新交付单。')),'F03 · 每个地址分别发送同一附件。失败只重试对应地址，邮件已发送不等于工厂已收妥。');
- return top+files+delivery+card('交付记录',table('交付单号 渠道 格式 行数 生成时间 收妥状态 操作',b.orders.map(o=>[esc(o.id),o.channel,o.ext.toUpperCase(),o.ids.length,o.at,pill(o.got?'已收妥':'待确认',o.got?'green':'quiet'),o.channel==='下载'?btn('重下原单',()=>file(o),'link',b.broken):'—'])),'F03 · 每次交付单独记录，重发和下载不影响校验成功数。收妥、实扫与出口操作见右栏工厂模拟。')
+  row(btn('查看邮件附件',()=>file(mail),'link',b.broken),hint('下载模拟附件，不产生新交付单。')),'F03 · 每个地址分别发送同一附件。失败只重试对应地址，已发送仅表示邮件服务发送成功。');
+ return top+files+delivery+card('交付记录',table('交付单号 渠道 格式 行数 生成时间 操作',b.orders.map(o=>[esc(o.id),o.channel,o.ext.toUpperCase(),o.ids.length,o.at,o.channel==='下载'?btn('重下原单',()=>file(o),'link',b.broken):'—'])),'F03 · 每张交付单单独记录，邮件发送结果按地址展示。重发和下载不影响校验成功数。')
 }
 function batch(){
  if(page===1)return downloads();
@@ -167,7 +163,7 @@ function batch(){
  return top+records()
 }
 function snapshot(r){
- return card('报告快照 · '+b.id,box(b.p.name+' · '+b.plant+' · '+r.stage+'\n生成及统计截止 '+r.at+'（北京时间）')+summary(r)+box('待确认交付　'+(r.deliveryUnknown?'待核':(can('下载')?r.pending.join('、'):r.pending.length+' 单')||'无')+'\n异常记录　'+(r.bad.length&&!r.aliases?'旧记录已遮盖':r.bad.join('、')||'无'))+btn('关闭快照',()=>{view='';draw()}),'同一截止时点的整批集合，异常明细不显示可印文本。')
+ return card('报告快照 · '+b.id,box(b.p.name+' · '+b.plant+' · '+r.stage+'\n生成及统计截止 '+r.at+'（北京时间）')+summary(r)+box('重复记录　'+(r.bad.join('、')||'无'))+btn('关闭快照',()=>{view='';draw()}),'同一截止时点的批次统计。重复记录仅显示脱敏编号和原因。')
 }
 function records(){
  if(b&&b.stage!=='就绪')return card('生成进度',box('整批尚未就绪，暂不展示逐码记录。'),'生成中或失败不提供码单。');
@@ -175,41 +171,41 @@ function records(){
  if(b&&((q.plant&&q.plant!==b.factory)||(q.pid&&q.pid!==b.p.id)))rows=[];
  let r=detail&&rows.find(x=>detail===x.i+'@'+x.parent.id);
  function search(){
-  const z={code:$('findCode').value.trim(),issue:$('issue').value,pass:$('pass').value,pid:$('pFilter')?.value||'',plant:$('fFilter')?.value||''};
+  const z={code:$('findCode').value.trim(),pass:$('pass').value,pid:$('pFilter')?.value||'',plant:$('fFilter')?.value||''};
   for(let k of ['from','to']){let t=$(k).value.replace('T',' ');z[k]=t.length===16?t+':00':t}
   try{if(b)M.search(s,b,z);else M.across(s,z)}catch(err){msg(err.message,true);$('rangeError').textContent=err.message;return}
   q=z;offset=0;detail=0;draw()
  }
- const filters=row(field('完整编码或六位展示号',inp('findCode',q.code,'精确匹配')),field('签发状态',sel('issue',['未签发','已签发','待确认'],q.issue,'全部')),field('校验状态',sel('pass',['已通过','未通过'],q.pass,'全部')))+
+ const filters=row(field('完整编码或六位展示号',inp('findCode',q.code,'精确匹配')),field('校验状态',sel('pass',['已通过','未通过'],q.pass,'全部')))+
  (!b?row(field('产品',sel('pFilter',s.products.map(p=>[p.id,p.name]),q.pid,'全部')),field('工厂',sel('fFilter',s.factories.filter(f=>f.scope).map(f=>[f.id,f.name]),q.plant,'全部'))):'')+
  row(...['from','to'].map((k,i)=>field('首次通过'+(i?'截止':'起始'),inp(k,q[k]?.replace(' ','T'),'','datetime-local').replace('<input','<input step="1"'))),btn('查询',search,'primary'),btn('重置筛选',()=>{q={};offset=0;detail=0;draw()}))+'<p id="rangeError" class="bad"></p>';
- const list=table((b?'':'批次号 产品 工厂 ')+'批内序号 编码（遮盖） 展示号 签发状态 校验状态 首次通过时间 操作',rows.slice(offset,offset+10).map(x=>[
-  ...(b?[]:[esc(x.parent.id),esc(x.parent.p.name+' · '+x.parent.p.id),esc(x.parent.plant)]),x.i,esc(x.c[0]+'••••'+x.c.slice(-6)),x.c.slice(-6),M.status(x),pill(x.ok?'已通过':'未通过',x.ok?'green':'quiet'),x.ok?.at||'—',
+ const list=table((b?'':'批次号 产品 工厂 ')+'批内序号 编码（遮盖） 展示号 校验状态 首次通过时间 操作',rows.slice(offset,offset+10).map(x=>[
+  ...(b?[]:[esc(x.parent.id),esc(x.parent.p.name+' · '+x.parent.p.id),esc(x.parent.plant)]),x.i,esc(x.c[0]+'••••'+x.c.slice(-6)),x.c.slice(-6),pill(x.ok?'已通过':'未通过',x.ok?'green':'quiet'),x.ok?.at||'—',
   btn('详情',()=>{detail=x.i+'@'+x.parent.id;draw();$('area3').scrollIntoView({block:'start'})},'link')]),'暂无符合条件的编码');
  const pages=Math.max(1,Math.ceil(rows.length/10));
  function move(n){if(!Number.isInteger(n)||n<1||n>pages)throw Error('请输入有效页码');offset=(n-1)*10;detail=0;draw()}
  const pager='<div class="pager"><span>命中 '+rows.length+' 条</span>'+btn('上一页',()=>move(offset/10),'',!offset)+(offset/10+1)+' / '+pages+btn('下一页',()=>move(offset/10+2),'',offset+10>=rows.length)+(pages>2?inp('pageNo','','页码','number')+btn('跳转',()=>move(Number($('pageNo').value))):'')+'</div>';
- let result=card('编码明细',filters+hint('北京时间，含起止秒。每页 10 条，点击详情查看每次校验请求。')+list+pager,'F05 · 按完整批次号定位，短号同尾分行。每条记录提供交付与校验请求日志，重置筛选保留批次。');
+ let result=card('编码明细',filters+hint('北京时间，含起止秒。每页 10 条，点击详情查看成功和重复记录。')+list+pager,'F05 · 按完整批次号定位，短号同尾分行。每个码仅列成功和重复记录，重置筛选保留批次。');
  if(!r)return result;
- const logs=r.parent.logs.filter(l=>l.i===r.i);
- const facts=[r.parent.id+' · 第 '+r.i+' 行 · '+r.parent.p.name+' · '+r.parent.plant,'行标识　'+r.parent.id+'-'+r.i+'　展示号　'+r.c.slice(-6),'首次通过　'+(r.ok?.at||'—'),'交付　'+r.parent.orders.map(o=>(can('下载')?o.id+' ':'')+o.channel+(o.got?' 已收妥':' 待确认')).join('、')];
+ const logs=M.codeLog(r.parent,r.i);
+ const facts=[r.parent.id+' · 第 '+r.i+' 行 · '+r.parent.p.name+' · '+r.parent.plant,'行标识　'+r.parent.id+'-'+r.i+'　展示号　'+r.c.slice(-6),'首次成功　'+(r.ok?.at||'—')];
  return result+card('校验请求日志 · '+logs.length+' 条',box(facts.join('\n'))+
-  '<div class="logTable">'+table('请求代号 事件代号 平台请求时间 工厂实扫时间 结果 原因',logs.slice().reverse().map(l=>[l.requestRef,l.eventRef,l.at,esc(M.auditTime(l.time)),pill(l.result,l.result==='通过'?'green':l.result==='失败'?'red':'quiet'),esc(l.reason||'—')]),'该编码暂无校验请求')+'</div>'+
-  row(btn('关闭详情',()=>{detail=0;draw();$('area2').scrollIntoView()})),'F05 · 最新请求在前。首次通过只计一次，重复、失败、原请求重试与事件重放分别留痕。仅展示代号，不返回原始编号和可印内容。')
+  hint('编号已脱敏。一次批量回调共用一个请求业务 ID，每次实扫有独立的扫码事件 ID。')+
+  '<div class="logTable">'+table('请求业务&#32;ID 扫码事件&#32;ID 平台请求时间 工厂实扫时间 结果 原因',logs.slice().reverse().map(l=>[esc(l.requestRef),esc(l.eventRef),l.at,esc(M.auditTime(l.time)),pill(l.result,l.result==='成功'?'green':'quiet'),esc(l.reason||'—')]),'暂无成功或重复的校验记录')+'</div>'+
+  row(btn('关闭详情',()=>{detail=0;draw();$('area2').scrollIntoView()})),'F05 · 仅展示成功和重复，最新在前。查不到编码、未知仅保留在接口日志。同一事件重试沿用原结果，不追加业务记录。')
 }
 function lab(){
- if(!current())return hint('打开批次详情后可模拟收妥和实扫。');
+ if(!current())return hint('打开批次详情后可模拟实扫。');
  let o=b.orders.find(x=>x.id===job)||b.orders[0],i=Number(sim.ix||1);
  let out=box(b.id+'　'+b.stage);
  if(b.stage!=='就绪')return out;
  last=b.receipts?.[sim.caller||'甲']||(b.last?.caller===(sim.caller||'甲')?b.last:null);
  if(o){
- out+=field('交付单',sel('job',b.orders.map(x=>[x.id,x.id+' · '+x.channel+' '+x.ext.toUpperCase()+' · '+(x.got?'已收妥':'待确认')]),o.id));
- if(can('收妥'))out+=row(btn(o.got?'重复确认':'确认收妥',()=>{info=M.ack(s,b,o,o.ids)?'已确认整批收妥':'该交付单已确认，无需重复确认';draw()}),btn('模拟缺行',()=>M.ack(s,b,o,o.ids.slice(1))));
+ out+=field('交付单',sel('job',b.orders.map(x=>[x.id,x.id+' · '+x.channel+' '+x.ext.toUpperCase()]),o.id));
  if(can('检测')){
  out+=row(field('批内行号',inp('ix',i,'','number')),field('独立实物号',inp('item',sim.item||b.id+'-袋-'+i)))+row(btn('登记排印',()=>{let line=Number($('ix').value);M.plan(s,b,o.id,line,$('item').value);info='排印已固定 · '+$('item').value+' → 第 '+line+' 行';draw()}),btn('填入模拟扫码',()=>{let i=Number($('ix').value),r=b.rows[i-1];if(!r||!o.ids.includes(i))throw Error('行不属于当前交付单');sim.raw=M.print(b.m.t,r.c);draw()}))+
  field('实扫原文（可改为错码）','<textarea id="raw" rows="2">'+esc(sim.raw??'')+'</textarea>')+
- field('工厂实扫时间（可选）',inp('when',sim.when,'','datetime-local'))+row(field('事件号',inp('event',sim.event||b.id+'-E-'+i)),field('请求号',inp('rid',sim.rid||b.id+'-R-'+i)))+
+ field('工厂实扫时间（可选）',inp('when',sim.when,'','datetime-local'))+row(field('扫码事件 ID',inp('event',sim.event||b.id+'-E-'+i)),field('请求业务 ID',inp('rid',sim.rid||b.id+'-R-'+i)))+
  row(field('调用方',sel('caller',['甲','乙'],sim.caller||'甲')),btn('追加一件',()=>{let e=readEvent(o);queue().push(e);info='已暂存 '+queue().length+' 件';draw()}))+
  (queue().length?box('本次仅提交队列中 '+queue().length+' 项　'+queue().map(e=>e.event+' · '+e.item+' · '+e.order+' 行 '+e.i).join('、'))+btn('清空队列',()=>{queue().length=0;draw()}):'')+
  row(btn('提交实扫',()=>send(o,false),'primary'),btn('模拟丢回执',()=>send(o,true)),btn('恢复原请求',()=>retry(),'',!b.last))+
@@ -226,21 +222,27 @@ function readEvent(o){return {i:Number($('ix').value),time:$('when')?.value||'',
 function send(o,lost){
  let data={key:$('rid').value,items:queue().length?[...queue()]:[readEvent(o)],caller:$('caller').value,batch:b.id};
  let z=M.scan(s,b,data.key,data.items,data.caller);last=data;b.last=data;(b.receipts??={})[data.caller]=data;queue().length=0;sim.ticket=null;
- if(lost){info='结果未知，暂扣实物。请恢复原请求。';draw()}else response(z)
+ if(lost){info='未收到接口回执，暂扣实物。请恢复原请求。';draw()}else response(z)
 }
 function retry(){
  if(!last||last.batch!==b.id||$('caller').value!==last.caller)throw Error('仅原调用方可恢复本次回执');
  response(M.scan(s,b,last.key,last.items,last.caller))
 }
 function response(z){
- sim.tickets=z.out.filter(e=>e.result==='通过'&&!e.replay);sim.ticket=sim.tickets[0];if(sim.ticket)Object.assign(sim,{item:sim.ticket.item,event:sim.ticket.event,ix:sim.ticket.i});info=(z.replay?'整单重放 · 不新增\n':'')+['通过','重复','失败','重放'].map((k,i)=>k+' '+z.out.filter(e=>i===3?e.replay:!e.replay&&e.result===k).length).join(' / ')+'\n'+z.out.map((e,i)=>(i+1)+' · '+(e.replay?'重放 ':'')+e.event+' · '+(e.i?'行 '+e.i:'无效行')+' · '+e.result+' '+e.reason).join('\n');draw()
+ sim.tickets=z.out.filter(e=>e.result==='成功'&&!e.replay);
+ sim.ticket=sim.tickets[0];
+ if(sim.ticket)Object.assign(sim,{item:sim.ticket.item,event:sim.ticket.event,ix:sim.ticket.i});
+ const counts=['成功','重复','查不到编码','未知'].map(k=>k+' '+z.out.filter(e=>e.result===k).length);
+ const reused=z.out.filter(e=>z.replay||e.replay).length;
+ info=counts.join(' / ')+(reused?'\n其中复用原结果 '+reused+' 项，不重复计数':'')+'\n'+z.out.map((e,i)=>(i+1)+' · '+e.event+' · '+(e.i?'行 '+e.i:'无效行')+' · '+e.result+(e.reason?' · '+e.reason:'')+(z.replay||e.replay?'（复用回执）':'')).join('\n');
+ draw()
 }
 function notesHTML(){
  let op=can('检测');
- let rr=`<h2>原型批注</h2><small>V0.6 · 本地模拟 · 不连接生产</small>${notes.map(([title,n],i)=>`<button class="note" id="note${i+1}" data-target="${i+1}"><b>${i+1}　${esc(title)}</b><span>${esc(n)}</span></button>`).join('')}
+ let rr=`<h2>原型批注</h2><small>V0.7 · 本地模拟 · 不连接生产</small>${notes.map(([title,n],i)=>`<button class="note" id="note${i+1}" data-target="${i+1}"><b>${i+1}　${esc(title)}</b><span>${esc(n)}</span></button>`).join('')}
  <details id="roles" open><summary>评审身份与样本</summary>${row(field('当前权限',sel('role',Object.keys(M.perms),s.role)),btn('恢复示例',()=>{if(!confirm('仅重置本地模拟数据和表单？'))return;s=M.init();choose(M.visible(s)[0]);blank();tip='';go(0)}))}
  ${hint('示例批次共 1,000 个码，校验成功 295 个。单个页面操作，刷新保留已提交数据。')}${s.role==='联合演示'?row(btn(tip==='fail'?'取消失败模拟':'下批生成失败',()=>{tip=tip==='fail'?'':'fail';draw()}),btn(tip==='wait'?'取消生成中':'下批模拟生成中',()=>{tip=tip==='wait'?'':'wait';draw()}),btn(tip==='mail'?'取消邮件失败':'下批首个邮箱失败',()=>{tip=tip==='mail'?'':'mail';draw()}),current()?btn(b.unknown?'还原数据源':'交付源异常',()=>{b.unknown=!b.unknown;draw()}):'',btn(s.factories[1].scope?'撤销二厂范围':'恢复二厂范围',()=>{clearNotice();s.factories[1].scope=!s.factories[1].scope;blank();choose(M.visible(s)[0]);go(page)}),btn('切换一位码可用性',()=>{for(let f of s.factories.slice(0,2))f.on=!f.on;draw()}),page===0?btn('模拟模板变化',()=>{let m=s.formats.find(f=>f.id===a.mid);if(!m)throw Error('请先选择格式');M.format(s,m.id,m.name,m.t+'#v'+m.v,m.on);next('已模拟其他人修改模板，请提交以复核')}):'',current()&&page===1&&b.stage==='就绪'?btn('模拟重建失败',()=>{M.recover(s,b,true);draw()}):''):''}</details>`;
- return rr+(op?`<details id="factoryLab" ${page===1?'open':''}><summary>工厂接口模拟</summary>${hint('收邮件或下载 → 收妥 → 登记排印 → 填入实扫 → 回调 → 核销。多个实物先逐个追加。')}${lab()}${sim.tickets?.length>1?field('选择本次成功凭据',sel('ticket',sim.tickets.map((e,i)=>[i,e.item+' · '+e.event]),sim.tickets.indexOf(sim.ticket))):''}${info?box(info):''}</details>`:'')
+ return rr+(op?`<details id="factoryLab" ${page===1?'open':''}><summary>工厂接口模拟</summary>${hint('取得整批文件后登记排印，填入扫码内容并提交。复扫请换用新的扫码事件 ID 和请求业务 ID。网络重试用「恢复原请求」。')}${lab()}${sim.tickets?.length>1?field('选择本次成功凭据',sel('ticket',sim.tickets.map((e,i)=>[i,e.item+' · '+e.event]),sim.tickets.indexOf(sim.ticket))):''}${info?box(info):''}</details>`:'')
 }
 function draw(){
  let scroll=$('notes').scrollTop,opened=$('factoryLab')?.open;act={};notes=[];
