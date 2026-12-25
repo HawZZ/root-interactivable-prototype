@@ -2,7 +2,7 @@
   "id": "consumable-unique-code",
   "path": "/prototypes/consumable-unique-code/",
   "title": "产测平台 · 消耗品唯一编码签发与核验记录查询",
-  "summary": "演示单批最多 10,000 个码、整批邮件投递与 CSV / XLSX 下载、逐码核验日志和批次报告。使用模拟数据。",
+  "summary": "演示整批自动投递、CSV / XLSX 下载、四类扫码校验结果和批次报告。单码详情只展示成功与重复记录。使用模拟数据。",
   "productLine": "IoT Admin",
   "businessArea": "AIoT Platform",
   "surface": "web",
@@ -10,7 +10,7 @@
     "web"
   ],
   "seriesId": "consumable-unique-code",
-  "version": "v0.6",
+  "version": "v0.7",
   "status": "active",
   "tags": [
     "产测平台",
@@ -19,7 +19,7 @@
     "实扫校验",
     "批次报告"
   ],
-  "updatedAt": "2026-12-25T04:10:58Z",
+  "updatedAt": "2026-12-25T06:33:34Z",
   "lastPublisher": "HawZZ",
   "preview": {
     "mode": "auto"
